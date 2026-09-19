@@ -96,3 +96,23 @@ def test_run_analysis_without_any_product_never_calls_the_model():
     assert analysis.causes == []
     assert analysis.adjustments == []
     assert "Aucun produit" in analysis.summary
+
+
+def test_the_profile_reaches_the_reasoning_prompts():
+    llm = FakeLLM()
+    profile = "Femme, 34 ans, peau mixte, Marseille, grossesse en cours"
+
+    analysis = run_analysis(routine(), "rougeurs", profile, llm=llm)
+
+    assert analysis.profile == profile
+    reasoning = llm.prompts[-2:]  # diagnose and recommend, after the product research
+    assert all(profile in prompt for prompt in reasoning)
+
+
+def test_an_empty_profile_is_stated_rather_than_left_blank():
+    """A blank block invites the model to invent an age and a climate."""
+    llm = FakeLLM()
+
+    run_analysis(routine(), "rougeurs", "   ", llm=llm)
+
+    assert all("Aucune information sur la personne" in prompt for prompt in llm.prompts[-2:])

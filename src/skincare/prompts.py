@@ -36,7 +36,13 @@ d'autres actifs, photosensibilisation) ;
 n'invente jamais d'URL.
 Renseigne name avec « {{product_name}} ». Réponds en français."""
 
-ROUTINE_DIAGNOSIS = """Tu es dermatologue. Voici la routine de soin de la semaine :
+ROUTINE_DIAGNOSIS = """Tu es dermatologue. Voici la personne que tu suis :
+{{profile}}
+Tiens compte de ce que ce contexte implique : âge, sexe, type de peau, et surtout le
+climat et l'ensoleillement du lieu indiqué, qui changent les besoins de la peau.
+N'invente rien sur ce qui n'est pas renseigné.
+
+Voici sa routine de soin de la semaine :
 {{routine}}
 
 Informations sur les produits utilisés :
@@ -49,7 +55,12 @@ Croise ces éléments et liste les causes probables des symptômes (surdosage d'
 associations incompatibles, fréquence excessive, manque de protection solaire...).
 Sois concret et cite les produits concernés. Réponds en français."""
 
-ROUTINE_RECOMMENDATION = """Tu es dermatologue. Routine actuelle :
+ROUTINE_RECOMMENDATION = """Tu es dermatologue. Voici la personne que tu suis :
+{{profile}}
+Adapte tes conseils à ce contexte, notamment au climat et à l'ensoleillement du lieu
+indiqué. N'invente rien sur ce qui n'est pas renseigné.
+
+Routine actuelle :
 {{routine}}
 
 Symptômes : {{symptoms}}

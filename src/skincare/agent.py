@@ -26,6 +26,7 @@ class Recommendation(BaseModel):
 class _State(TypedDict, total=False):
     version: RoutineVersion
     symptoms: str
+    profile: str
     products: list[ProductInfo]
     causes: list[str]
     score: int
@@ -61,6 +62,7 @@ def build_graph(llm):
                 "routine": state["version"].as_text(),
                 "products": _products_text(state["products"]),
                 "symptoms": state["symptoms"],
+                "profile": _profile_text(state.get("profile", "")),
             }
         )
         return {"causes": result.causes}
@@ -71,6 +73,7 @@ def build_graph(llm):
             {
                 "routine": state["version"].as_text(),
                 "symptoms": state["symptoms"],
+                "profile": _profile_text(state.get("profile", "")),
                 "causes": "\n".join(f"- {c}" for c in state["causes"]),
             }
         )
@@ -93,6 +96,11 @@ def build_graph(llm):
     return graph.compile()
 
 
+def _profile_text(profile: str) -> str:
+    """Never hand the model an empty block: it would invent the missing context."""
+    return profile.strip() or "Aucune information sur la personne n'a été renseignée."
+
+
 def _products_text(products: list[ProductInfo]) -> str:
     return "\n".join(
         f"- {p.name} : actifs {', '.join(p.key_ingredients) or 'inconnus'}. {p.notes}"
@@ -100,18 +108,19 @@ def _products_text(products: list[ProductInfo]) -> str:
     )
 
 
-def run_analysis(version: RoutineVersion, symptoms: str, llm=None) -> Analysis:
+def run_analysis(version: RoutineVersion, symptoms: str, profile: str = "", llm=None) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis."""
     if not version.products():
         return Analysis(
             routine_version=version.version,
             symptoms=symptoms,
+            profile=profile,
             headline="Aucun produit renseigné.",
             summary="Aucun produit n'est renseigné dans la routine : ajoute tes produits "
             "pour obtenir une analyse.",
         )
     state = build_graph(llm or get_llm()).invoke(
-        {"version": version, "symptoms": symptoms},
+        {"version": version, "symptoms": symptoms, "profile": profile},
         # Callbacks propagate to every node and to the nested model calls, so the trace
         # carries each prompt, its Langfuse version and each structured answer.
         config={
@@ -124,6 +133,7 @@ def run_analysis(version: RoutineVersion, symptoms: str, llm=None) -> Analysis:
     return Analysis(
         routine_version=version.version,
         symptoms=symptoms,
+        profile=profile,
         score=state["score"],
         headline=state["headline"],
         summary=state["summary"],

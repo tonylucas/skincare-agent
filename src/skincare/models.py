@@ -98,6 +98,7 @@ class Analysis(BaseModel):
     routine_version: int
     created_at: datetime = Field(default_factory=_now)
     symptoms: str
+    profile: str = ""  # free-text context: age, sex, location, skin type...
     score: int = 0  # 0 = routine à revoir de fond en comble, 10 = rien à redire
     headline: str = ""  # one glanceable sentence
     summary: str = ""
@@ -112,6 +113,7 @@ class Store(BaseModel):
     versions: list[RoutineVersion] = Field(default_factory=list)
     analyses: list[Analysis] = Field(default_factory=list)
     symptoms: str = ""
+    profile: str = ""
 
     def current(self) -> RoutineVersion:
         """Latest version, or a throwaway V1 that is only persisted on the first save."""

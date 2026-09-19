@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import streamlit as st
+from dotenv import load_dotenv
 
 from skincare import product_cache, tracing
+
+# Before anything imports the Langfuse SDK: its client is a singleton built from the
+# environment on first import, and one built without keys stays disabled for the process.
+load_dotenv()
 from skincare.agent import run_analysis
 from skincare.models import (
     DAY_LABELS,
@@ -48,6 +53,8 @@ def seed_fields(store: Store, version: RoutineVersion, *, force: bool = False) -
                 st.session_state[key] = getattr(routine, moment)
     if force or not st.session_state.get("symptoms"):
         st.session_state.symptoms = store.symptoms
+    if force or not st.session_state.get("profile"):
+        st.session_state.profile = store.profile
     st.session_state.seeded = version.version
 
 
@@ -197,9 +204,18 @@ def main() -> None:
                 )
 
         st.text_area("Mes symptômes / problèmes de peau", key="symptoms", height=120)
+        st.text_area(
+            "Moi (facultatif)",
+            key="profile",
+            height=100,
+            help="Âge, sexe, type de peau, ville ou climat, traitements en cours, "
+            "grossesse… Tout ce qui change le diagnostic. Le modèle déduit le climat "
+            "et l'ensoleillement de la ville indiquée.",
+        )
 
         if st.button("Enregistrer (nouvelle version)", type="primary", key="save_routine"):
             store.symptoms = st.session_state.symptoms
+            store.profile = st.session_state.profile
             version = store.save_version(collect_days())
             if not save_store(store):
                 st.error(NOT_READY)
@@ -219,9 +235,10 @@ def main() -> None:
             st.info("Enregistre d'abord ta routine : une analyse est liée à une version.")
         elif st.button("Lancer l'analyse", type="primary", key="run_analysis"):
             store.symptoms = st.session_state.get("symptoms", "")
+            store.profile = st.session_state.get("profile", "")
             try:
                 with st.spinner("Analyse en cours…"):
-                    analysis = run_analysis(current, store.symptoms)
+                    analysis = run_analysis(current, store.symptoms, store.profile)
             except Exception as error:  # noqa: BLE001 - surfaced to the user, not a traceback
                 st.error(f"L'analyse a échoué : {error}")
             else:

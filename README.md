@@ -5,9 +5,10 @@ les symptômes de peau déclarés aux produits utilisés.
 
 On saisit sa semaine (matin / soir, sept jours), on enregistre : chaque
 enregistrement crée une nouvelle version si le contenu a changé. On décrit ensuite
-ses symptômes (« rougeurs sur les joues depuis lundi ») et l'agent rend une analyse
-attachée à cette version : fiches produits, causes probables, ajustements concrets.
-L'historique des versions et des analyses reste consultable.
+ses symptômes (« rougeurs sur les joues depuis lundi »), éventuellement son profil (âge,
+type de peau, ville), et l'agent rend une analyse attachée à cette version : une note sur
+10, les causes probables, des ajustements priorisés et les fiches produits. L'historique
+des versions et des analyses reste consultable.
 
 ## Architecture
 
@@ -28,6 +29,11 @@ L'historique des versions et des analyses reste consultable.
   routine). Sortie typée via les modèles Pydantic de `models.py`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement).
+- **Prompts pilotés depuis Langfuse** (`prompts.py`) : les trois prompts de l'agent sont
+  gérés dans Langfuse (label `production`) et liés à la trace, donc chaque génération dit
+  quelle version de prompt l'a produite. Le texte reste en dur dans `prompts.py` : Langfuse
+  ne fait que le surcharger. Variables incohérentes, accolade orpheline, API injoignable ou
+  clés absentes → repli silencieux sur le texte local.
 - **Traces Langfuse optionnelles** (`tracing.py`) : le callback LangChain est branché sur
   l'invocation du graphe, donc chaque nœud et chaque appel modèle imbriqué (y compris
   l'arbitrage du cache produits) arrive dans Langfuse avec son entrée et sa sortie. Sans
@@ -73,5 +79,7 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
   être incomplètes ou datées.
 - **Le rapprochement de deux orthographes reste un pari.** Un mauvais alias colle jusqu'à
   ce qu'on vide le cache (bouton « Vider le cache produits » dans l'onglet Analyse).
+- **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
+  modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau
   persistant relève d'un dermatologue.
