@@ -8,15 +8,13 @@ model. The arbitration is stored as an alias, so the question is asked once per 
 
 from __future__ import annotations
 
-import os
 import re
-import sqlite3
 import unicodedata
 from contextlib import closing
-from pathlib import Path
 
 from pydantic import BaseModel
 
+from skincare import db
 from skincare.models import ProductInfo
 
 # The shortlist is about recall, the model provides the precision: better to hand it a
@@ -25,32 +23,11 @@ from skincare.models import ProductInfo
 SHORTLIST_THRESHOLD = 0.3
 SHORTLIST_SIZE = 5
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS products (
-    normalized TEXT PRIMARY KEY,
-    name       TEXT NOT NULL,
-    info       TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS aliases (
-    normalized TEXT PRIMARY KEY,
-    canonical  TEXT NOT NULL
-);
-"""
-
 
 class _Match(BaseModel):
     """Which shortlisted product the queried name refers to, if any."""
 
     same_as: str = ""
-
-
-def _connect() -> sqlite3.Connection:
-    # `with connection` commits but never closes: Streamlit reruns forever, so every
-    # caller wraps this in contextlib.closing.
-    path = Path(os.environ.get("SKINCARE_CACHE_DB", "products.sqlite"))
-    connection = sqlite3.connect(path)
-    connection.executescript(_SCHEMA)
-    return connection
 
 
 def normalize(name: str) -> str:
@@ -104,7 +81,7 @@ def get(name: str, llm=None) -> ProductInfo | None:
     key = normalize(name)
     if not key:
         return None
-    with closing(_connect()) as connection, connection:
+    with closing(db.connect()) as connection, connection:
         row = connection.execute(
             "SELECT info FROM products WHERE normalized = ?", (key,)
         ).fetchone()
@@ -129,7 +106,7 @@ def get(name: str, llm=None) -> ProductInfo | None:
             return None
 
     canonical = _arbitrate(name, candidates, llm)
-    with closing(_connect()) as connection, connection:
+    with closing(db.connect()) as connection, connection:
         # Remember the verdict either way: a miss is as expensive to recompute as a hit.
         connection.execute(
             "INSERT OR REPLACE INTO aliases (normalized, canonical) VALUES (?, ?)",
@@ -147,7 +124,7 @@ def put(name: str, info: ProductInfo) -> None:
     key = normalize(name)
     if not key:
         return
-    with closing(_connect()) as connection, connection:
+    with closing(db.connect()) as connection, connection:
         connection.execute(
             "INSERT OR REPLACE INTO products (normalized, name, info) VALUES (?, ?, ?)",
             (key, name, info.model_dump_json()),
@@ -156,6 +133,6 @@ def put(name: str, info: ProductInfo) -> None:
 
 def clear() -> None:
     """Drop every cached research. Exposed to the UI so a stale answer can be refreshed."""
-    with closing(_connect()) as connection, connection:
+    with closing(db.connect()) as connection, connection:
         connection.execute("DELETE FROM products")
         connection.execute("DELETE FROM aliases")

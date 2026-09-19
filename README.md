@@ -13,16 +13,19 @@ des versions et des analyses reste consultable.
 ## Architecture
 
 - **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français.
-- **Aucune base pour les données personnelles.** L'intégralité de l'état (`Store` :
-  versions, analyses, symptômes) est sérialisée en JSON dans le `localStorage` du
-  navigateur via `streamlit-local-storage` (`storage.py`).
-- **Un cache SQLite pour les recherches produits** (`product_cache.py`, `sqlite3` de la
-  bibliothèque standard) : un même produit revient tous les jours de la semaine et d'une
-  version à l'autre, il n'est documenté qu'une fois. La clé est le nom normalisé (sans
-  casse, accents, ponctuation, ordre des mots) ; les orthographes plus éloignées
-  (« gel moussant svr sebiaclear » vs « SEBIACLEAR Gel Moussant ») sont présélectionnées
-  par recouvrement de mots puis tranchées par le modèle, et le verdict est mémorisé comme
-  alias. Le cache ne contient aucune donnée personnelle.
+- **Un fichier SQLite** (`db.py`, `sqlite3` de la bibliothèque standard), qui contient
+  tout : l'état applicatif et le cache des recherches produits. Les données vivaient
+  jusqu'ici dans le `localStorage` du navigateur, dont le plafond (~5 Mo) était trop bas
+  dès que les analyses et les conversations s'accumulaient.
+- **L'état est un seul blob JSON** (`storage.py`) : versions, analyses, conversations,
+  symptômes, profil. Pas de schéma normalisé — l'app relit tout à chaque rerun et réécrit
+  tout à chaque changement, des tables par entité n'achèteraient que des migrations.
+- **Un cache des recherches produits** (`product_cache.py`) : un même produit revient tous
+  les jours de la semaine et d'une version à l'autre, il n'est documenté qu'une fois. La
+  clé est le nom normalisé (sans casse, accents, ponctuation, ordre des mots) ; les
+  orthographes plus éloignées (« gel moussant svr sebiaclear » vs « SEBIACLEAR Gel
+  Moussant ») sont présélectionnées par recouvrement de mots puis tranchées par le modèle,
+  et le verdict est mémorisé comme alias.
 - **Agent LangGraph à 3 nœuds** (`agent.py`) : `research` (identifie les produits de
   la version et documente ingrédients/notes/sources) → `diagnose` (croise produits et
   symptômes pour proposer des causes) → `adjust` (propose les modifications de
@@ -56,10 +59,13 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/models`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-5.6-terra`) |
-| `SKINCARE_CACHE_DB` | Chemin du cache produits (défaut : `products.sqlite`) |
+| `SKINCARE_DB` | Chemin du fichier SQLite (défaut : `skincare.sqlite`) |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
 | `LANGFUSE_TRACING_ENVIRONMENT` | Sépare les traces de développement de celles de production |
+
+Une reprise ponctuelle des données du navigateur est proposée au premier lancement,
+tant que la base est vide (`browser_import.py`, à supprimer une fois la migration faite).
 
 Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versionné.
 
@@ -75,19 +81,18 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 
 ## Limites connues
 
-- **Les données vivent dans le navigateur.** Vider le stockage du site, naviguer en
-  privé ou changer de navigateur fait disparaître l'historique. Aucune sauvegarde
-  côté serveur, aucun export pour l'instant.
-- **Pas de multi-appareil ni de multi-utilisateur.** Un `localStorage` par navigateur,
-  pas de compte, pas de synchronisation.
+- **Les données vivent dans un fichier, à côté de l'app.** Le sauvegarder, c'est copier
+  `skincare.sqlite`. Aucun export intégré pour l'instant.
+- **Pas de multi-utilisateur.** Un seul fichier, pas de compte, pas de cloisonnement :
+  deux personnes sur la même instance partagent la même routine.
 - **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
   le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
   être incomplètes ou datées.
 - **Le rapprochement de deux orthographes reste un pari.** Un mauvais alias colle jusqu'à
   ce qu'on vide le cache (bouton « Vider le cache produits » dans l'onglet Analyse).
-- **Le stockage du navigateur n'est pas extensible.** Routines, analyses et conversations
-  partagent la même clé `localStorage` (environ 5 Mo). Une conversation pèse quelques Ko,
-  mais rien ne purge l'historique pour l'instant.
+- **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent
+  indéfiniment. SQLite ne s'en émeut pas, mais tout est relu et réécrit à chaque
+  changement.
 - **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
   modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau

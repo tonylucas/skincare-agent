@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from dotenv import load_dotenv
 
-from skincare import chat, product_cache, tracing
+from skincare import browser_import, chat, product_cache, storage, tracing
 
 # Before anything imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -23,12 +23,7 @@ from skincare.models import (
     RoutineVersion,
     Store,
 )
-from skincare.storage import answered, load_store, save_store
-
-NOT_READY = (
-    "Le navigateur n'a pas encore rendu la main sur le stockage local. "
-    "Rien n'a été enregistré : réessaie dans un instant."
-)
+from skincare.storage import load_store, save_store
 
 
 def field_key(day: str, moment: str) -> str:
@@ -36,25 +31,19 @@ def field_key(day: str, moment: str) -> str:
 
 
 def seed_fields(store: Store, version: RoutineVersion, *, force: bool = False) -> None:
-    """Fill the widget state from a version.
+    """Fill the widget state from a version, once per version.
 
-    The browser hands over its localStorage one rerun late, so seeding must never replace
-    text that is already on screen — that is how a routine typed on page load used to be
-    wiped. Restoring an old version is the one case that legitimately overwrites, hence
-    `force`.
+    `force` re-seeds after restoring an old version, the one case where the fields on
+    screen must be replaced rather than kept.
     """
-    if not force and (not answered() or st.session_state.get("seeded") == version.version):
+    if not force and st.session_state.get("seeded") == version.version:
         return
     for day in DAYS:
         routine = version.days.get(day, DayRoutine())
         for moment in ("morning", "evening"):
-            key = field_key(day, moment)
-            if force or not st.session_state.get(key):
-                st.session_state[key] = getattr(routine, moment)
-    if force or not st.session_state.get("symptoms"):
-        st.session_state.symptoms = store.symptoms
-    if force or not st.session_state.get("profile"):
-        st.session_state.profile = store.profile
+            st.session_state[field_key(day, moment)] = getattr(routine, moment)
+    st.session_state.symptoms = store.symptoms
+    st.session_state.profile = store.profile
     st.session_state.seeded = version.version
 
 
@@ -194,20 +183,16 @@ def show_chat(store: Store, version: RoutineVersion) -> None:
         return
     store.add_message(version.version, "user", question)
     store.add_message(version.version, "assistant", reply)
-    # Same rule as everywhere else: st.rerun() aborts the script before the write
-    # component reaches the browser, so the write is deferred to the next run.
-    st.session_state.pending_save = store
+    save_store(store)
     st.rerun()
 
 
 def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
-    # Restoring a version needs a rerun to refresh the fields, but st.rerun() aborts the
-    # script before the write component reaches the browser. So the write is deferred to
-    # the top of the next run, before anything is rendered.
-    pending = st.session_state.pop("pending_save", None)
-    if pending is not None and not save_store(pending):
-        st.error(NOT_READY)
+    if storage.is_empty() and not browser_import.offer(save_store):
+        # First run after the move off localStorage: let the data be recovered before
+        # anything else writes an empty store over it.
+        st.caption("Ou commence une nouvelle routine ci-dessous.")
 
     store = load_store()
     current = store.current()
@@ -251,9 +236,8 @@ def main() -> None:
             store.symptoms = st.session_state.symptoms
             store.profile = st.session_state.profile
             version = store.save_version(collect_days())
-            if not save_store(store):
-                st.error(NOT_READY)
-            elif version is None:
+            save_store(store)
+            if version is None:
                 st.info("Routine inchangée, symptômes mis à jour.")
             else:
                 st.session_state.seeded = version.version
@@ -277,8 +261,7 @@ def main() -> None:
                 st.error(f"L'analyse a échoué : {error}")
             else:
                 store.analyses.append(analysis)
-                if not save_store(store):
-                    st.error(NOT_READY)
+                save_store(store)
                 st.success("Analyse terminée, elle apparaît ci-dessous.")
 
         if st.button("Vider le cache produits"):
@@ -305,7 +288,7 @@ def main() -> None:
                 if version is None:
                     st.info("Aucun changement détecté")
                 else:
-                    st.session_state.pending_save = store
+                    save_store(store)
                     st.session_state.force_seed = True
                     st.session_state.flash = f"Version V{version.version} enregistrée"
                     st.rerun()
