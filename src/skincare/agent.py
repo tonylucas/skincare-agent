@@ -108,8 +108,14 @@ def _products_text(products: list[ProductInfo]) -> str:
     )
 
 
-def run_analysis(version: RoutineVersion, symptoms: str, profile: str = "", llm=None) -> Analysis:
-    """Run the agent on one routine version and return the resulting analysis."""
+def run_analysis(
+    version: RoutineVersion, symptoms: str, profile: str = "", *, llm=None
+) -> Analysis:
+    """Run the agent on one routine version and return the resulting analysis.
+
+    `llm` is keyword-only: a positional argument landing there would only fail deep inside
+    the graph, with an unreadable AttributeError instead of at the call site.
+    """
     if not version.products():
         return Analysis(
             routine_version=version.version,
