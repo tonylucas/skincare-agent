@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from dotenv import load_dotenv
 
-from skincare import browser_import, chat, product_cache, storage, tracing
+from skincare import chat, product_cache, tracing
 
 # Before anything imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -189,11 +189,6 @@ def show_chat(store: Store, version: RoutineVersion) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
-    if storage.is_empty() and not browser_import.offer(save_store):
-        # First run after the move off localStorage: let the data be recovered before
-        # anything else writes an empty store over it.
-        st.caption("Ou commence une nouvelle routine ci-dessous.")
-
     store = load_store()
     current = store.current()
     seed_fields(store, current, force=st.session_state.pop("force_seed", False))

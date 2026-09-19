@@ -64,9 +64,6 @@ Copier `.env.example` en `.env` et renseigner :
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
 | `LANGFUSE_TRACING_ENVIRONMENT` | Sépare les traces de développement de celles de production |
 
-Une reprise ponctuelle des données du navigateur est proposée au premier lancement,
-tant que la base est vide (`browser_import.py`, à supprimer une fois la migration faite).
-
 Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versionné.
 
 ## Commandes

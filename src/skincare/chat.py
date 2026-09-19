@@ -14,7 +14,7 @@ from skincare import prompts, tracing
 from skincare.llm import get_llm
 from skincare.models import Analysis, ChatMessage, ProductInfo, RoutineVersion
 
-# Older turns stay on screen and in localStorage; only these are resent to the model, so
+# Older turns stay on screen and in the database; only these are resent to the model, so
 # the cost of a turn does not grow with the length of the conversation.
 HISTORY_WINDOW = 10
 

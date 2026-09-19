@@ -3,7 +3,7 @@
 A blob, not a normalised schema: the app reads the entire store on every rerun anyway and
 writes it whole on every change, so tables per entity would buy nothing but migrations.
 SQLite lifts the ~5 MB ceiling of the browser localStorage this used to live in, and being
-synchronous it also removes the write-may-not-land races that came with it.
+synchronous it also removed the write-may-not-land races that came with it.
 """
 
 from __future__ import annotations
@@ -35,9 +35,3 @@ def save_store(store: Store) -> None:
         connection.execute(
             "INSERT OR REPLACE INTO store (id, data) VALUES (1, ?)", (store.model_dump_json(),)
         )
-
-
-def is_empty() -> bool:
-    """True while nothing has ever been saved, used to offer the browser import."""
-    with closing(db.connect()) as connection:
-        return connection.execute("SELECT 1 FROM store WHERE id = 1").fetchone() is None

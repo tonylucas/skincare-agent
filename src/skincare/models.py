@@ -1,4 +1,4 @@
-"""Domain models. The whole store is serialized as JSON into the browser localStorage."""
+"""Domain models. The whole store is serialized as JSON into the SQLite file."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ class Conversation(BaseModel):
 
 
 class Store(BaseModel):
-    """Everything persisted in localStorage under a single key."""
+    """Everything persisted, as a single JSON blob."""
 
     versions: list[RoutineVersion] = Field(default_factory=list)
     analyses: list[Analysis] = Field(default_factory=list)
