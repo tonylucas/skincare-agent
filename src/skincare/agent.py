@@ -7,7 +7,7 @@ from typing import TypedDict
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
-from skincare import product_cache
+from skincare import product_cache, tracing
 from skincare.llm import get_llm
 from skincare.models import Adjustment, Analysis, ProductInfo, RoutineVersion
 
@@ -115,7 +115,17 @@ def run_analysis(version: RoutineVersion, symptoms: str, llm=None) -> Analysis:
             summary="Aucun produit n'est renseigné dans la routine : ajoute tes produits "
             "pour obtenir une analyse.",
         )
-    state = build_graph(llm or get_llm()).invoke({"version": version, "symptoms": symptoms})
+    state = build_graph(llm or get_llm()).invoke(
+        {"version": version, "symptoms": symptoms},
+        # Callbacks propagate to every node and to the nested model calls, so the trace
+        # carries each prompt and each structured answer.
+        config={
+            "callbacks": tracing.callbacks(),
+            "run_name": f"analyse-routine-v{version.version}",
+            "metadata": {"routine_version": version.version},
+        },
+    )
+    tracing.flush()
     return Analysis(
         routine_version=version.version,
         symptoms=symptoms,

@@ -28,6 +28,10 @@ L'historique des versions et des analyses reste consultable.
   routine). Sortie typée via les modèles Pydantic de `models.py`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement).
+- **Traces Langfuse optionnelles** (`tracing.py`) : le callback LangChain est branché sur
+  l'invocation du graphe, donc chaque nœud et chaque appel modèle imbriqué (y compris
+  l'arbitrage du cache produits) arrive dans Langfuse avec son entrée et sa sortie. Sans
+  les deux clés, aucune trace n'est émise et le graphe est strictement identique.
 
 `models.py` contient le contrat de données partagé par tous les modules.
 
@@ -41,6 +45,9 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-5.6-terra`) |
 | `SKINCARE_CACHE_DB` | Chemin du cache produits (défaut : `products.sqlite`) |
+| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
+| `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
+| `LANGFUSE_TRACING_ENVIRONMENT` | Sépare les traces de développement de celles de production |
 
 Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versionné.
 

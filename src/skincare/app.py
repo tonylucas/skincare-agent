@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from skincare import product_cache
+from skincare import product_cache, tracing
 from skincare.agent import run_analysis
 from skincare.models import (
     DAY_LABELS,
@@ -129,6 +129,8 @@ def main() -> None:
         current = store.current()
         st.subheader(f"Version courante : V{current.version}")
         st.caption("L'analyse porte sur la dernière version enregistrée.")
+        if tracing.enabled():
+            st.caption("Traces envoyées à Langfuse : entrées et sorties de chaque nœud.")
         if not store.versions:
             st.info("Enregistre d'abord ta routine : une analyse est liée à une version.")
         elif st.button("Lancer l'analyse", type="primary", key="run_analysis"):
