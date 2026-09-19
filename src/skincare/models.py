@@ -86,12 +86,20 @@ class Adjustment(BaseModel):
     target: str  # e.g. "Lundi soir" or "Toute la semaine"
     change: str
     reason: str
+    priority: str = "moyenne"  # "haute" | "moyenne" | "basse"
+
+
+# Anything below this is shown as a problem, above it as a healthy routine.
+SCORE_ALERT = 5
+SCORE_GOOD = 8
 
 
 class Analysis(BaseModel):
     routine_version: int
     created_at: datetime = Field(default_factory=_now)
     symptoms: str
+    score: int = 0  # 0 = routine à revoir de fond en comble, 10 = rien à redire
+    headline: str = ""  # one glanceable sentence
     summary: str = ""
     products: list[ProductInfo] = Field(default_factory=list)
     causes: list[str] = Field(default_factory=list)

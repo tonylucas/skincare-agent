@@ -145,3 +145,29 @@ def test_restoring_an_old_version_overwrites_the_fields(monkeypatch: pytest.Monk
     assert not at.exception
     assert at.text_area(key="field_monday_morning").value == "Nettoyant doux"
     assert [version.version for version in browser.stored().versions] == [1, 2, 3]
+
+
+def test_an_empty_routine_is_not_shown_as_a_zero_out_of_ten(monkeypatch: pytest.MonkeyPatch):
+    """`run_analysis` returns score=0 when there is no product: that is a default, not a
+    verdict, and must not be banner-ed as an alarming 0/10."""
+    from skincare import app
+    from skincare.models import Analysis, ProductInfo
+
+    banners: list[tuple[str, str]] = []
+    for name in ("error", "warning", "success", "info"):
+        monkeypatch.setattr(app.st, name, lambda message, _n=name: banners.append((_n, message)))
+
+    app.show_verdict(Analysis(routine_version=1, symptoms="x", headline="Aucun produit."))
+    assert banners == [("info", "Aucun produit.")]
+
+    banners.clear()
+    app.show_verdict(
+        Analysis(
+            routine_version=1,
+            symptoms="x",
+            score=3,
+            headline="Trop d'acides.",
+            products=[ProductInfo(name="Retinol")],
+        )
+    )
+    assert banners == [("error", "**3/10** — Trop d'acides.")]

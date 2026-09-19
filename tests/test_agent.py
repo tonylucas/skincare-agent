@@ -1,34 +1,40 @@
 """Agent runs end to end on a fake chat model: no network, no Azure credentials."""
 
+from langchain_core.runnables import RunnableLambda
+
 from skincare.agent import Diagnosis, Recommendation, run_analysis
 from skincare.models import Adjustment, DayRoutine, ProductInfo, RoutineVersion
 
 
-class FakeStructuredModel:
-    """What .with_structured_output(Model) returns: .invoke(prompt) -> Model instance."""
-
-    def __init__(self, schema, prompts):
-        self.schema = schema
-        self.prompts = prompts
-
-    def invoke(self, prompt):
-        self.prompts.append(prompt)
-        if self.schema is ProductInfo:
-            return ProductInfo(name="renseigne", key_ingredients=["niacinamide"], notes="ok")
-        if self.schema is Diagnosis:
-            return Diagnosis(causes=["surdosage d'actifs"])
-        return Recommendation(
-            summary="Espace le rétinol.",
-            adjustments=[Adjustment(target="Lundi soir", change="espacer", reason="irritation")],
-        )
-
-
 class FakeLLM:
-    def __init__(self):
+    """Stands in for the chat model: records the rendered prompts, answers each schema."""
+
+    def __init__(self, score: int = 6):
         self.prompts: list[str] = []
+        self.score = score
 
     def with_structured_output(self, schema):
-        return FakeStructuredModel(schema, self.prompts)
+        return RunnableLambda(lambda value: self._answer(schema, value.to_string()))
+
+    def _answer(self, schema, prompt: str):
+        self.prompts.append(prompt)
+        if schema is ProductInfo:
+            return ProductInfo(name="renseigne", key_ingredients=["niacinamide"], notes="ok")
+        if schema is Diagnosis:
+            return Diagnosis(causes=["surdosage d'actifs"])
+        return Recommendation(
+            score=self.score,
+            headline="Trop de rétinol cette semaine.",
+            summary="Espace le rétinol.",
+            adjustments=[
+                Adjustment(
+                    target="Lundi soir",
+                    change="espacer",
+                    reason="irritation",
+                    priority="haute",
+                )
+            ],
+        )
 
 
 def routine() -> RoutineVersion:
@@ -47,12 +53,19 @@ def test_run_analysis_returns_an_analysis_bound_to_the_version():
 
     assert analysis.routine_version == 4
     assert analysis.symptoms == "rougeurs"
+    assert analysis.score == 6
+    assert analysis.headline == "Trop de rétinol cette semaine."
     assert analysis.summary == "Espace le rétinol."
     assert analysis.causes == ["surdosage d'actifs"]
-    assert [a.target for a in analysis.adjustments] == ["Lundi soir"]
+    assert [(a.target, a.priority) for a in analysis.adjustments] == [("Lundi soir", "haute")]
     # One research call per distinct product, then diagnose, then recommend.
     assert len(analysis.products) == 2
     assert len(llm.prompts) == 4
+
+
+def test_run_analysis_clamps_an_out_of_range_score():
+    assert run_analysis(routine(), "rougeurs", llm=FakeLLM(score=12)).score == 10
+    assert run_analysis(routine(), "rougeurs", llm=FakeLLM(score=-3)).score == 0
 
 
 def test_run_analysis_prompts_carry_the_routine_the_products_and_the_symptoms():
@@ -77,6 +90,8 @@ def test_run_analysis_without_any_product_never_calls_the_model():
 
     assert llm.prompts == []
     assert analysis.routine_version == 2
+    assert analysis.score == 0
+    assert "Aucun produit" in analysis.headline
     assert analysis.products == []
     assert analysis.causes == []
     assert analysis.adjustments == []

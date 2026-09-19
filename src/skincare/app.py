@@ -10,8 +10,11 @@ from skincare.models import (
     DAY_LABELS,
     DAYS,
     MOMENT_LABELS,
+    SCORE_ALERT,
+    SCORE_GOOD,
     Analysis,
     DayRoutine,
+    ProductInfo,
     RoutineVersion,
     Store,
 )
@@ -69,30 +72,91 @@ def show_week(version: RoutineVersion) -> None:
             column.text(getattr(routine, moment).strip() or "—")
 
 
-def show_analysis(analysis: Analysis) -> None:
+PRIORITY_RANK = {"haute": 0, "moyenne": 1, "basse": 2}
+PRIORITY_LABELS = {"haute": "🔴 Haute", "moyenne": "🟠 Moyenne", "basse": "🟢 Basse"}
+
+
+def show_verdict(analysis: Analysis) -> None:
+    """One coloured line telling at a glance whether the routine holds up."""
+    if not analysis.products:
+        # Nothing was analysed (empty routine): the 0 is a default, not a verdict.
+        st.info(analysis.headline or analysis.summary)
+        return
+    if not analysis.score and not analysis.headline:
+        # Analyses recorded before the score existed: no verdict to fake.
+        st.info("Analyse enregistrée avant la notation : pas de score.")
+        return
+    if analysis.score < SCORE_ALERT:
+        banner = st.error
+    elif analysis.score >= SCORE_GOOD:
+        banner = st.success
+    else:
+        banner = st.warning
+    banner(f"**{analysis.score}/10** — {analysis.headline or analysis.summary}")
+
+
+def show_products(products: list[ProductInfo], *, folded: bool) -> None:
+    for product in products:
+        container = st.expander(product.name) if folded else st.container()
+        with container:
+            if not folded:
+                st.markdown(f"**{product.name}**")
+            if product.key_ingredients:
+                st.caption("Ingrédients clés : " + ", ".join(product.key_ingredients))
+            if product.notes:
+                st.write(product.notes)
+            for source in product.sources:
+                st.markdown(f"- [{source}]({source})")
+
+
+def show_analysis(analysis: Analysis, *, folded: bool = True) -> None:
+    """Render one analysis. `folded=False` when already inside an expander (no nesting)."""
     st.caption(f"Analyse du {analysis.created_at:%d/%m/%Y à %H:%M}")
-    if analysis.summary:
+    show_verdict(analysis)
+    if analysis.summary and analysis.summary != analysis.headline:
         st.write(analysis.summary)
+
+    if analysis.adjustments:
+        st.markdown("#### Ajustements proposés")
+        ranked = sorted(analysis.adjustments, key=lambda a: PRIORITY_RANK.get(a.priority, 1))
+        for adjustment in ranked:
+            label = PRIORITY_LABELS.get(adjustment.priority, adjustment.priority)
+            st.markdown(
+                f"{label} · **{adjustment.target}** — {adjustment.change}  \n_{adjustment.reason}_"
+            )
     if analysis.causes:
-        st.markdown("**Causes probables**")
+        st.markdown("#### Causes probables")
         for cause in analysis.causes:
             st.markdown(f"- {cause}")
     if analysis.products:
-        st.markdown("**Produits analysés**")
-        for product in analysis.products:
-            with st.expander(product.name):
-                if product.key_ingredients:
-                    st.markdown("Ingrédients clés : " + ", ".join(product.key_ingredients))
-                if product.notes:
-                    st.write(product.notes)
-                for source in product.sources:
-                    st.markdown(f"- [{source}]({source})")
-    if analysis.adjustments:
-        st.markdown("**Ajustements proposés**")
-        for adjustment in analysis.adjustments:
-            st.markdown(
-                f"- **{adjustment.target}** — {adjustment.change}  \n  _{adjustment.reason}_"
-            )
+        st.markdown("#### Produits analysés")
+        show_products(analysis.products, folded=folded)
+
+
+def show_saved_analyses(store: Store, current_version: int) -> None:
+    """Every recorded analysis, newest first, each tied to the version it ran on."""
+    if not store.analyses:
+        return
+    st.divider()
+    st.markdown("### Analyses enregistrées")
+    st.caption(f"Version courante : V{current_version}")
+    scope = st.radio(
+        "Portée",
+        ("Toutes les versions", "Version courante"),
+        horizontal=True,
+        label_visibility="collapsed",
+        key="analyses_scope",
+    )
+    analyses = store.analyses
+    if scope == "Version courante":
+        analyses = store.analyses_for(current_version)
+    if not analyses:
+        st.info("Aucune analyse pour cette version.")
+        return
+    for analysis in sorted(analyses, key=lambda a: a.created_at, reverse=True):
+        title = f"V{analysis.routine_version} — {analysis.created_at:%d/%m/%Y à %H:%M}"
+        with st.expander(title):
+            show_analysis(analysis, folded=False)
 
 
 def main() -> None:
@@ -164,19 +228,13 @@ def main() -> None:
                 store.analyses.append(analysis)
                 if not save_store(store):
                     st.error(NOT_READY)
-                show_analysis(analysis)
+                st.success("Analyse terminée, elle apparaît ci-dessous.")
 
         if st.button("Vider le cache produits"):
             product_cache.clear()
             st.info("Cache vidé : la prochaine analyse relancera la recherche en ligne.")
 
-        previous = store.analyses_for(current.version)
-        if previous:
-            st.divider()
-            st.markdown(f"### Analyses enregistrées pour la version V{current.version}")
-            for analysis in reversed(previous):
-                show_analysis(analysis)
-                st.divider()
+        show_saved_analyses(store, current.version)
 
     with history_tab:
         if not store.versions:
@@ -187,7 +245,7 @@ def main() -> None:
                 for v in reversed(store.versions)
             }
             choice = st.selectbox("Version", list(labels))
-            selected = store.versions[labels[choice] - 1]
+            selected = store.get_version(labels[choice])
             show_week(selected)
 
             if st.button("Restaurer cette version", key="restore_version"):
