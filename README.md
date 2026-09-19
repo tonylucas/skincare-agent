@@ -29,6 +29,12 @@ des versions et des analyses reste consultable.
   routine). Sortie typée via les modèles Pydantic de `models.py`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement).
+- **Chat sur une analyse** (`chat.py`) : une conversation par version de routine, persistée
+  comme le reste. Le contexte envoyé au modèle est volontairement taillé — mesuré sur une
+  semaine de 9 produits, l'analyse brute pèse 6 594 tokens dont 65 % de fiches produits
+  verbeuses ; le contexte du chat en envoie 2 880 (routine, symptômes, profil, verdict,
+  causes, ajustements, noms et actifs des produits). Seuls les 10 derniers messages sont
+  renvoyés, donc le coût d'un tour ne croît pas avec la longueur de la conversation.
 - **Prompts pilotés depuis Langfuse** (`prompts.py`) : les trois prompts de l'agent sont
   gérés dans Langfuse (label `production`) et liés à la trace, donc chaque génération dit
   quelle version de prompt l'a produite. Le texte reste en dur dans `prompts.py` : Langfuse
@@ -79,6 +85,9 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
   être incomplètes ou datées.
 - **Le rapprochement de deux orthographes reste un pari.** Un mauvais alias colle jusqu'à
   ce qu'on vide le cache (bouton « Vider le cache produits » dans l'onglet Analyse).
+- **Le stockage du navigateur n'est pas extensible.** Routines, analyses et conversations
+  partagent la même clé `localStorage` (environ 5 Mo). Une conversation pèse quelques Ko,
+  mais rien ne purge l'historique pour l'instant.
 - **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
   modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau

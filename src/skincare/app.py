@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from dotenv import load_dotenv
 
-from skincare import product_cache, tracing
+from skincare import chat, product_cache, tracing
 
 # Before anything imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -166,6 +166,40 @@ def show_saved_analyses(store: Store, current_version: int) -> None:
             show_analysis(analysis, folded=False)
 
 
+def show_chat(store: Store, version: RoutineVersion) -> None:
+    """Conversation about this routine version, persisted with everything else."""
+    st.divider()
+    st.markdown(f"### Poser une question sur la version V{version.version}")
+    analyses = store.analyses_for(version.version)
+    latest = max(analyses, key=lambda a: a.created_at) if analyses else None
+    if latest is None:
+        st.info("Lance d'abord une analyse : la conversation s'appuie sur ses conclusions.")
+        return
+
+    messages = store.messages_for(version.version)
+    for message in messages:
+        with st.chat_message(message.role):
+            st.markdown(message.content)
+
+    question = st.chat_input("Ta question sur cette analyse")
+    if not question:
+        return
+    # Copied before the question is appended: messages_for() hands back the live list.
+    history = list(messages)
+    try:
+        with st.spinner("Réflexion…"):
+            reply = chat.answer(question, history, chat.build_context(version, latest))
+    except Exception as error:  # noqa: BLE001 - surfaced to the user, not a traceback
+        st.error(f"La réponse a échoué : {error}")
+        return
+    store.add_message(version.version, "user", question)
+    store.add_message(version.version, "assistant", reply)
+    # Same rule as everywhere else: st.rerun() aborts the script before the write
+    # component reaches the browser, so the write is deferred to the next run.
+    st.session_state.pending_save = store
+    st.rerun()
+
+
 def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
     # Restoring a version needs a rerun to refresh the fields, but st.rerun() aborts the
@@ -251,6 +285,7 @@ def main() -> None:
             product_cache.clear()
             st.info("Cache vidé : la prochaine analyse relancera la recherche en ligne.")
 
+        show_chat(store, current)
         show_saved_analyses(store, current.version)
 
     with history_tab:

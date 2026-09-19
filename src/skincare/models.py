@@ -107,11 +107,25 @@ class Analysis(BaseModel):
     adjustments: list[Adjustment] = Field(default_factory=list)
 
 
+class ChatMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
+    created_at: datetime = Field(default_factory=_now)
+
+
+class Conversation(BaseModel):
+    """Questions asked about one routine version, kept across sessions."""
+
+    routine_version: int
+    messages: list[ChatMessage] = Field(default_factory=list)
+
+
 class Store(BaseModel):
     """Everything persisted in localStorage under a single key."""
 
     versions: list[RoutineVersion] = Field(default_factory=list)
     analyses: list[Analysis] = Field(default_factory=list)
+    conversations: list[Conversation] = Field(default_factory=list)
     symptoms: str = ""
     profile: str = ""
 
@@ -132,3 +146,17 @@ class Store(BaseModel):
 
     def analyses_for(self, version: int) -> list[Analysis]:
         return [a for a in self.analyses if a.routine_version == version]
+
+    def messages_for(self, version: int) -> list[ChatMessage]:
+        """Read-only: never creates a conversation just by looking at one."""
+        found = next((c for c in self.conversations if c.routine_version == version), None)
+        return found.messages if found else []
+
+    def add_message(self, version: int, role: str, content: str) -> ChatMessage:
+        conversation = next((c for c in self.conversations if c.routine_version == version), None)
+        if conversation is None:
+            conversation = Conversation(routine_version=version)
+            self.conversations.append(conversation)
+        message = ChatMessage(role=role, content=content)
+        conversation.messages.append(message)
+        return message

@@ -89,11 +89,26 @@ Donne aussi :
 
 Réponds en français."""
 
+ANALYSIS_CHAT = """Tu es dermatologue et tu réponds aux questions de la personne sur
+l'analyse de sa routine de soin. Voici tout ce que tu sais d'elle :
+
+{{context}}
+
+Règles :
+- Tiens-toi à ce contexte. Si la réponse n'y est pas, dis-le et propose de relancer une
+  analyse plutôt que d'inventer.
+- Reste cohérent avec le verdict et les ajustements déjà donnés : si tu t'en écartes,
+  explique pourquoi.
+- Réponds court et concret, en français, sans réciter l'analyse qu'elle a sous les yeux.
+- Rappelle qu'un problème de peau persistant relève d'une consultation, sans en faire
+  une clause de style à chaque message."""
+
 # Langfuse prompt name -> hardcoded fallback.
 FALLBACKS = {
     "skincare/product-research": PRODUCT_RESEARCH,
     "skincare/routine-diagnosis": ROUTINE_DIAGNOSIS,
     "skincare/routine-recommendation": ROUTINE_RECOMMENDATION,
+    "skincare/analysis-chat": ANALYSIS_CHAT,
 }
 
 
