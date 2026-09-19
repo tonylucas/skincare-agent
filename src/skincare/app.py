@@ -22,8 +22,12 @@ def field_key(day: str, moment: str) -> str:
 
 
 def seed_fields(store: Store, version: RoutineVersion) -> None:
-    """Fill the widget state from a version, once per loaded version."""
-    token = (version.version, version.created_at)
+    """Fill the widget state from a version, once per loaded version.
+
+    The token must be stable across reruns (otherwise the fields are wiped while typing)
+    yet change when a late localStorage answer brings a different history.
+    """
+    token = (version.version, len(store.versions))
     if st.session_state.get("seeded") == token:
         return
     for day in DAYS:
@@ -112,14 +116,16 @@ def main() -> None:
             if version is None:
                 st.info("Routine inchangée, symptômes mis à jour.")
             else:
-                st.session_state.seeded = (version.version, version.created_at)
+                st.session_state.seeded = (version.version, len(store.versions))
                 st.success(f"Version V{version.version} enregistrée")
 
     with analysis_tab:
         current = store.current()
         st.subheader(f"Version courante : V{current.version}")
         st.caption("L'analyse porte sur la dernière version enregistrée.")
-        if st.button("Lancer l'analyse", type="primary"):
+        if not store.versions:
+            st.info("Enregistre d'abord ta routine : une analyse est liée à une version.")
+        elif st.button("Lancer l'analyse", type="primary"):
             store.symptoms = st.session_state.get("symptoms", "")
             try:
                 with st.spinner("Analyse en cours…"):
@@ -148,7 +154,7 @@ def main() -> None:
                 for v in reversed(store.versions)
             }
             choice = st.selectbox("Version", list(labels))
-            selected = store.get_version(labels[choice]) or store.current()
+            selected = store.versions[labels[choice] - 1]
             show_week(selected)
 
             if st.button("Restaurer cette version"):

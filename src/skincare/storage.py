@@ -9,13 +9,18 @@ from skincare.models import Store
 
 STORAGE_KEY = "skincare_store"
 _STATE_KEY = "_store"
+_COMPONENT_KEY = "skincare_ls"
 
 
 def _local_storage() -> LocalStorage:
-    """One component instance per session: re-mounting it on every rerun makes it flicker."""
-    if "_local_storage" not in st.session_state:
-        st.session_state["_local_storage"] = LocalStorage(key="skincare_ls")
-    return st.session_state["_local_storage"]
+    """Rebuilt on every run on purpose.
+
+    The component answers on a *later* rerun: keeping one instance around would pin
+    `storedItems` to the empty snapshot of the first run. Rebuilding reads whatever
+    Streamlit has since stored under the component key, and mounting it twice in the
+    same run would raise StreamlitDuplicateElementKey.
+    """
+    return LocalStorage(key=_COMPONENT_KEY)
 
 
 def load_store() -> Store:
@@ -24,22 +29,20 @@ def load_store() -> Store:
     if isinstance(store, Store):
         return store
 
-    storage = _local_storage()
-    raw = storage.getItem(STORAGE_KEY)
-    if raw is None:
-        # The browser answers on a later rerun; ask again instead of caching an empty store.
-        storage.refreshItems()
-        raw = storage.getItem(STORAGE_KEY)
-    if raw is None:
+    raw = _local_storage().getItem(STORAGE_KEY)
+    if not (isinstance(raw, str) and raw):
+        # Either the browser has not answered yet, or there is nothing stored. Returning
+        # an *uncached* empty store means a late answer is still picked up; caching it
+        # would hide the saved routine for the whole session. Typed-in text lives in the
+        # widget state, so nothing is lost in the meantime.
         return Store()
 
-    store = Store()
-    if isinstance(raw, str) and raw:
-        try:
-            store = Store.model_validate_json(raw)
-        except ValueError:
-            # Trust boundary: invalid JSON or stale schema -> start fresh rather than crash.
-            st.warning("Données locales illisibles, une routine vierge a été créée.")
+    try:
+        store = Store.model_validate_json(raw)
+    except ValueError:
+        # Trust boundary: invalid JSON or stale schema -> start fresh rather than crash.
+        st.warning("Données locales illisibles, une routine vierge a été créée.")
+        store = Store()
     st.session_state[_STATE_KEY] = store
     return store
 
