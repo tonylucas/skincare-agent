@@ -28,6 +28,7 @@ class _State(TypedDict, total=False):
     symptoms: str
     profile: str
     products: list[ProductInfo]
+    renames: dict[str, str]
     causes: list[str]
     score: int
     headline: str
@@ -44,16 +45,20 @@ def build_graph(llm):
         template = prompts.template("skincare/product-research")
         chain = template | llm.with_structured_output(ProductInfo)
         infos = []
+        renames: dict[str, str] = {}
         for name in state["version"].products():
-            cached = product_cache.get(name, llm)
-            if cached is not None:
-                # Keep the user's own spelling on screen, not the first one ever cached.
-                infos.append(cached.model_copy(update={"name": name}))
-                continue
-            info = chain.invoke({"product_name": name})
-            product_cache.put(name, info)
+            info = product_cache.get(name, llm)
+            if info is None:
+                info = chain.invoke({"product_name": name})
+                product_cache.put(name, info)
+                if info.name != name:
+                    # The canonical spelling becomes a cache entry of its own, so the
+                    # next routine that uses it hits without any fuzzy matching.
+                    product_cache.put(info.name, info)
+            if info.name != name:
+                renames[name] = info.name
             infos.append(info)
-        return {"products": infos}
+        return {"products": infos, "renames": renames}
 
     def diagnose(state: _State) -> _State:
         template = prompts.template("skincare/routine-diagnosis")
@@ -113,6 +118,10 @@ def run_analysis(
 ) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis.
 
+    Side effect: `version` adopts the product names found online, in place. Renaming a
+    product is not a routine change, so it stays on the same version — the caller only
+    has to persist the store afterwards.
+
     `llm` is keyword-only: a positional argument landing there would only fail deep inside
     the graph, with an unreadable AttributeError instead of at the call site.
     """
@@ -136,6 +145,8 @@ def run_analysis(
         },
     )
     tracing.flush()
+    for written, canonical in state.get("renames", {}).items():
+        version.rename(written, canonical)
     return Analysis(
         routine_version=version.version,
         symptoms=symptoms,

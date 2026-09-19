@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 DAYS: tuple[str, ...] = (
     "monday",
@@ -26,6 +26,7 @@ DAY_LABELS: dict[str, str] = {
     "saturday": "Samedi",
     "sunday": "Dimanche",
 }
+MOMENTS: tuple[str, ...] = ("morning", "evening")
 MOMENT_LABELS: dict[str, str] = {"morning": "Matin", "evening": "Soir"}
 
 
@@ -33,11 +34,37 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-class DayRoutine(BaseModel):
-    """Free-text products used on a single day, morning and evening."""
+class RoutineItem(BaseModel):
+    """One product tag. Disabled stays in the routine but is not used that day."""
 
-    morning: str = ""
-    evening: str = ""
+    name: str
+    active: bool = True
+
+
+def _as_items(value: object) -> list[RoutineItem]:
+    """Accept the legacy one-product-per-line text so saved routines keep loading."""
+    if isinstance(value, str):
+        return [
+            RoutineItem(name=line.strip(" -•\t"))
+            for line in value.splitlines()
+            if line.strip(" -•\t")
+        ]
+    return value
+
+
+class DayRoutine(BaseModel):
+    """Products used on a single day, morning and evening."""
+
+    morning: list[RoutineItem] = Field(default_factory=list)
+    evening: list[RoutineItem] = Field(default_factory=list)
+
+    _coerce = field_validator("morning", "evening", mode="before")(_as_items)
+
+    def items(self, moment: str) -> list[RoutineItem]:
+        return getattr(self, moment)
+
+    def active_names(self, moment: str) -> list[str]:
+        return [item.name for item in getattr(self, moment) if item.active]
 
 
 def _empty_week() -> dict[str, DayRoutine]:
@@ -50,16 +77,25 @@ class RoutineVersion(BaseModel):
     days: dict[str, DayRoutine] = Field(default_factory=_empty_week)
 
     def products(self) -> list[str]:
-        """Distinct non-empty product entries across the week."""
+        """Distinct names of the products actually used this week, disabled ones aside."""
         seen: dict[str, None] = {}
         for day in DAYS:
             routine = self.days.get(day, DayRoutine())
-            for text in (routine.morning, routine.evening):
-                for line in text.splitlines():
-                    name = line.strip(" -•\t")
-                    if name:
-                        seen.setdefault(name, None)
+            for moment in MOMENTS:
+                for name in routine.active_names(moment):
+                    seen.setdefault(name, None)
         return list(seen)
+
+    def rename(self, old: str, new: str) -> bool:
+        """Adopt the name found online. Renaming is not a routine change: same version."""
+        changed = False
+        for routine in self.days.values():
+            for moment in MOMENTS:
+                for item in routine.items(moment):
+                    if item.name == old and old != new:
+                        item.name = new
+                        changed = True
+        return changed
 
     def as_text(self) -> str:
         """Human-readable week, used as agent context."""
@@ -67,8 +103,8 @@ class RoutineVersion(BaseModel):
         for day in DAYS:
             routine = self.days.get(day, DayRoutine())
             lines.append(
-                f"{DAY_LABELS[day]} — matin: {routine.morning.strip() or 'rien'}"
-                f" | soir: {routine.evening.strip() or 'rien'}"
+                f"{DAY_LABELS[day]} — matin: {', '.join(routine.active_names('morning')) or 'rien'}"
+                f" | soir: {', '.join(routine.active_names('evening')) or 'rien'}"
             )
         return "\n".join(lines)
 

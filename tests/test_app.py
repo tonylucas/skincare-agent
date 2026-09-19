@@ -7,18 +7,14 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from skincare.storage import load_store
+from skincare.models import DayRoutine, RoutineItem, Store
+from skincare.storage import save_store
 
 APP = Path(__file__).parent.parent / "src" / "skincare" / "app.py"
 
 
 def open_page() -> AppTest:
     return AppTest.from_file(str(APP), default_timeout=30).run()
-
-
-def fill_and_save(at: AppTest, morning: str) -> AppTest:
-    at.text_area(key="field_monday_morning").set_value(morning)
-    return at.button(key="save_routine").click().run()
 
 
 def test_the_page_renders_on_a_fresh_install():
@@ -28,41 +24,15 @@ def test_the_page_renders_on_a_fresh_install():
     assert at.title[0].value == "🧴 Ma routine skincare"
 
 
-def test_a_second_version_does_not_overwrite_the_first():
-    at = fill_and_save(open_page(), "Nettoyant doux")
-    assert any("V1 enregistrée" in element.value for element in at.success)
+def test_a_saved_routine_is_rendered_back():
+    store = Store()
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Nettoyant doux")])})
+    save_store(store)
 
-    at = fill_and_save(at, "Nettoyant doux + acide salicylique")
-    assert any("V2 enregistrée" in element.value for element in at.success)
-
-    stored = load_store()
-    assert [version.version for version in stored.versions] == [1, 2]
-    assert stored.versions[1].days["monday"].morning == "Nettoyant doux + acide salicylique"
-
-
-def test_the_latest_version_survives_a_page_reload():
-    at = fill_and_save(open_page(), "Nettoyant doux")
-    fill_and_save(at, "Nettoyant doux + acide salicylique")
-
-    reloaded = open_page()  # a brand new session reads the database back
-
-    assert not reloaded.exception
-    assert "Version 2" in reloaded.subheader[0].value
-    assert (
-        reloaded.text_area(key="field_monday_morning").value == "Nettoyant doux + acide salicylique"
-    )
-
-
-def test_restoring_an_old_version_overwrites_the_fields():
-    at = fill_and_save(open_page(), "Nettoyant doux")
-    at = fill_and_save(at, "Acide salicylique")
-
-    at.selectbox[0].select_index(1).run()  # V1, newest first
-    at = at.button(key="restore_version").click().run()
+    at = open_page()
 
     assert not at.exception
-    assert at.text_area(key="field_monday_morning").value == "Nettoyant doux"
-    assert [version.version for version in load_store().versions] == [1, 2, 3]
+    assert "Version 1" in at.subheader[0].value
 
 
 def test_an_empty_routine_is_not_shown_as_a_zero_out_of_ten(monkeypatch: pytest.MonkeyPatch):

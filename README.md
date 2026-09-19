@@ -3,7 +3,8 @@
 Suivi d'une routine skincare hebdomadaire, versionnée, avec un agent IA qui relie
 les symptômes de peau déclarés aux produits utilisés.
 
-On saisit sa semaine (matin / soir, sept jours), on enregistre : chaque
+On saisit sa semaine (matin / soir, sept jours) sous forme d'étiquettes de produits —
+décocher une étiquette la met de côté sans la perdre —, on enregistre : chaque
 enregistrement crée une nouvelle version si le contenu a changé. On décrit ensuite
 ses symptômes (« rougeurs sur les joues depuis lundi »), éventuellement son profil (âge,
 type de peau, ville), et l'agent rend une analyse attachée à cette version : une note sur
@@ -20,6 +21,10 @@ des versions et des analyses reste consultable.
 - **L'état est un seul blob JSON** (`storage.py`) : versions, analyses, conversations,
   symptômes, profil. Pas de schéma normalisé — l'app relit tout à chaque rerun et réécrit
   tout à chaque changement, des tables par entité n'achèteraient que des migrations.
+- **Les produits adoptent leur vrai nom.** L'agent cherche le nom commercial exact en
+  ligne et le réécrit dans la routine, sur la même version : renommer n'est pas un
+  changement de routine. Les saisies convergent donc vers une forme canonique, ce qui rend
+  le cache de plus en plus efficace.
 - **Un cache des recherches produits** (`product_cache.py`) : un même produit revient tous
   les jours de la semaine et d'une version à l'autre, il n'est documenté qu'une fois. La
   clé est le nom normalisé (sans casse, accents, ponctuation, ordre des mots) ; les

@@ -2,7 +2,15 @@
 
 from datetime import UTC, datetime
 
-from skincare.models import DAYS, Analysis, DayRoutine, ProductInfo, RoutineVersion, Store
+from skincare.models import (
+    DAYS,
+    Analysis,
+    DayRoutine,
+    ProductInfo,
+    RoutineItem,
+    RoutineVersion,
+    Store,
+)
 
 
 def week(**days: DayRoutine) -> dict[str, DayRoutine]:
@@ -69,7 +77,7 @@ def test_get_version_and_analyses_for_select_by_version_number():
         Analysis(routine_version=1, symptoms="desquamation"),
     ]
 
-    assert store.get_version(2).days["monday"].morning == "Retinol"
+    assert store.get_version(2).days["monday"].active_names("morning") == ["Retinol"]
     assert store.get_version(3) is None
     assert [a.symptoms for a in store.analyses_for(1)] == ["rougeurs", "desquamation"]
     assert store.analyses_for(9) == []
@@ -105,3 +113,47 @@ def test_store_json_round_trip_preserves_datetimes_and_nested_models():
     assert restored.analyses[0].created_at.tzinfo is not None
     assert restored.versions[0].products() == ["Cleanser", "Retinol"]
     assert restored.analyses[0].products[0].key_ingredients == ["retinal"]
+
+
+def test_a_legacy_text_routine_still_loads_as_tags():
+    """Routines saved before tags existed hold one product per line."""
+    version = RoutineVersion.model_validate(
+        {"version": 1, "days": {"monday": {"morning": "Cleanser\n- Retinol\n\n", "evening": ""}}}
+    )
+
+    assert version.days["monday"].active_names("morning") == ["Cleanser", "Retinol"]
+    assert version.days["monday"].items("evening") == []
+
+
+def test_a_disabled_tag_stays_in_the_routine_but_is_not_used():
+    version = RoutineVersion(
+        version=1,
+        days={
+            "monday": DayRoutine(
+                morning=[
+                    RoutineItem(name="Cleanser"),
+                    RoutineItem(name="Retinol", active=False),
+                ]
+            )
+        },
+    )
+
+    assert version.products() == ["Cleanser"]
+    assert "Retinol" not in version.as_text()
+    assert [i.name for i in version.days["monday"].items("morning")] == ["Cleanser", "Retinol"]
+
+
+def test_renaming_a_product_touches_every_day_without_creating_a_version():
+    version = RoutineVersion(
+        version=2,
+        days={
+            "monday": DayRoutine(morning=[RoutineItem(name="gel moussant svr")]),
+            "friday": DayRoutine(evening=[RoutineItem(name="gel moussant svr", active=False)]),
+        },
+    )
+
+    assert version.rename("gel moussant svr", "SVR Sebiaclear Gel Moussant") is True
+    assert version.rename("inconnu", "autre") is False
+    assert version.version == 2
+    assert version.products() == ["SVR Sebiaclear Gel Moussant"]
+    assert version.days["friday"].items("evening")[0].name == "SVR Sebiaclear Gel Moussant"

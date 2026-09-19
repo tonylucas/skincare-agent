@@ -15,57 +15,57 @@ from skincare.models import (
     DAY_LABELS,
     DAYS,
     MOMENT_LABELS,
+    MOMENTS,
     SCORE_ALERT,
     SCORE_GOOD,
     Analysis,
     DayRoutine,
     ProductInfo,
+    RoutineItem,
     RoutineVersion,
     Store,
 )
 from skincare.storage import load_store, save_store
 
 
-def field_key(day: str, moment: str) -> str:
-    return f"field_{day}_{moment}"
+def editor_key(day: str, moment: str, version: int) -> str:
+    """Keyed by version: a new or restored version reloads the editor from its content."""
+    return f"tags_{day}_{moment}_v{version}"
 
 
-def seed_fields(store: Store, version: RoutineVersion, *, force: bool = False) -> None:
-    """Fill the widget state from a version, once per version.
-
-    `force` re-seeds after restoring an old version, the one case where the fields on
-    screen must be replaced rather than kept.
-    """
-    if not force and st.session_state.get("seeded") == version.version:
-        return
-    for day in DAYS:
-        routine = version.days.get(day, DayRoutine())
-        for moment in ("morning", "evening"):
-            st.session_state[field_key(day, moment)] = getattr(routine, moment)
-    st.session_state.symptoms = store.symptoms
-    st.session_state.profile = store.profile
-    st.session_state.seeded = version.version
-
-
-def collect_days() -> dict[str, DayRoutine]:
-    return {
-        day: DayRoutine(
-            morning=st.session_state.get(field_key(day, "morning"), ""),
-            evening=st.session_state.get(field_key(day, "evening"), ""),
-        )
-        for day in DAYS
-    }
+def edit_tags(routine: DayRoutine, moment: str, version: int, day: str, container) -> list:
+    """One editable tag list: add a row, delete it, or untick it to keep it around."""
+    rows = [{"Produit": item.name, "Actif": item.active} for item in routine.items(moment)]
+    edited = container.data_editor(
+        rows,
+        key=editor_key(day, moment, version),
+        num_rows="dynamic",
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "Produit": st.column_config.TextColumn("Produit", required=True),
+            "Actif": st.column_config.CheckboxColumn("Actif", default=True),
+        },
+    )
+    return [
+        RoutineItem(name=row["Produit"].strip(), active=bool(row.get("Actif", True)))
+        for row in edited
+        if (row.get("Produit") or "").strip()
+    ]
 
 
 def show_week(version: RoutineVersion) -> None:
-    """Read-only rendering of a week."""
+    """Read-only rendering of a week. Disabled tags are shown struck through."""
     for day in DAYS:
         routine = version.days.get(day, DayRoutine())
         st.markdown(f"**{DAY_LABELS[day]}**")
         left, right = st.columns(2)
         for column, moment in ((left, "morning"), (right, "evening")):
             column.caption(MOMENT_LABELS[moment])
-            column.text(getattr(routine, moment).strip() or "—")
+            tags = [
+                item.name if item.active else f"~~{item.name}~~" for item in routine.items(moment)
+            ]
+            column.markdown(" · ".join(tags) or "—")
 
 
 PRIORITY_RANK = {"haute": 0, "moyenne": 1, "basse": 2}
@@ -191,7 +191,11 @@ def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
     store = load_store()
     current = store.current()
-    seed_fields(store, current, force=st.session_state.pop("force_seed", False))
+    if st.session_state.get("seeded") != current.version:
+        # Only the two free-text fields need seeding; the tag editors key on the version.
+        st.session_state.symptoms = store.symptoms
+        st.session_state.profile = store.profile
+        st.session_state.seeded = current.version
 
     st.title("🧴 Ma routine skincare")
     flash = st.session_state.pop("flash", None)
@@ -201,21 +205,25 @@ def main() -> None:
 
     with routine_tab:
         st.subheader(f"Version {current.version} — {current.created_at:%d/%m/%Y}")
-        st.caption("Un produit par ligne.")
+        st.caption(
+            "Un produit par ligne. Décoche un produit pour le mettre de côté sans le "
+            "perdre : il reste dans la routine mais n'est plus compté comme utilisé."
+        )
         expanded = st.session_state.get("expand_all", False)
         # Toggled before the expanders are rendered, so a single click is enough.
         if st.button("Tout replier" if expanded else "Tout déplier"):
             expanded = not expanded
             st.session_state.expand_all = expanded
+        days: dict[str, DayRoutine] = {}
         for day in DAYS:
+            routine = current.days.get(day, DayRoutine())
             with st.expander(DAY_LABELS[day], expanded=expanded):
-                morning_col, evening_col = st.columns(2)
-                morning_col.text_area(
-                    MOMENT_LABELS["morning"], key=field_key(day, "morning"), height=140
-                )
-                evening_col.text_area(
-                    MOMENT_LABELS["evening"], key=field_key(day, "evening"), height=140
-                )
+                columns = st.columns(2)
+                collected = {}
+                for column, moment in zip(columns, MOMENTS, strict=True):
+                    column.caption(MOMENT_LABELS[moment])
+                    collected[moment] = edit_tags(routine, moment, current.version, day, column)
+            days[day] = DayRoutine(**collected)
 
         st.text_area("Mes symptômes / problèmes de peau", key="symptoms", height=120)
         st.text_area(
@@ -230,13 +238,13 @@ def main() -> None:
         if st.button("Enregistrer (nouvelle version)", type="primary", key="save_routine"):
             store.symptoms = st.session_state.symptoms
             store.profile = st.session_state.profile
-            version = store.save_version(collect_days())
+            version = store.save_version(days)
             save_store(store)
             if version is None:
                 st.info("Routine inchangée, symptômes mis à jour.")
             else:
-                st.session_state.seeded = version.version
                 st.success(f"Version V{version.version} enregistrée")
+                st.rerun()
 
     with analysis_tab:
         current = store.current()
@@ -284,7 +292,6 @@ def main() -> None:
                     st.info("Aucun changement détecté")
                 else:
                     save_store(store)
-                    st.session_state.force_seed = True
                     st.session_state.flash = f"Version V{version.version} enregistrée"
                     st.rerun()
 

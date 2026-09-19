@@ -1,9 +1,17 @@
 """Agent runs end to end on a fake chat model: no network, no Azure credentials."""
 
+from typing import ClassVar
+
 from langchain_core.runnables import RunnableLambda
 
 from skincare.agent import Diagnosis, Recommendation, run_analysis
-from skincare.models import Adjustment, DayRoutine, ProductInfo, RoutineVersion
+from skincare.models import (
+    Adjustment,
+    DayRoutine,
+    ProductInfo,
+    RoutineItem,
+    RoutineVersion,
+)
 
 
 class FakeLLM:
@@ -41,8 +49,10 @@ def routine() -> RoutineVersion:
     return RoutineVersion(
         version=4,
         days={
-            "monday": DayRoutine(morning="Cleanser", evening="Retinol"),
-            "tuesday": DayRoutine(morning="Cleanser"),
+            "monday": DayRoutine(
+                morning=[RoutineItem(name="Cleanser")], evening=[RoutineItem(name="Retinol")]
+            ),
+            "tuesday": DayRoutine(morning=[RoutineItem(name="Cleanser")]),
         },
     )
 
@@ -116,3 +126,42 @@ def test_an_empty_profile_is_stated_rather_than_left_blank():
     run_analysis(routine(), "rougeurs", "   ", llm=llm)
 
     assert all("Aucune information sur la personne" in prompt for prompt in llm.prompts[-2:])
+
+
+class RenamingLLM(FakeLLM):
+    """Answers the product research with the canonical commercial name."""
+
+    CANONICAL: ClassVar[dict[str, str]] = {
+        "Cleanser": "SVR Sebiaclear Gel Moussant",
+        "Retinol": "The Ordinary Retinol 0.5%",
+    }
+
+    def _answer(self, schema, prompt: str):
+        if schema is ProductInfo:
+            self.prompts.append(prompt)
+            written = next(name for name in self.CANONICAL if f"« {name} »" in prompt)
+            return ProductInfo(name=self.CANONICAL[written], key_ingredients=["niacinamide"])
+        return super()._answer(schema, prompt)
+
+
+def test_the_routine_adopts_the_product_names_found_online():
+    version = routine()
+    llm = RenamingLLM()
+
+    analysis = run_analysis(version, "rougeurs", llm=llm)
+
+    assert version.version == 4  # renaming is not a routine change
+    assert version.days["monday"].active_names("morning") == ["SVR Sebiaclear Gel Moussant"]
+    assert version.days["monday"].active_names("evening") == ["The Ordinary Retinol 0.5%"]
+    assert [p.name for p in analysis.products] == [
+        "SVR Sebiaclear Gel Moussant",
+        "The Ordinary Retinol 0.5%",
+    ]
+
+
+def test_an_unidentified_product_keeps_the_name_the_user_typed():
+    version = routine()
+
+    run_analysis(version, "rougeurs", llm=FakeLLM())  # answers with a name of its own
+
+    assert version.days["monday"].active_names("morning") == ["renseigne"]

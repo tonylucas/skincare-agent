@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import closing
 
 from skincare import db, storage
-from skincare.models import DayRoutine, Store
+from skincare.models import DayRoutine, RoutineItem, Store
 
 
 def test_an_untouched_database_reads_as_a_blank_store():
@@ -14,14 +14,14 @@ def test_an_untouched_database_reads_as_a_blank_store():
 
 def test_a_store_round_trips_through_the_database():
     store = Store(symptoms="rougeurs", profile="Homme, 35 ans")
-    store.save_version({"monday": DayRoutine(morning="Cleanser")})
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Cleanser")])})
     store.add_message(1, "user", "pourquoi ?")
 
     storage.save_store(store)
 
     reloaded = storage.load_store()
     assert reloaded.symptoms == "rougeurs"
-    assert reloaded.versions[0].days["monday"].morning == "Cleanser"
+    assert reloaded.versions[0].days["monday"].active_names("morning") == ["Cleanser"]
     assert [m.content for m in reloaded.messages_for(1)] == ["pourquoi ?"]
 
 

@@ -33,8 +33,12 @@ pour donner :
 - notes : les points de vigilance connus (actifs irritants, incompatibilités avec \
 d'autres actifs, photosensibilisation) ;
 - sources : les URLs consultées. Si tu n'as trouvé aucune source, laisse la liste vide, \
-n'invente jamais d'URL.
-Renseigne name avec « {{product_name}} ». Réponds en français."""
+n'invente jamais d'URL ;
+- name : le nom commercial exact du produit tel que la marque l'écrit, marque comprise \
+(« {{product_name}} » est la façon dont la personne l'a noté, souvent abrégée ou dans le \
+désordre). Si tu n'identifies pas le produit avec certitude, recopie « {{product_name}} » \
+tel quel plutôt que de rapprocher un produit voisin.
+Réponds en français."""
 
 ROUTINE_DIAGNOSIS = """Tu es dermatologue. Voici la personne que tu suis :
 {{profile}}
@@ -72,6 +76,10 @@ Propose des ajustements concrets de la routine. Pour chaque ajustement :
 - target : le moment visé, par exemple « Lundi soir » ou « Toute la semaine » ;
 - change : l'action précise (espacer, supprimer, déplacer, ajouter) ;
 - reason : pourquoi, en une phrase ;
+- si tu proposes d'arrêter, d'espacer ou de réduire un produit, dis dans change par quoi
+  le remplacer, en désignant un TYPE de produit et ses actifs (« une crème réparatrice
+  riche en céramides », « un écran solaire minéral SPF50 »). Ne cite jamais une marque ni
+  un nom commercial. Ne laisse jamais un trou dans la routine sans dire quoi y mettre ;
 - priority : « haute » si la peau est en souffrance ou en danger sans ce changement,
   « moyenne » si le changement améliore nettement la routine, « basse » pour un confort.
 
