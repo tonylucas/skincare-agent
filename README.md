@@ -12,9 +12,16 @@ L'historique des versions et des analyses reste consultable.
 ## Architecture
 
 - **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français.
-- **Pas de base de données.** L'intégralité de l'état (`Store` : versions, analyses,
-  symptômes) est sérialisée en JSON dans le `localStorage` du navigateur via
-  `streamlit-local-storage` (`storage.py`).
+- **Aucune base pour les données personnelles.** L'intégralité de l'état (`Store` :
+  versions, analyses, symptômes) est sérialisée en JSON dans le `localStorage` du
+  navigateur via `streamlit-local-storage` (`storage.py`).
+- **Un cache SQLite pour les recherches produits** (`product_cache.py`, `sqlite3` de la
+  bibliothèque standard) : un même produit revient tous les jours de la semaine et d'une
+  version à l'autre, il n'est documenté qu'une fois. La clé est le nom normalisé (sans
+  casse, accents, ponctuation, ordre des mots) ; les orthographes plus éloignées
+  (« gel moussant svr sebiaclear » vs « SEBIACLEAR Gel Moussant ») sont présélectionnées
+  par recouvrement de mots puis tranchées par le modèle, et le verdict est mémorisé comme
+  alias. Le cache ne contient aucune donnée personnelle.
 - **Agent LangGraph à 3 nœuds** (`agent.py`) : `research` (identifie les produits de
   la version et documente ingrédients/notes/sources) → `diagnose` (croise produits et
   symptômes pour proposer des causes) → `adjust` (propose les modifications de
@@ -33,6 +40,7 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/models`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-5.6-terra`) |
+| `SKINCARE_CACHE_DB` | Chemin du cache produits (défaut : `products.sqlite`) |
 
 Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versionné.
 
@@ -56,5 +64,7 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 - **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
   le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
   être incomplètes ou datées.
+- **Le rapprochement de deux orthographes reste un pari.** Un mauvais alias colle jusqu'à
+  ce qu'on vide le cache (bouton « Vider le cache produits » dans l'onglet Analyse).
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau
   persistant relève d'un dermatologue.

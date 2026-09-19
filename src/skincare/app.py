@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from skincare import product_cache
 from skincare.agent import run_analysis
 from skincare.models import (
     DAY_LABELS,
@@ -97,8 +98,13 @@ def main() -> None:
     with routine_tab:
         st.subheader(f"Version {current.version} — {current.created_at:%d/%m/%Y}")
         st.caption("Un produit par ligne.")
+        expanded = st.session_state.get("expand_all", False)
+        # Toggled before the expanders are rendered, so a single click is enough.
+        if st.button("Tout replier" if expanded else "Tout déplier"):
+            expanded = not expanded
+            st.session_state.expand_all = expanded
         for day in DAYS:
-            with st.expander(DAY_LABELS[day], expanded=False):
+            with st.expander(DAY_LABELS[day], expanded=expanded):
                 morning_col, evening_col = st.columns(2)
                 morning_col.text_area(
                     MOMENT_LABELS["morning"], key=field_key(day, "morning"), height=140
@@ -109,7 +115,7 @@ def main() -> None:
 
         st.text_area("Mes symptômes / problèmes de peau", key="symptoms", height=120)
 
-        if st.button("Enregistrer (nouvelle version)", type="primary"):
+        if st.button("Enregistrer (nouvelle version)", type="primary", key="save_routine"):
             store.symptoms = st.session_state.symptoms
             version = store.save_version(collect_days())
             save_store(store)
@@ -125,7 +131,7 @@ def main() -> None:
         st.caption("L'analyse porte sur la dernière version enregistrée.")
         if not store.versions:
             st.info("Enregistre d'abord ta routine : une analyse est liée à une version.")
-        elif st.button("Lancer l'analyse", type="primary"):
+        elif st.button("Lancer l'analyse", type="primary", key="run_analysis"):
             store.symptoms = st.session_state.get("symptoms", "")
             try:
                 with st.spinner("Analyse en cours…"):
@@ -136,6 +142,10 @@ def main() -> None:
                 store.analyses.append(analysis)
                 save_store(store)
                 show_analysis(analysis)
+
+        if st.button("Vider le cache produits"):
+            product_cache.clear()
+            st.info("Cache vidé : la prochaine analyse relancera la recherche en ligne.")
 
         previous = store.analyses_for(current.version)
         if previous:
@@ -157,7 +167,7 @@ def main() -> None:
             selected = store.versions[labels[choice] - 1]
             show_week(selected)
 
-            if st.button("Restaurer cette version"):
+            if st.button("Restaurer cette version", key="restore_version"):
                 version = store.save_version(selected.days)
                 save_store(store)
                 if version is None:

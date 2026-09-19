@@ -7,6 +7,7 @@ from typing import TypedDict
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
+from skincare import product_cache
 from skincare.llm import get_llm
 from skincare.models import Adjustment, Analysis, ProductInfo, RoutineVersion
 
@@ -38,20 +39,25 @@ def build_graph(llm):
         model = llm.with_structured_output(ProductInfo)
         infos = []
         for name in state["version"].products():
-            infos.append(
-                model.invoke(
-                    "Tu es un expert en cosmétique et en dermatologie.\n"
-                    f"Produit de soin : « {name} ».\n"
-                    "Appuie-toi sur des sources en ligne (site de la marque, INCI, "
-                    "analyses de composition) pour donner :\n"
-                    "- key_ingredients : les actifs principaux ;\n"
-                    "- notes : les points de vigilance connus (actifs irritants, "
-                    "incompatibilités avec d'autres actifs, photosensibilisation) ;\n"
-                    "- sources : les URLs consultées. Si tu n'as trouvé aucune source, "
-                    "laisse la liste vide, n'invente jamais d'URL.\n"
-                    f"Renseigne name avec « {name} ». Réponds en français."
-                )
+            cached = product_cache.get(name, llm)
+            if cached is not None:
+                # Keep the user's own spelling on screen, not the first one ever cached.
+                infos.append(cached.model_copy(update={"name": name}))
+                continue
+            info = model.invoke(
+                "Tu es un expert en cosmétique et en dermatologie.\n"
+                f"Produit de soin : « {name} ».\n"
+                "Appuie-toi sur des sources en ligne (site de la marque, INCI, "
+                "analyses de composition) pour donner :\n"
+                "- key_ingredients : les actifs principaux ;\n"
+                "- notes : les points de vigilance connus (actifs irritants, "
+                "incompatibilités avec d'autres actifs, photosensibilisation) ;\n"
+                "- sources : les URLs consultées. Si tu n'as trouvé aucune source, "
+                "laisse la liste vide, n'invente jamais d'URL.\n"
+                f"Renseigne name avec « {name} ». Réponds en français."
             )
+            product_cache.put(name, info)
+            infos.append(info)
         return {"products": infos}
 
     def diagnose(state: _State) -> _State:

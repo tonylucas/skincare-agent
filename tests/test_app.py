@@ -48,7 +48,7 @@ def test_saving_a_routine_creates_v1_and_reaches_local_storage(
     at = _run(monkeypatch, fake)
     at.text_area(key="field_monday_morning").set_value("Nettoyant doux")
     at.text_area(key="symptoms").set_value("rougeurs sur les joues")
-    at.button[0].click().run()
+    at.button(key="save_routine").click().run()
 
     assert not at.exception
     assert any("V1 enregistrée" in element.value for element in at.success)
@@ -62,7 +62,7 @@ def test_a_saved_routine_survives_a_reload(monkeypatch: pytest.MonkeyPatch) -> N
     fake = FakeLocalStorage()
     at = _run(monkeypatch, fake)
     at.text_area(key="field_friday_evening").set_value("Rétinol")
-    at.button[0].click().run()
+    at.button(key="save_routine").click().run()
 
     reloaded = _run(monkeypatch, fake)  # a fresh session reads back from localStorage
     assert not reloaded.exception
