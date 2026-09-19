@@ -1,0 +1,147 @@
+# Roadmap
+
+Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
+ordre. Écrit le 19/09/2026.
+
+## Contrainte structurante
+
+**Pas de monétisation avant 2027.** L'ouverture d'une micro-entreprise avec ACRE/ARCE doit
+attendre 2027, et facturer sans structure n'est pas envisageable. Donc jusque-là :
+
+- version **web, gratuite, sans aucun paiement** — pas de Stripe, pas d'abonnement, pas
+  d'achat in-app, rien à préparer côté facturation ;
+- pas de store : sans revenu, le coût de conformité (règles santé, contenu IA, achats
+  in-app) n'achète rien ;
+- **le corollaire qui fait mal** : chaque utilisateur coûte de l'argent en appels modèle
+  et rien ne rentre. Le bridage n'est pas une précaution, c'est la condition de survie du
+  projet en 2026.
+
+Ce que 2026 doit produire : des utilisateurs, une boucle d'évaluation qui tourne, et une
+longue traîne SEO qui se construit. De quoi monétiser en 2027 sur un produit déjà validé
+plutôt que sur une intuition.
+
+---
+
+## Lot 1 — Ouvrir au public (bloquant, rien ne part sans ça)
+
+- [ ] **Supabase dès le départ** : Postgres + auth + RLS dans un seul service. La RLS fait
+      le cloisonnement par utilisateur sans l'écrire à la main.
+- [ ] **Migrer le store SQLite vers Postgres** avec un `user_id`. Le blob JSON mono-ligne
+      convenait à un fichier local, plus à plusieurs utilisateurs.
+- [ ] **Quotas par utilisateur et par jour** : nombre d'analyses, nombre de messages de
+      chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
+- [ ] **Alerte de budget Azure + interrupteur global.** C'est comme ça que meurent les
+      side projects IA publics : une facture à quatre chiffres un lundi matin.
+- [ ] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
+      partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
+      — sinon le chat devient un LLM gratuit pour le premier venu.
+- [ ] **Masquer les données personnelles dans les traces Langfuse** (paramètre `mask` du
+      SDK). Aujourd'hui symptômes et profil partent en clair : sur des inconnus, ce sont
+      des données de santé chez un tiers.
+- [ ] **Positionnement non médical** : reformuler l'UX et les prompts en « suggestions » et
+      « pistes », jamais « diagnostic ». Avertissement visible.
+- [ ] **Anonymisation** : ne demander aucune donnée identifiante, profil en texte libre
+      sans nom. Moins on stocke, moins il y a à protéger.
+- [ ] **RGPD, même sans monétisation** : politique de confidentialité, suppression de
+      compte et des données, sous-traitants déclarés (Azure, Langfuse, Supabase).
+- [ ] **Déployer.** Streamlit tel quel dans un premier temps — ne pas réécrire l'UI pour
+      obtenir cinq utilisateurs, la réécrire quand ces cinq-là diront que c'est l'UI le
+      problème. Attention : la base doit être gérée, pas un fichier éphémère.
+
+## Lot 2 — La boucle d'itération
+
+L'outillage est déjà à moitié en place : chaque génération est tracée et liée à la version
+de prompt qui l'a produite. Il manque le signal.
+
+- [ ] **Signaux implicites**, gratuits et non biaisés, déduits de données déjà stockées :
+      - `analysis_rerun_within_5min` — relancer aussitôt = la réponse n'allait pas ;
+      - `chat_followup_count` — trois questions = l'analyse n'était pas claire ;
+      - `adjustment_applied` — l'ajustement se retrouve dans la version suivante de la
+        routine. **Le vrai signal de valeur** : le conseil a-t-il été suivi, pas a-t-il plu.
+- [ ] **Pouce haut/bas** sur une analyse, envoyé comme score Langfuse. Explicite, rare,
+      biaisé vers les mécontents, mais sans ambiguïté.
+- [ ] **Nommer les scores d'après le signal observé**, jamais d'après la qualité espérée
+      (`analysis_rerun`, pas `quality`).
+- [ ] **File d'annotation Langfuse** : écrire les critères *avant* d'annoter (le score
+      est-il cohérent avec les causes ? l'ajustement est-il faisable ? une
+      contre-indication a-t-elle été ratée ?), puis annoter les échecs et les cas ambigus,
+      pas un échantillon aléatoire. 60 traces choisies valent mieux que 500 au hasard.
+- [ ] **Juge LLM calibré** : le construire, vérifier qu'il est d'accord avec les
+      annotations manuelles, et seulement alors le laisser noter tout le reste.
+- [ ] **Label `staging` distinct de `production`** sur les prompts. Aujourd'hui modifier un
+      prompt change le comportement de tous les utilisateurs en 5 minutes, sans test.
+- [ ] **Jeu d'évaluation** qui barre la route à une régression avant publication d'un
+      prompt.
+- [ ] *À un moment* : faire caler les critères d'évaluation par un dermatologue, ne
+      serait-ce qu'une session sur 30 cas. L'annotation ne vaut que ce que vaut
+      l'expertise de celui qui annote.
+
+## Lot 3 — Acquisition, sans budget
+
+- [ ] **Une page publique par produit**, générée depuis le cache produits. Objectif :
+      capter une recherche qui existe déjà (« composition [produit] », « [produit]
+      ingrédients », « [produit] comédogène »). La page est l'hameçon, l'app est le
+      produit. Le contenu se construit tout seul pendant l'usage.
+- [ ] Communautés où l'on est déjà présent, subreddits skincare (apporter de la valeur
+      avant toute promo), contenu court (la portée organique y est encore réelle).
+- [ ] Product Hunt : un coup unique pour les premiers utilisateurs, pas un canal. Ne rien
+      bâtir dessus.
+- [ ] **Pas de publicité payante.** Elle amplifie un produit qui convertit déjà ; avant
+      ça, elle achète du bruit et empêche de distinguer un mauvais ciblage d'un produit
+      qui ne retient pas.
+
+## Lot 4 — 2027, monétisation
+
+- [ ] Ouverture de la micro-entreprise, ACRE/ARCE — à caler avec un conseiller France
+      Travail, et en fonction de la date de fin des droits.
+- [ ] Chat limité en gratuit, payant au-delà. Le même mécanisme sert de garde-fou de coût
+      et de proposition commerciale.
+- [ ] Paiement web (le portage salarial ne couvre pas la vente d'un abonnement à des
+      particuliers : pas de mission, pas de client pro).
+- [ ] Conditions générales, mentions légales, TVA.
+
+## Lot 5 — Mobile, seulement si la traction le justifie
+
+- [ ] **Extraire l'API** (FastAPI par-dessus les modules existants). `app.py` est le seul
+      fichier à jeter : `models`, `agent`, `prompts`, `chat`, `product_cache`, `llm` et
+      `tracing` ne connaissent rien de Streamlit. Utile pour le web comme pour le mobile.
+- [ ] UI React sur cette API, puis Expo si le mobile se justifie.
+- [ ] Analyse en tâche de fond + notification push : une minute de spinner sur mobile,
+      c'est une désinstallation.
+- [ ] Store : comptes développeur, règles santé, politique contenu IA (moyen de signaler
+      une réponse problématique), achat in-app obligatoire pour du contenu numérique,
+      « Sign in with Apple » si une connexion tierce est proposée.
+- [ ] Ne **pas** emballer la PWA dans une coquille web : Apple rejette les wrappers au
+      titre de la fonctionnalité minimale. La route du store, c'est une vraie UI native.
+
+---
+
+## Dette technique connue
+
+- [ ] **Le nœud `research` est séquentiel** : un appel modèle par produit, l'un après
+      l'autre, d'où une analyse d'environ une minute. Le paralléliser est le gain le plus
+      immédiat.
+- [ ] **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent, et
+      tout est relu et réécrit à chaque changement.
+- [ ] **Le cache produits devient global** en multi-utilisateur — c'est le meilleur levier
+      de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
+      partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À
+      auditer ou versionner.
+- [ ] **La recherche web est déléguée au modèle** (commentaire `ponytail:` dans
+      `agent.py`). Brancher un vrai outil de recherche si la qualité des sources déçoit.
+- [ ] `LANGFUSE_BASE_URL` est lu par le SDK, mais la doc Langfuse parle de
+      `LANGFUSE_HOST`. Sans conséquence aujourd'hui, à renommer avant tout passage sur une
+      instance auto-hébergée.
+
+## Écarté, et pourquoi
+
+- **Le store en 2026** : coût de conformité intégral avant le premier utilisateur, délai de
+  review entre chaque idée, découverte nulle pour une app inconnue.
+- **Ionic / Capacitor** : le wrapper web est de toute façon rejeté par Apple, et la route
+  native se fera en React Native.
+- **La publicité payante** : voir lot 3.
+- **Le portage salarial** pour monétiser : ne couvre pas la vente à des particuliers.
+- **Une API météo** pour le climat : le modèle déduit climat et ensoleillement de la ville
+  saisie. Une dépendance, une clé et un point de panne pour une information déjà obtenue.
+- **Les photos de peau** : ça fait basculer d'un cran (stockage d'images de santé,
+  modération, exigences de sécurité). À décider consciemment, pas par glissement.

@@ -76,6 +76,8 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 | `make lint` | `ruff check .` |
 | `make format` | `ruff format .` |
 
+La suite est dans [ROADMAP.md](ROADMAP.md).
+
 ## Limites connues
 
 - **Les données vivent dans un fichier, à côté de l'app.** Le sauvegarder, c'est copier
