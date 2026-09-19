@@ -49,10 +49,13 @@ def test_save_version_increments_and_skips_identical_content():
     assert store.current() is second
 
 
-def test_current_creates_a_first_version_once():
+def test_current_does_not_persist_a_version_before_the_first_save():
     store = Store()
     assert store.current().version == 1
-    assert store.current() is store.versions[0]
+    assert store.versions == []
+
+    first = store.save_version(week(monday=DayRoutine(morning="Cleanser")))
+    assert first is not None and first.version == 1
     assert len(store.versions) == 1
 
 

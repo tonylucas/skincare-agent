@@ -106,9 +106,8 @@ class Store(BaseModel):
     symptoms: str = ""
 
     def current(self) -> RoutineVersion:
-        if not self.versions:
-            self.versions.append(RoutineVersion(version=1))
-        return self.versions[-1]
+        """Latest version, or a throwaway V1 that is only persisted on the first save."""
+        return self.versions[-1] if self.versions else RoutineVersion(version=1)
 
     def save_version(self, days: dict[str, DayRoutine]) -> RoutineVersion | None:
         """Append a new version unless the content is identical to the latest one."""

@@ -17,27 +17,21 @@ from skincare.models import (
 from skincare.storage import load_store, save_store
 
 
-def get_store() -> Store:
-    """Load the store once per session; later reruns reuse the in-memory copy."""
-    if "store" not in st.session_state:
-        st.session_state.store = load_store()
-    return st.session_state.store
-
-
 def field_key(day: str, moment: str) -> str:
     return f"field_{day}_{moment}"
 
 
 def seed_fields(store: Store, version: RoutineVersion) -> None:
     """Fill the widget state from a version, once per loaded version."""
-    if st.session_state.get("seeded") == version.version:
+    token = (version.version, version.created_at)
+    if st.session_state.get("seeded") == token:
         return
     for day in DAYS:
         routine = version.days.get(day, DayRoutine())
         st.session_state[field_key(day, "morning")] = routine.morning
         st.session_state[field_key(day, "evening")] = routine.evening
     st.session_state.symptoms = store.symptoms
-    st.session_state.seeded = version.version
+    st.session_state.seeded = token
 
 
 def collect_days() -> dict[str, DayRoutine]:
@@ -89,7 +83,7 @@ def show_analysis(analysis: Analysis) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
-    store = get_store()
+    store = load_store()
     current = store.current()
     seed_fields(store, current)
 
@@ -116,15 +110,17 @@ def main() -> None:
             version = store.save_version(collect_days())
             save_store(store)
             if version is None:
-                st.info("Aucun changement détecté")
+                st.info("Routine inchangée, symptômes mis à jour.")
             else:
-                st.session_state.seeded = version.version
+                st.session_state.seeded = (version.version, version.created_at)
                 st.success(f"Version V{version.version} enregistrée")
 
     with analysis_tab:
+        current = store.current()
         st.subheader(f"Version courante : V{current.version}")
         st.caption("L'analyse porte sur la dernière version enregistrée.")
         if st.button("Lancer l'analyse", type="primary"):
+            store.symptoms = st.session_state.get("symptoms", "")
             try:
                 with st.spinner("Analyse en cours…"):
                     analysis = run_analysis(current, store.symptoms)
@@ -152,7 +148,7 @@ def main() -> None:
                 for v in reversed(store.versions)
             }
             choice = st.selectbox("Version", list(labels))
-            selected = store.get_version(labels[choice])
+            selected = store.get_version(labels[choice]) or store.current()
             show_week(selected)
 
             if st.button("Restaurer cette version"):
@@ -163,7 +159,6 @@ def main() -> None:
                 else:
                     st.success(f"Version V{version.version} enregistrée")
                     st.session_state.pop("seeded", None)
-                    st.rerun()
 
             analyses = store.analyses_for(selected.version)
             if analyses:

@@ -23,13 +23,22 @@ def load_store() -> Store:
     store = st.session_state.get(_STATE_KEY)
     if isinstance(store, Store):
         return store
-    raw = _local_storage().getItem(STORAGE_KEY)
+
+    storage = _local_storage()
+    raw = storage.getItem(STORAGE_KEY)
+    if raw is None:
+        # The browser answers on a later rerun; ask again instead of caching an empty store.
+        storage.refreshItems()
+        raw = storage.getItem(STORAGE_KEY)
+    if raw is None:
+        return Store()
+
     store = Store()
     if isinstance(raw, str) and raw:
         try:
             store = Store.model_validate_json(raw)
         except ValueError:
-            # Trust boundary: absent key, invalid JSON or stale schema -> start fresh.
+            # Trust boundary: invalid JSON or stale schema -> start fresh rather than crash.
             st.warning("Données locales illisibles, une routine vierge a été créée.")
     st.session_state[_STATE_KEY] = store
     return store
