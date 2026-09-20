@@ -33,6 +33,7 @@ class _State(TypedDict, total=False):
     version: RoutineVersion
     symptoms: str
     profile: str
+    baseline: Analysis | None
     products: list[ProductInfo]
     renames: dict[str, str]
     causes: list[str]
@@ -80,6 +81,23 @@ def build_graph(llm, db: Database):
         )
         return {"causes": result.causes}
 
+    def review(state: _State) -> _State:
+        """Judge a routine that has not been followed yet, against what the previous one
+        was blamed for. It cannot have caused anything, so nothing is imputed to it."""
+        baseline = state["baseline"]
+        template = prompts.template("skincare/routine-review")
+        result = (template | llm.with_structured_output(Recommendation)).invoke(
+            {
+                "routine": state["version"].as_text(),
+                "products": _products_text(state["products"]),
+                "baseline_routine": prompts.quote(baseline.routine_text, prompts.UNTRUSTED_MARKERS),
+                "symptoms": prompts.quote(baseline.symptoms),
+                "profile": _profile_text(state.get("profile", "")),
+                "causes": "\n".join(f"- {c}" for c in baseline.causes) or "Aucune retenue.",
+            }
+        )
+        return _verdict(result) | {"causes": baseline.causes}
+
     def recommend(state: _State) -> _State:
         template = prompts.template("skincare/routine-recommendation")
         result = (template | llm.with_structured_output(Recommendation)).invoke(
@@ -90,23 +108,33 @@ def build_graph(llm, db: Database):
                 "causes": "\n".join(f"- {c}" for c in state["causes"]),
             }
         )
-        return {
-            # A model answering 12 or -1 must not break the gauge.
-            "score": max(0, min(10, round(result.score))),
-            "headline": result.headline,
-            "summary": result.summary,
-            "adjustments": result.adjustments,
-        }
+        return _verdict(result)
 
     graph = StateGraph(_State)
     graph.add_node("research", research)
     graph.add_node("diagnose", diagnose)
     graph.add_node("recommend", recommend)
+    graph.add_node("review", review)
     graph.set_entry_point("research")
-    graph.add_edge("research", "diagnose")
+    graph.add_conditional_edges(
+        "research",
+        lambda state: "review" if state.get("baseline") else "diagnose",
+        {"review": "review", "diagnose": "diagnose"},
+    )
     graph.add_edge("diagnose", "recommend")
     graph.add_edge("recommend", END)
+    graph.add_edge("review", END)
     return graph.compile()
+
+
+def _verdict(result: Recommendation) -> dict:
+    return {
+        # A model answering 12 or -1 must not break the gauge.
+        "score": max(0, min(10, round(result.score))),
+        "headline": result.headline,
+        "summary": result.summary,
+        "adjustments": result.adjustments,
+    }
 
 
 def _profile_text(profile: str) -> str:
@@ -129,9 +157,20 @@ def _products_text(products: list[ProductInfo]) -> str:
 
 
 def run_analysis(
-    db: Database, version: RoutineVersion, symptoms: str, profile: str = "", *, llm=None
+    db: Database,
+    version: RoutineVersion,
+    symptoms: str,
+    profile: str = "",
+    *,
+    baseline: Analysis | None = None,
+    llm=None,
 ) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis.
+
+    With a `baseline`, this is a review: `version` has not been followed yet, so it is
+    judged on whether it answers the causes found on `baseline`, and the symptoms are
+    read from that baseline rather than from what is typed today. Without one, the
+    routine is the one the person has been living with and the symptoms are its own.
 
     Side effect: `version` adopts the product names found online, in place. Renaming a
     product is not a routine change, so it stays on the same version — the caller only
@@ -150,7 +189,12 @@ def run_analysis(
             "pour obtenir une analyse.",
         )
     state = build_graph(llm or get_llm(), db).invoke(
-        {"version": version, "symptoms": symptoms, "profile": profile},
+        {
+            "version": version,
+            "symptoms": symptoms,
+            "profile": profile,
+            "baseline": baseline,
+        },
         # Callbacks propagate to every node and to the nested model calls, so the trace
         # carries each prompt, its Langfuse version and each structured answer.
         config={
@@ -163,8 +207,11 @@ def run_analysis(
     for written, canonical in state.get("renames", {}).items():
         version.rename(written, canonical)
     return Analysis(
+        kind="review" if baseline else "symptoms",
+        baseline_version=baseline.routine_version if baseline else None,
         routine_version=version.version,
-        symptoms=symptoms,
+        routine_text=version.as_text(),
+        symptoms=baseline.symptoms if baseline else symptoms,
         profile=profile,
         score=state["score"],
         headline=state["headline"],

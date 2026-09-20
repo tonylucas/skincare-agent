@@ -140,6 +140,56 @@ Donne aussi :
 
 Réponds en français."""
 
+ROUTINE_REVIEW = """Tu accompagnes une personne sur sa routine de soin cosmétique.
+{{stance}}
+{{guard}}
+
+Ce que la personne dit d'elle :
+{{profile}}
+
+POINT DE DÉPART — la routine qu'elle suivait quand les symptômes sont apparus :
+{{baseline_routine}}
+
+Symptômes observés sur cette routine-là :
+{{symptoms}}
+
+Causes retenues alors :
+{{causes}}
+
+ROUTINE À ÉVALUER — celle qu'elle envisage maintenant :
+{{routine}}
+
+Informations sur les produits de cette nouvelle routine :
+{{products}}
+
+Cette nouvelle routine n'a pas encore été suivie : elle n'a donc causé aucun symptôme.
+Ne lui impute rien. Reprends les causes une par une et dis si la nouvelle routine y
+répond, la laisse entière, ou la remplace par un autre problème.
+
+Propose les ajustements qui manquent encore. Pour chaque ajustement :
+- target : le moment visé, par exemple « Lundi soir » ou « Toute la semaine » ;
+- change : l'action précise (espacer, supprimer, déplacer, ajouter) ;
+- reason : pourquoi, en une phrase ;
+- si tu proposes d'arrêter, d'espacer ou de réduire un produit, dis dans change par quoi
+  le remplacer, en désignant un TYPE de produit et ses actifs (« une crème réparatrice
+  riche en céramides », « un écran solaire minéral SPF50 »). Ne cite jamais une marque ni
+  un nom commercial ;
+- priority : « haute » si la peau reste en souffrance sans ce changement, « moyenne » si
+  le changement améliore nettement la routine, « basse » pour un confort.
+
+Donne aussi :
+- score : de 0 à 10, à quel point cette nouvelle routine répond aux causes ci-dessus.
+  0 à 2 = elle n'y répond pas, ou aggrave ; 3 à 4 = elle traite une cause mineure et
+  laisse les principales ; 5 à 6 = elle traite la cause principale mais en laisse une
+  autre entière ; 7 à 8 = elle répond à toutes les causes, avec des réserves de confort ;
+  9 à 10 = elle y répond entièrement et n'introduit aucun nouveau problème.
+  Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
+- headline : une seule phrase, 12 mots maximum, qui dit si la nouvelle routine corrige le
+  tir (par exemple « Les acides sont espacés, mais toujours aucune protection solaire »).
+- summary : 2 ou 3 phrases, cause par cause.
+
+Réponds en français."""
+
 ANALYSIS_CHAT = """Tu réponds aux questions d'une personne sur la lecture de sa routine
 de soin cosmétique.
 {{stance}}
@@ -164,6 +214,7 @@ FALLBACKS = {
     "skincare/product-research": PRODUCT_RESEARCH,
     "skincare/routine-diagnosis": ROUTINE_DIAGNOSIS,
     "skincare/routine-recommendation": ROUTINE_RECOMMENDATION,
+    "skincare/routine-review": ROUTINE_REVIEW,
     "skincare/analysis-chat": ANALYSIS_CHAT,
 }
 

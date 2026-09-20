@@ -157,3 +157,19 @@ def test_renaming_a_product_touches_every_day_without_creating_a_version():
     assert version.version == 2
     assert version.products() == ["SVR Sebiaclear Gel Moussant"]
     assert version.days["friday"].items("evening")[0].name == "SVR Sebiaclear Gel Moussant"
+
+
+def test_a_review_is_never_the_baseline_of_another_review():
+    """Judging a plan against a plan loses the only thing that was ever observed."""
+    store = Store()
+    lived = Analysis(routine_version=1, symptoms="rougeurs", products=[ProductInfo(name="X")])
+    plan = Analysis(
+        kind="review",
+        routine_version=3,
+        baseline_version=1,
+        symptoms="rougeurs",
+        products=[ProductInfo(name="X")],
+    )
+    store.analyses += [lived, plan]
+
+    assert store.last_symptom_analysis() is lived

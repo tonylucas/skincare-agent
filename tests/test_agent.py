@@ -179,3 +179,23 @@ def test_a_long_routine_is_capped_so_one_analysis_has_a_known_cost(db):
 
     # One research call per product, then diagnose and recommend.
     assert len(llm.prompts) == 40 + 2
+
+
+def test_a_review_judges_the_new_routine_without_blaming_it(db):
+    """A routine that has not been followed yet cannot have caused anything: the review
+    reuses the symptoms and the causes of the routine that was actually lived with."""
+    first = run_analysis(db, routine(), "peau grasse, pores dilatés", llm=FakeLLM())
+
+    llm = FakeLLM(score=9)
+    review = run_analysis(db, routine(), "", llm=llm, baseline=first)
+
+    assert review.kind == "review"
+    assert review.baseline_version == first.routine_version
+    # The symptoms come from the baseline, not from an empty field typed today.
+    assert review.symptoms == "peau grasse, pores dilatés"
+    assert review.causes == first.causes
+    # Only the review call: the products are already cached, and the diagnosis is not
+    # run a second time — the causes come from the analysis that observed them.
+    assert len(llm.prompts) == 1
+    assert "peau grasse, pores dilatés" in llm.prompts[-1]
+    assert "surdosage d'actifs" in llm.prompts[-1]

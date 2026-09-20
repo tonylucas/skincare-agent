@@ -142,7 +142,14 @@ def show_products(products: list[ProductInfo], *, folded: bool) -> None:
 
 def show_analysis(analysis: Analysis, *, folded: bool = True) -> None:
     """Render one analysis. `folded=False` when already inside an expander (no nesting)."""
-    st.caption(f"Analyse du {analysis.created_at:%d/%m/%Y à %H:%M}")
+    if analysis.kind == "review":
+        st.caption(
+            f"Revue de la V{analysis.routine_version} du "
+            f"{analysis.created_at:%d/%m/%Y à %H:%M}, au regard des symptômes constatés "
+            f"sur la V{analysis.baseline_version}."
+        )
+    else:
+        st.caption(f"Analyse du {analysis.created_at:%d/%m/%Y à %H:%M}")
     show_verdict(analysis)
     if analysis.summary and analysis.summary != analysis.headline:
         st.write(analysis.summary)
@@ -156,7 +163,11 @@ def show_analysis(analysis: Analysis, *, folded: bool = True) -> None:
                 f"{label} · **{adjustment.target}** — {adjustment.change}  \n_{adjustment.reason}_"
             )
     if analysis.causes:
-        st.markdown("#### Causes probables")
+        st.markdown(
+            "#### Causes reprises du diagnostic"
+            if analysis.kind == "review"
+            else "#### Causes probables"
+        )
         for cause in analysis.causes:
             st.markdown(f"- {cause}")
     if analysis.products:
@@ -185,7 +196,8 @@ def show_saved_analyses(store: Store, current_version: int) -> None:
         st.info("Aucune analyse pour cette version.")
         return
     for analysis in sorted(analyses, key=lambda a: a.created_at, reverse=True):
-        title = f"V{analysis.routine_version} — {analysis.created_at:%d/%m/%Y à %H:%M}"
+        kind = "Revue" if analysis.kind == "review" else "Symptômes"
+        title = f"V{analysis.routine_version} · {kind} — {analysis.created_at:%d/%m/%Y à %H:%M}"
         with st.expander(title):
             show_analysis(analysis, folded=False)
 
@@ -493,32 +505,67 @@ def main() -> None:
     with analysis_tab:
         current = store.current()
         st.subheader(f"Version courante : V{current.version}")
-        st.caption("L'analyse porte sur la dernière version enregistrée.")
         if tracing.enabled():
             st.caption("Traces envoyées à Langfuse : entrées et sorties de chaque nœud.")
+
+        baseline = store.last_symptom_analysis()
+        left, right = st.columns(2)
+        left.caption(
+            "**Analyser mes symptômes** — pour la routine que tu suis réellement en ce "
+            "moment. C'est elle qui a produit ce que tu observes."
+        )
+        right.caption(
+            "**Évaluer cette routine** — pour une routine que tu envisages sans l'avoir "
+            "encore suivie. Elle n'a rien causé : elle est jugée sur ce qu'elle corrige "
+            "du diagnostic précédent."
+        )
+
         if supa.paused():
             st.warning("Les analyses sont momentanément suspendues. Réessaie plus tard.")
         elif not store.versions:
             st.info("Enregistre d'abord ta routine : une analyse est liée à une version.")
-        elif st.button("Lancer l'analyse", type="primary", key="run_analysis"):
-            # Booked before the model is called: the quota exists to cap the bill, so it
-            # is spent by the attempt, not by the success.
-            if not db.consume("analyses"):
-                st.warning(
-                    f"Limite de {supa.DAILY_ANALYSES} analyses par jour atteinte. Reviens demain."
+        else:
+            diagnose = left.button("Analyser mes symptômes", type="primary", key="run_analysis")
+            evaluate = right.button(
+                "Évaluer cette routine",
+                key="run_review",
+                disabled=baseline is None,
+                help=None
+                if baseline
+                else "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi "
+                "cette routine est censée te sortir.",
+            )
+            if baseline is not None:
+                right.caption(
+                    f"Point de départ : l'analyse de la V{baseline.routine_version} du "
+                    f"{baseline.created_at:%d/%m/%Y}."
                 )
-            else:
-                store.symptoms = st.session_state.get("symptoms", "")
-                store.profile = st.session_state.get("profile", "")
-                try:
-                    with st.spinner("Analyse en cours…"):
-                        analysis = run_analysis(db, current, store.symptoms, store.profile)
-                except Exception as error:  # noqa: BLE001 - surfaced, not a traceback
-                    st.error(f"L'analyse a échoué : {error}")
+            if diagnose or evaluate:
+                # Booked before the model is called: the quota exists to cap the bill, so
+                # it is spent by the attempt, not by the success.
+                if not db.consume("analyses"):
+                    st.warning(
+                        f"Limite de {supa.DAILY_ANALYSES} analyses par jour atteinte. "
+                        "Reviens demain."
+                    )
                 else:
-                    store.analyses.append(analysis)
-                    save_store(db, store)
-                    st.success("Analyse terminée, elle apparaît ci-dessous.")
+                    store.symptoms = st.session_state.get("symptoms", "")
+                    store.profile = st.session_state.get("profile", "")
+                    try:
+                        with st.spinner("Analyse en cours…"):
+                            analysis = run_analysis(
+                                db,
+                                current,
+                                store.symptoms,
+                                store.profile,
+                                baseline=baseline if evaluate else None,
+                            )
+                    except Exception as error:  # noqa: BLE001 - surfaced, not a traceback
+                        st.error(f"L'analyse a échoué : {error}")
+                    else:
+                        store.analyses.append(analysis)
+                        save_store(db, store)
+                        st.success("Analyse terminée, elle apparaît ci-dessous.")
 
         show_chat(db, store, current)
         show_saved_analyses(store, current.version)

@@ -131,10 +131,19 @@ SCORE_GOOD = 8
 
 
 class Analysis(BaseModel):
+    # "symptoms": what is this routine doing to my skin. "review": does this new routine
+    # answer what the previous one was doing. Older analyses have no kind: they were all
+    # of the first sort.
+    kind: str = "symptoms"
+    baseline_version: int | None = None  # the routine the symptoms were observed on
     routine_version: int
     created_at: datetime = Field(default_factory=_now)
     symptoms: str
     profile: str = ""  # free-text context: age, sex, location, skin type...
+    # The week as it read when it was analysed. An analysis is already a snapshot of its
+    # symptoms and its product sheets; keeping the routine too makes it readable on its
+    # own, and lets a later review quote the routine that was blamed.
+    routine_text: str = ""
     score: int = 0  # 0 = routine à revoir de fond en comble, 10 = rien à redire
     headline: str = ""  # one glanceable sentence
     summary: str = ""
@@ -179,6 +188,15 @@ class Store(BaseModel):
 
     def get_version(self, number: int) -> RoutineVersion | None:
         return next((v for v in self.versions if v.version == number), None)
+
+    def last_symptom_analysis(self) -> Analysis | None:
+        """The most recent analysis of a routine actually being lived with.
+
+        A review judges a routine against this one: its symptoms and its causes are the
+        problem to be solved. A review of a review would judge a plan against a plan.
+        """
+        found = [a for a in self.analyses if a.kind != "review" and a.products]
+        return max(found, key=lambda a: a.created_at) if found else None
 
     def analyses_for(self, version: int) -> list[Analysis]:
         return [a for a in self.analyses if a.routine_version == version]
