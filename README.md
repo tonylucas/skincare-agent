@@ -106,11 +106,16 @@ Streamlit tel quel, une seule image, la base est gérée par Supabase — il n'y
 d'éphémère à sauvegarder du côté de l'app :
 
 1. `make db` pour appliquer les migrations au projet Supabase ;
-2. dans Supabase → Authentication → Providers, garder « Email » et laisser la
-   confirmation par e-mail activée (l'app gère le cas « compte créé, à confirmer ») ;
-3. déployer `streamlit run src/skincare/app.py` (Streamlit Community Cloud, Fly.io,
+2. **configurer un SMTP applicatif** (Authentication → Emails → SMTP Settings). Le
+   service d'envoi intégré de Supabase ne livre **qu'aux membres de l'organisation** et
+   plafonne à 2 messages par heure : il n'est pas utilisable dès le premier inconnu. Avec
+   un SMTP à soi, la limite démarre à 30/h et se règle dans Authentication → Rate Limits ;
+3. garder le provider « Email » et la confirmation d'adresse activée — l'app gère le cas
+   « compte créé, à confirmer ». En développement, la désactiver évite de consommer le
+   quota d'envoi ;
+4. déployer `streamlit run src/skincare/app.py` (Streamlit Community Cloud, Fly.io,
    Railway…) avec les variables du tableau ci-dessus en secrets ;
-4. créer une alerte de budget côté Azure (Cost Management → Budgets). `SKINCARE_PAUSED=1`
+5. créer une alerte de budget côté Azure (Cost Management → Budgets). `SKINCARE_PAUSED=1`
    est le frein d'urgence, l'alerte est ce qui prévient qu'il faut le tirer.
 
 La suite est dans [ROADMAP.md](ROADMAP.md).
