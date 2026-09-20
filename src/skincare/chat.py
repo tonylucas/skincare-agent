@@ -32,9 +32,9 @@ def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
         return "\n\n".join(blocks + ["Aucune analyse n'a encore été lancée sur cette version."])
 
     if analysis.symptoms.strip():
-        blocks.append(f"SYMPTÔMES DÉCRITS\n{analysis.symptoms.strip()}")
+        blocks.append(f"SYMPTÔMES DÉCRITS\n<<<{analysis.symptoms.strip()}>>>")
     if analysis.profile.strip():
-        blocks.append(f"LA PERSONNE\n{analysis.profile.strip()}")
+        blocks.append(f"LA PERSONNE\n<<<{analysis.profile.strip()}>>>")
     blocks.append(
         f"VERDICT DE L'ANALYSE\nNote : {analysis.score}/10. {analysis.headline}\n{analysis.summary}"
     )
@@ -64,9 +64,13 @@ def answer(question: str, history: list[ChatMessage], context: str, *, llm=None)
     system = prompts.template("skincare/analysis-chat").format(context=context)
     messages = [SystemMessage(system)]
     for message in history[-HISTORY_WINDOW:]:
-        role = HumanMessage if message.role == "user" else AIMessage
-        messages.append(role(message.content))
-    messages.append(HumanMessage(question))
+        if message.role == "user":
+            messages.append(HumanMessage(f"<<<{message.content}>>>"))
+        else:
+            messages.append(AIMessage(message.content))
+    # Wrapped like every other free-text field: it is framed as data in the prompt,
+    # and it is what the Langfuse mask keys on.
+    messages.append(HumanMessage(f"<<<{question}>>>"))
 
     reply = model.invoke(
         messages,

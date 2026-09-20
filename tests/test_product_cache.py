@@ -35,66 +35,56 @@ def test_normalize_ignores_case_accents_punctuation_and_word_order():
     )
 
 
-def test_word_order_alone_hits_the_cache_without_asking_the_model():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
+def test_word_order_alone_hits_the_cache_without_asking_the_model(db):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", SEBIACLEAR)
     arbiter = FakeArbiter()
 
-    found = product_cache.get("gel moussant sebiaclear", llm=arbiter)
+    found = product_cache.get(db, "gel moussant sebiaclear", llm=arbiter)
 
     assert found is not None
     assert found.key_ingredients == ["acide salicylique"]
     assert arbiter.prompts == []  # normalization was enough, no model call
 
 
-def test_a_missing_brand_is_arbitrated_once_then_remembered():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
+def test_a_missing_brand_is_arbitrated_once_then_remembered(db):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", SEBIACLEAR)
     arbiter = FakeArbiter(verdict="SEBIACLEAR Gel Moussant")
 
-    first = product_cache.get("gel moussant svr sebiaclear", llm=arbiter)
-    second = product_cache.get("gel moussant svr sebiaclear", llm=arbiter)
+    first = product_cache.get(db, "gel moussant svr sebiaclear", llm=arbiter)
+    second = product_cache.get(db, "gel moussant svr sebiaclear", llm=arbiter)
 
     assert first is not None and second is not None
     assert len(arbiter.prompts) == 1  # the verdict was stored as an alias
     assert "gel moussant svr sebiaclear" in arbiter.prompts[0]
 
 
-def test_two_formulas_of_the_same_range_never_reach_the_model():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
+def test_two_formulas_of_the_same_range_never_reach_the_model(db):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", SEBIACLEAR)
     arbiter = FakeArbiter(verdict="SEBIACLEAR Gel Moussant")  # would wrongly say yes
 
-    assert product_cache.get("SEBIACLEAR Crème Active", llm=arbiter) is None
+    assert product_cache.get(db, "SEBIACLEAR Crème Active", llm=arbiter) is None
     assert arbiter.prompts == []  # the brand alone is not enough to shortlist
 
 
-def test_a_refused_match_is_remembered_and_not_asked_twice():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
+def test_a_refused_match_is_remembered_and_not_asked_twice(db):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", SEBIACLEAR)
     arbiter = FakeArbiter(verdict="")  # close wording, but the model says it differs
 
-    assert product_cache.get("SEBIACLEAR Gel Moussant Purifiant", llm=arbiter) is None
-    assert product_cache.get("SEBIACLEAR Gel Moussant Purifiant", llm=arbiter) is None
+    assert product_cache.get(db, "SEBIACLEAR Gel Moussant Purifiant", llm=arbiter) is None
+    assert product_cache.get(db, "SEBIACLEAR Gel Moussant Purifiant", llm=arbiter) is None
     assert len(arbiter.prompts) == 1
 
 
-def test_an_unrelated_product_is_never_shortlisted():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
+def test_an_unrelated_product_is_never_shortlisted(db):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", SEBIACLEAR)
     arbiter = FakeArbiter(verdict="SEBIACLEAR Gel Moussant")
 
-    assert product_cache.get("Avène Cicalfate crème réparatrice", llm=arbiter) is None
+    assert product_cache.get(db, "Avène Cicalfate crème réparatrice", llm=arbiter) is None
     assert arbiter.prompts == []  # too far apart to even reach the model
 
 
-def test_get_without_a_model_never_guesses():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
+def test_get_without_a_model_never_guesses(db):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", SEBIACLEAR)
 
-    assert product_cache.get("gel moussant svr sebiaclear") is None
-    assert product_cache.get("SEBIACLEAR Gel Moussant") is not None
-
-
-def test_clear_empties_products_and_aliases():
-    product_cache.put("SEBIACLEAR Gel Moussant", SEBIACLEAR)
-    product_cache.get("gel moussant svr sebiaclear", llm=FakeArbiter("SEBIACLEAR Gel Moussant"))
-
-    product_cache.clear()
-
-    assert product_cache.get("SEBIACLEAR Gel Moussant") is None
-    assert product_cache.get("gel moussant svr sebiaclear", llm=FakeArbiter()) is None
+    assert product_cache.get(db, "gel moussant svr sebiaclear") is None
+    assert product_cache.get(db, "SEBIACLEAR Gel Moussant") is not None

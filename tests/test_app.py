@@ -1,10 +1,11 @@
-"""End-to-end tests of the UI. Storage is SQLite, so a save lands before the run ends."""
+"""End-to-end tests of the UI, logged in against a fake database."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
+from conftest import FakeDatabase
 from streamlit.testing.v1 import AppTest
 
 from skincare.models import DayRoutine, RoutineItem, Store
@@ -13,8 +14,20 @@ from skincare.storage import save_store
 APP = Path(__file__).parent.parent / "src" / "skincare" / "app.py"
 
 
-def open_page() -> AppTest:
-    return AppTest.from_file(str(APP), default_timeout=30).run()
+def open_page(db=None) -> AppTest:
+    """Start the app already logged in: the fake database stands in for the session."""
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.session_state["db"] = db if db is not None else FakeDatabase()
+    return at.run()
+
+
+def test_a_logged_out_visitor_gets_the_login_screen_and_the_disclaimer():
+    at = AppTest.from_file(str(APP), default_timeout=30).run()
+
+    assert not at.exception
+    # Only the two sign-in forms: nothing of the app itself is reachable.
+    assert [button.label for button in at.button] == ["Se connecter", "Créer le compte"]
+    assert any("pas un avis médical" in block.value for block in at.info)
 
 
 def test_the_page_renders_on_a_fresh_install():
@@ -24,12 +37,12 @@ def test_the_page_renders_on_a_fresh_install():
     assert at.title[0].value == "🧴 Ma routine skincare"
 
 
-def test_a_saved_routine_is_rendered_back():
+def test_a_saved_routine_is_rendered_back(db):
     store = Store()
     store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Nettoyant doux")])})
-    save_store(store)
+    save_store(db, store)
 
-    at = open_page()
+    at = open_page(db)
 
     assert not at.exception
     assert "Version 1" in at.subheader[0].value
@@ -59,3 +72,17 @@ def test_an_empty_routine_is_not_shown_as_a_zero_out_of_ten(monkeypatch: pytest.
         )
     )
     assert banners == [("error", "**3/10** — Trop d'acides.")]
+
+
+def test_a_spent_quota_blocks_the_analysis_before_any_model_call(db):
+    """The quota exists to cap the bill: it is checked before the agent is even built."""
+    store = Store()
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Nettoyant doux")])})
+    save_store(db, store)
+    db.used["analyses"] = 999
+
+    at = open_page(db)
+    at.button(key="run_analysis").click().run()
+
+    assert not at.exception
+    assert any("Limite de" in block.value for block in at.warning)

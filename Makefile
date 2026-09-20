@@ -1,4 +1,4 @@
-.PHONY: install run test lint format
+.PHONY: install run test lint format db
 
 install:
 	uv sync
@@ -14,3 +14,6 @@ lint:
 
 format:
 	uv run ruff format .
+
+db:
+	supabase db push

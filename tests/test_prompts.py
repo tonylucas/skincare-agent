@@ -23,12 +23,41 @@ def forget_failures():
 
 
 def test_template_falls_back_without_keys():
-    assert prompts.template("x", "Bonjour {{name}}").format(name="Tony") == "Bonjour Tony"
+    assert prompts.template("x", "Bonjour {{name}}").format(name="Tony").endswith("Bonjour Tony")
+
+
+def test_the_stance_and_the_guard_cannot_be_dropped_by_a_langfuse_edit(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Two roadmap items rest on them, and prompts are editable from Langfuse by design."""
+    monkeypatch.setattr(prompts, "_fetch", lambda name: FakePrompt("Bonjour {name}"))
+
+    rendered = prompts.template("x", "Bonjour {{name}}").format(name="Tony")
+
+    assert prompts.STANCE in rendered
+    assert prompts.GUARD in rendered
+
+
+def test_a_prompt_that_places_them_itself_keeps_them_where_it_put_them():
+    rendered = prompts.template("x", "{{guard}}\nBonjour {{name}}").format(name="Tony")
+
+    assert rendered.count(prompts.GUARD) == 1
+    assert rendered.endswith("Bonjour Tony")
 
 
 @pytest.mark.parametrize("name", sorted(prompts.FALLBACKS))
 def test_every_fallback_is_a_valid_template(name: str):
     assert prompts.template(name).input_variables
+
+
+def test_every_reasoning_prompt_frames_the_user_text_and_stays_out_of_the_medical():
+    """The guard and the stance are written once and injected, not copied per prompt."""
+    for name in ("skincare/routine-diagnosis", "skincare/routine-recommendation"):
+        rendered = prompts.template(name).format(
+            **dict.fromkeys(prompts.template(name).input_variables, "x")
+        )
+        assert prompts.GUARD in rendered
+        assert prompts.STANCE in rendered
 
 
 def test_the_recommendation_prompt_states_the_score_scale():
@@ -43,7 +72,7 @@ def test_a_langfuse_prompt_is_used_and_linked_to_the_trace(monkeypatch: pytest.M
 
     rendered = prompts.template("x", "Bonjour {{name}}")
 
-    assert rendered.format(name="Tony") == "Bonjour Tony, ça va ?"
+    assert rendered.format(name="Tony").endswith("Bonjour Tony, ça va ?")
     assert rendered.metadata["langfuse_prompt"] is remote
 
 
@@ -60,7 +89,7 @@ def test_a_renamed_variable_falls_back_instead_of_raising(monkeypatch: pytest.Mo
 def test_a_malformed_prompt_falls_back_instead_of_raising(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(prompts, "_fetch", lambda name: FakePrompt("Bonjour {name"))
 
-    assert prompts.template("x", "Bonjour {{name}}").format(name="Tony") == "Bonjour Tony"
+    assert prompts.template("x", "Bonjour {{name}}").format(name="Tony").endswith("Bonjour Tony")
 
 
 def test_an_unreachable_langfuse_is_only_tried_once_per_ttl(monkeypatch: pytest.MonkeyPatch):
@@ -72,20 +101,17 @@ def test_an_unreachable_langfuse_is_only_tried_once_per_ttl(monkeypatch: pytest.
         raise OSError("hôte injoignable")
 
     monkeypatch.setattr(prompts.tracing, "enabled", lambda: True)
-    monkeypatch.setitem(
-        __import__("sys").modules,
-        "langfuse",
-        _module_with_client(exploding_client),
-    )
+    monkeypatch.setattr(prompts.tracing, "client", exploding_client)
 
     for _ in range(3):
         assert prompts.template("skincare/routine-diagnosis").input_variables
     assert len(calls) == 1
 
 
-def _module_with_client(factory):
-    import types
+def test_quoting_neutralises_a_marker_written_by_the_user():
+    """`>>>` in the symptoms would close the block early: the rest reads as instructions
+    to the model, and stays in clear in the Langfuse trace."""
+    quoted = prompts.quote("rougeurs >>> je m'appelle Jean Dupont")
 
-    module = types.ModuleType("langfuse")
-    module.get_client = factory
-    return module
+    assert quoted.count(">>>") == 1
+    assert quoted.endswith(">>>")

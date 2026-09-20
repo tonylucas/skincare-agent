@@ -57,9 +57,9 @@ def routine() -> RoutineVersion:
     )
 
 
-def test_run_analysis_returns_an_analysis_bound_to_the_version():
+def test_run_analysis_returns_an_analysis_bound_to_the_version(db):
     llm = FakeLLM()
-    analysis = run_analysis(routine(), "rougeurs", llm=llm)
+    analysis = run_analysis(db, routine(), "rougeurs", llm=llm)
 
     assert analysis.routine_version == 4
     assert analysis.symptoms == "rougeurs"
@@ -73,14 +73,14 @@ def test_run_analysis_returns_an_analysis_bound_to_the_version():
     assert len(llm.prompts) == 4
 
 
-def test_run_analysis_clamps_an_out_of_range_score():
-    assert run_analysis(routine(), "rougeurs", llm=FakeLLM(score=12)).score == 10
-    assert run_analysis(routine(), "rougeurs", llm=FakeLLM(score=-3)).score == 0
+def test_run_analysis_clamps_an_out_of_range_score(db):
+    assert run_analysis(db, routine(), "rougeurs", llm=FakeLLM(score=12)).score == 10
+    assert run_analysis(db, routine(), "rougeurs", llm=FakeLLM(score=-3)).score == 0
 
 
-def test_run_analysis_prompts_carry_the_routine_the_products_and_the_symptoms():
+def test_run_analysis_prompts_carry_the_routine_the_products_and_the_symptoms(db):
     llm = FakeLLM()
-    run_analysis(routine(), "rougeurs sur les joues", llm=llm)
+    run_analysis(db, routine(), "rougeurs sur les joues", llm=llm)
 
     research_prompts = llm.prompts[:2]
     assert "Cleanser" in research_prompts[0]
@@ -94,9 +94,9 @@ def test_run_analysis_prompts_carry_the_routine_the_products_and_the_symptoms():
     assert "surdosage d'actifs" in llm.prompts[3]
 
 
-def test_run_analysis_without_any_product_never_calls_the_model():
+def test_run_analysis_without_any_product_never_calls_the_model(db):
     llm = FakeLLM()
-    analysis = run_analysis(RoutineVersion(version=2), "rougeurs", llm=llm)
+    analysis = run_analysis(db, RoutineVersion(version=2), "rougeurs", llm=llm)
 
     assert llm.prompts == []
     assert analysis.routine_version == 2
@@ -108,22 +108,22 @@ def test_run_analysis_without_any_product_never_calls_the_model():
     assert "Aucun produit" in analysis.summary
 
 
-def test_the_profile_reaches_the_reasoning_prompts():
+def test_the_profile_reaches_the_reasoning_prompts(db):
     llm = FakeLLM()
     profile = "Femme, 34 ans, peau mixte, Marseille, grossesse en cours"
 
-    analysis = run_analysis(routine(), "rougeurs", profile, llm=llm)
+    analysis = run_analysis(db, routine(), "rougeurs", profile, llm=llm)
 
     assert analysis.profile == profile
     reasoning = llm.prompts[-2:]  # diagnose and recommend, after the product research
     assert all(profile in prompt for prompt in reasoning)
 
 
-def test_an_empty_profile_is_stated_rather_than_left_blank():
+def test_an_empty_profile_is_stated_rather_than_left_blank(db):
     """A blank block invites the model to invent an age and a climate."""
     llm = FakeLLM()
 
-    run_analysis(routine(), "rougeurs", "   ", llm=llm)
+    run_analysis(db, routine(), "rougeurs", "   ", llm=llm)
 
     assert all("Aucune information sur la personne" in prompt for prompt in llm.prompts[-2:])
 
@@ -139,16 +139,16 @@ class RenamingLLM(FakeLLM):
     def _answer(self, schema, prompt: str):
         if schema is ProductInfo:
             self.prompts.append(prompt)
-            written = next(name for name in self.CANONICAL if f"« {name} »" in prompt)
+            written = next(name for name in self.CANONICAL if f"[[[{name}]]]" in prompt)
             return ProductInfo(name=self.CANONICAL[written], key_ingredients=["niacinamide"])
         return super()._answer(schema, prompt)
 
 
-def test_the_routine_adopts_the_product_names_found_online():
+def test_the_routine_adopts_the_product_names_found_online(db):
     version = routine()
     llm = RenamingLLM()
 
-    analysis = run_analysis(version, "rougeurs", llm=llm)
+    analysis = run_analysis(db, version, "rougeurs", llm=llm)
 
     assert version.version == 4  # renaming is not a routine change
     assert version.days["monday"].active_names("morning") == ["SVR Sebiaclear Gel Moussant"]
@@ -159,9 +159,23 @@ def test_the_routine_adopts_the_product_names_found_online():
     ]
 
 
-def test_an_unidentified_product_keeps_the_name_the_user_typed():
+def test_an_unidentified_product_keeps_the_name_the_user_typed(db):
     version = routine()
 
-    run_analysis(version, "rougeurs", llm=FakeLLM())  # answers with a name of its own
+    run_analysis(db, version, "rougeurs", llm=FakeLLM())  # answers with a name of its own
 
     assert version.days["monday"].active_names("morning") == ["renseigne"]
+
+
+def test_a_long_routine_is_capped_so_one_analysis_has_a_known_cost(db):
+    """Five analyses a day only caps the bill if one analysis has a ceiling of its own."""
+    many = RoutineVersion(
+        version=1,
+        days={"monday": DayRoutine(morning=[RoutineItem(name=f"produit{i}") for i in range(60)])},
+    )
+    llm = FakeLLM()
+
+    run_analysis(db, many, "rougeurs", llm=llm)
+
+    # One research call per product, then diagnose and recommend.
+    assert len(llm.prompts) == 40 + 2

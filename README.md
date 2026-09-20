@@ -14,19 +14,29 @@ des versions et des analyses reste consultable.
 ## Architecture
 
 - **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français.
-- **Un fichier SQLite** (`db.py`, `sqlite3` de la bibliothèque standard), qui contient
-  tout : l'état applicatif et le cache des recherches produits. Les données vivaient
-  jusqu'ici dans le `localStorage` du navigateur, dont le plafond (~5 Mo) était trop bas
-  dès que les analyses et les conversations s'accumulaient.
-- **L'état est un seul blob JSON** (`storage.py`) : versions, analyses, conversations,
-  symptômes, profil. Pas de schéma normalisé — l'app relit tout à chaque rerun et réécrit
-  tout à chaque changement, des tables par entité n'achèteraient que des migrations.
+- **Supabase** (Postgres + auth + RLS) comme unique service de données
+  (`supa.py`, schéma dans `supabase/migrations/`). Chaque session détient un client
+  portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
+  RLS, jamais par un filtre applicatif. `supa.Database` est la seule surface d'accès aux
+  données — une dizaine d'opérations, ce qui la rend auditable et remplaçable en test.
+- **L'état est un seul blob JSON** (`storage.py`), une ligne par compte : versions,
+  analyses, conversations, symptômes, profil. Pas de schéma normalisé — l'app relit tout
+  à chaque rerun et réécrit tout à chaque changement, des tables par entité
+  n'achèteraient que des migrations.
+- **Quotas quotidiens** (5 analyses, 30 messages) vérifiés et incrémentés dans une seule
+  instruction SQL (`consume_quota`, `SECURITY DEFINER`) : un contrôle côté application
+  serait contourné par un second onglet, et un plafond passé en argument par le client
+  n'est pas un plafond. Le quota est débité par la tentative, pas par le succès.
+- **Un interrupteur global** (`SKINCARE_PAUSED`) suspend les appels au modèle sans
+  redéploiement. C'est comme ça que meurent les side projects IA publics : une facture à
+  quatre chiffres un lundi matin.
 - **Les produits adoptent leur vrai nom.** L'agent cherche le nom commercial exact en
   ligne et le réécrit dans la routine, sur la même version : renommer n'est pas un
   changement de routine. Les saisies convergent donc vers une forme canonique, ce qui rend
   le cache de plus en plus efficace.
-- **Un cache des recherches produits** (`product_cache.py`) : un même produit revient tous
-  les jours de la semaine et d'une version à l'autre, il n'est documenté qu'une fois. La
+- **Un cache des recherches produits** (`product_cache.py`), partagé par tous les comptes :
+  une recherche en ligne par produit pour l'ensemble des utilisateurs, c'est le premier
+  levier de coût. Les tables acceptent l'insertion mais pas la réécriture. La
   clé est le nom normalisé (sans casse, accents, ponctuation, ordre des mots) ; les
   orthographes plus éloignées (« gel moussant svr sebiaclear » vs « SEBIACLEAR Gel
   Moussant ») sont présélectionnées par recouvrement de mots puis tranchées par le modèle,
@@ -48,10 +58,17 @@ des versions et des analyses reste consultable.
   quelle version de prompt l'a produite. Le texte reste en dur dans `prompts.py` : Langfuse
   ne fait que le surcharger. Variables incohérentes, accolade orpheline, API injoignable ou
   clés absentes → repli silencieux sur le texte local.
+- **Positionnement non médical et garde-fous d'injection** (`prompts.py`) : le cadrage
+  (« pas de diagnostic, pas de pathologie, pas de médicament ») et la consigne sur le
+  texte utilisateur sont écrits une fois et injectés dans chaque prompt. Tout champ libre
+  est encadré par `<<< >>>` et présenté comme une description, jamais comme une consigne.
 - **Traces Langfuse optionnelles** (`tracing.py`) : le callback LangChain est branché sur
   l'invocation du graphe, donc chaque nœud et chaque appel modèle imbriqué (y compris
   l'arbitrage du cache produits) arrive dans Langfuse avec son entrée et sa sortie. Sans
-  les deux clés, aucune trace n'est émise et le graphe est strictement identique.
+  les deux clés, aucune trace n'est émise et le graphe est strictement identique. Les
+  symptômes et le profil sont masqués avant envoi (`mask`) : ce sont des données de santé,
+  et le même marquage `<<< >>>` qui cadre l'injection rend la redaction fiable jusque dans
+  le prompt rendu.
 
 `models.py` contient le contrat de données partagé par tous les modules.
 
@@ -64,7 +81,8 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/models`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-5.6-terra`) |
-| `SKINCARE_DB` | Chemin du fichier SQLite (défaut : `skincare.sqlite`) |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` suffit : la RLS fait le cloisonnement. Elle remplace la clé `anon`, dépréciée fin 2026. Ne jamais mettre de clé `secret` |
+| `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
 | `LANGFUSE_TRACING_ENVIRONMENT` | Sépare les traces de développement de celles de production |
@@ -80,23 +98,50 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 | `make test` | `pytest` |
 | `make lint` | `ruff check .` |
 | `make format` | `ruff format .` |
+| `make db` | `supabase db push` — applique les migrations au projet lié |
+
+## Déploiement
+
+Streamlit tel quel, une seule image, la base est gérée par Supabase — il n'y a donc rien
+d'éphémère à sauvegarder du côté de l'app :
+
+1. `make db` pour appliquer les migrations au projet Supabase ;
+2. dans Supabase → Authentication → Providers, garder « Email » et laisser la
+   confirmation par e-mail activée (l'app gère le cas « compte créé, à confirmer ») ;
+3. déployer `streamlit run src/skincare/app.py` (Streamlit Community Cloud, Fly.io,
+   Railway…) avec les variables du tableau ci-dessus en secrets ;
+4. créer une alerte de budget côté Azure (Cost Management → Budgets). `SKINCARE_PAUSED=1`
+   est le frein d'urgence, l'alerte est ce qui prévient qu'il faut le tirer.
 
 La suite est dans [ROADMAP.md](ROADMAP.md).
 
+## Base de données
+
+Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
+(`supabase link` au préalable). Les politiques RLS sont la frontière de sécurité :
+
+- `stores`, `usage` : lisibles et modifiables par leur seul propriétaire ;
+- `products`, `product_aliases` : lisibles et insérables par tout compte connecté, jamais
+  modifiables ni supprimables ;
+- `consume_quota(kind)` et `delete_account()` : deux fonctions `SECURITY DEFINER`, la
+  seconde permettant à quelqu'un d'effacer son compte sans qu'aucune clé « secret »
+  n'existe côté application. `supabase db advisors` les signale comme exécutables par les
+  comptes connectés : c'est voulu, c'est leur raison d'être. Chacune vérifie `auth.uid()`
+  dans son corps, tourne avec `search_path = ''`, et n'est exécutable ni par `anon` ni par
+  `public`. Ce sont les deux seules fonctions de ce type, et il ne faut pas en ajouter
+  pour contourner une erreur de permission.
+
 ## Limites connues
 
-- **Les données vivent dans un fichier, à côté de l'app.** Le sauvegarder, c'est copier
-  `skincare.sqlite`. Aucun export intégré pour l'instant.
-- **Pas de multi-utilisateur.** Un seul fichier, pas de compte, pas de cloisonnement :
-  deux personnes sur la même instance partagent la même routine.
+- **Aucun export.** Les données sont dans Supabase ; il n'y a pas encore de bouton pour
+  les récupérer (la suppression, elle, existe).
+- **Un mauvais alias produit contamine tout le monde.** Le cache est mutualisé et les
+  tables n'autorisent pas la réécriture : corriger demande une intervention en base.
 - **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
   le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
   être incomplètes ou datées.
-- **Le rapprochement de deux orthographes reste un pari.** Un mauvais alias colle jusqu'à
-  ce qu'on vide le cache (bouton « Vider le cache produits » dans l'onglet Analyse).
 - **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent
-  indéfiniment. SQLite ne s'en émeut pas, mais tout est relu et réécrit à chaque
-  changement.
+  indéfiniment, et tout est relu et réécrit à chaque changement.
 - **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
   modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau

@@ -42,3 +42,15 @@ def test_a_broken_langfuse_does_not_break_the_analysis(monkeypatch: pytest.Monke
     monkeypatch.setitem(sys.modules, "langfuse.langchain", broken)
 
     assert tracing.callbacks() == []
+
+
+def test_the_mask_redacts_what_the_user_typed_and_keeps_the_rest():
+    """Symptoms and profile are health data about a stranger: they never reach Langfuse."""
+    assert tracing.mask(data={"symptoms": "acné", "routine": "Lundi — matin: Cleanser"}) == {
+        "symptoms": tracing.REDACTED,
+        "routine": "Lundi — matin: Cleanser",
+    }
+    # The rendered prompt is one long string: the <<< >>> framing is what makes it findable.
+    rendered = "Symptômes : <<<rougeurs depuis Noël>>>\nRoutine : Cleanser"
+    assert tracing.mask(data=rendered) == "Symptômes : <<<[masqué]>>>\nRoutine : Cleanser"
+    assert tracing.mask(data=[{"content": "<<<j'ai 35 ans>>>"}]) == [{"content": "<<<[masqué]>>>"}]

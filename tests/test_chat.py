@@ -81,10 +81,11 @@ def test_only_the_last_turns_are_resent_to_the_model():
     sent = model.calls[0]
     # one system message + the window + the new question
     assert len(sent) == chat.HISTORY_WINDOW + 2
-    assert sent[0].content.startswith("Tu es dermatologue")
+    assert "Tu n'es pas médecin" in sent[0].content
     assert "CONTEXTE" in sent[0].content
-    assert sent[-1].content == "et le SPF ?"
-    assert sent[1].content == "question 20"
+    # Quoted like every other free-text field, so the Langfuse mask catches it.
+    assert sent[-1].content == "<<<et le SPF ?>>>"
+    assert sent[1].content == "<<<question 20>>>"
 
 
 def test_a_conversation_belongs_to_one_routine_version():

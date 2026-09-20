@@ -1,4 +1,8 @@
-"""SQLite cache of the product research, keyed by a normalized product name.
+"""Cache of the product research, keyed by a normalized product name.
+
+Shared by every user on purpose: one online search per product for the whole user base is
+the single biggest cost lever. The flip side is that a bad alias written by one user is
+read by all, which is why the tables allow inserts but no rewrites.
 
 The same product is written differently from one day to the next ("gel moussant svr
 sebiaclear" vs "SEBIACLEAR Gel Moussant"), so an exact key is not enough. Lookup goes:
@@ -10,12 +14,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from contextlib import closing
 
 from pydantic import BaseModel
 
-from skincare import db
 from skincare.models import ProductInfo
+from skincare.supa import Database
 
 # The shortlist is about recall, the model provides the precision: better to hand it a
 # candidate it will reject than to miss a re-spelling. Kept high enough that two products
@@ -76,63 +79,37 @@ def _arbitrate(name: str, candidates: list[tuple[str, str]], llm) -> str | None:
     return next((key for key, label in candidates if normalize(label) == answer), None)
 
 
-def get(name: str, llm=None) -> ProductInfo | None:
+def get(db: Database, name: str, llm=None) -> ProductInfo | None:
     """Return the cached research for this product, whatever its spelling."""
     key = normalize(name)
     if not key:
         return None
-    with closing(db.connect()) as connection, connection:
-        row = connection.execute(
-            "SELECT info FROM products WHERE normalized = ?", (key,)
-        ).fetchone()
-        if row:
-            return ProductInfo.model_validate_json(row[0])
+    info = db.product(key)
+    if info is not None:
+        return ProductInfo.model_validate(info)
 
-        alias = connection.execute(
-            "SELECT canonical FROM aliases WHERE normalized = ?", (key,)
-        ).fetchone()
-        if alias:
-            row = connection.execute(
-                "SELECT info FROM products WHERE normalized = ?", (alias[0],)
-            ).fetchone()
-            return ProductInfo.model_validate_json(row[0]) if row else None
+    alias = db.alias(key)
+    if alias:
+        info = db.product(alias)
+        return ProductInfo.model_validate(info) if info else None
 
-        if llm is None:
-            return None
-        candidates = _shortlist(
-            key, connection.execute("SELECT normalized, name FROM products").fetchall()
-        )
-        if not candidates:
-            return None
+    if llm is None:
+        return None
+    candidates = _shortlist(key, db.product_names())
+    if not candidates:
+        return None
 
     canonical = _arbitrate(name, candidates, llm)
-    with closing(db.connect()) as connection, connection:
-        # Remember the verdict either way: a miss is as expensive to recompute as a hit.
-        connection.execute(
-            "INSERT OR REPLACE INTO aliases (normalized, canonical) VALUES (?, ?)",
-            (key, canonical or key),
-        )
-        if canonical is None:
-            return None
-        row = connection.execute(
-            "SELECT info FROM products WHERE normalized = ?", (canonical,)
-        ).fetchone()
-    return ProductInfo.model_validate_json(row[0]) if row else None
+    # Remember the verdict either way: a miss is as expensive to recompute as a hit.
+    db.add_alias(key, canonical or key)
+    if canonical is None:
+        return None
+    info = db.product(canonical)
+    return ProductInfo.model_validate(info) if info else None
 
 
-def put(name: str, info: ProductInfo) -> None:
+def put(db: Database, name: str, info: ProductInfo) -> None:
     key = normalize(name)
     if not key:
         return
-    with closing(db.connect()) as connection, connection:
-        connection.execute(
-            "INSERT OR REPLACE INTO products (normalized, name, info) VALUES (?, ?, ?)",
-            (key, name, info.model_dump_json()),
-        )
-
-
-def clear() -> None:
-    """Drop every cached research. Exposed to the UI so a stale answer can be refreshed."""
-    with closing(db.connect()) as connection, connection:
-        connection.execute("DELETE FROM products")
-        connection.execute("DELETE FROM aliases")
+    db.add_product(key, name, info.model_dump(mode="json"))

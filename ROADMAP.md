@@ -24,26 +24,29 @@ plutôt que sur une intuition.
 
 ## Lot 1 — Ouvrir au public (bloquant, rien ne part sans ça)
 
-- [ ] **Supabase dès le départ** : Postgres + auth + RLS dans un seul service. La RLS fait
+- [x] **Supabase dès le départ** : Postgres + auth + RLS dans un seul service. La RLS fait
       le cloisonnement par utilisateur sans l'écrire à la main.
-- [ ] **Migrer le store SQLite vers Postgres** avec un `user_id`. Le blob JSON mono-ligne
+- [x] **Migrer le store SQLite vers Postgres** avec un `user_id`. Le blob JSON mono-ligne
       convenait à un fichier local, plus à plusieurs utilisateurs.
-- [ ] **Quotas par utilisateur et par jour** : nombre d'analyses, nombre de messages de
+- [x] **Quotas par utilisateur et par jour** : nombre d'analyses, nombre de messages de
       chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
-- [ ] **Alerte de budget Azure + interrupteur global.** C'est comme ça que meurent les
-      side projects IA publics : une facture à quatre chiffres un lundi matin.
-- [ ] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
+- [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
+      redéploiement.
+- [ ] **Alerte de budget Azure** : à créer dans le portail Azure (Cost Management →
+      Budgets), rien à coder côté app.
+- [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
       partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
       — sinon le chat devient un LLM gratuit pour le premier venu.
-- [ ] **Masquer les données personnelles dans les traces Langfuse** (paramètre `mask` du
+- [x] **Masquer les données personnelles dans les traces Langfuse** (paramètre `mask` du
       SDK). Aujourd'hui symptômes et profil partent en clair : sur des inconnus, ce sont
       des données de santé chez un tiers.
-- [ ] **Positionnement non médical** : reformuler l'UX et les prompts en « suggestions » et
+- [x] **Positionnement non médical** : reformuler l'UX et les prompts en « suggestions » et
       « pistes », jamais « diagnostic ». Avertissement visible.
-- [ ] **Anonymisation** : ne demander aucune donnée identifiante, profil en texte libre
+- [x] **Anonymisation** : ne demander aucune donnée identifiante, profil en texte libre
       sans nom. Moins on stocke, moins il y a à protéger.
-- [ ] **RGPD, même sans monétisation** : politique de confidentialité, suppression de
-      compte et des données, sous-traitants déclarés (Azure, Langfuse, Supabase).
+- [x] **RGPD, même sans monétisation** : politique de confidentialité et suppression de
+      compte dans l'onglet « Mon compte », sous-traitants déclarés (Azure, Langfuse,
+      Supabase). Reste à faire : un export des données.
 - [ ] **Déployer.** Streamlit tel quel dans un premier temps — ne pas réécrire l'UI pour
       obtenir cinq utilisateurs, la réécrire quand ces cinq-là diront que c'est l'UI le
       problème. Attention : la base doit être gérée, pas un fichier éphémère.
@@ -121,9 +124,23 @@ de prompt qui l'a produite. Il manque le signal.
 - [ ] **Le nœud `research` est séquentiel** : un appel modèle par produit, l'un après
       l'autre, d'où une analyse d'environ une minute. Le paralléliser est le gain le plus
       immédiat.
+- [ ] **Deux onglets ouverts, une écriture perdue.** Le store est relu en entier et
+      réécrit en entier, sans contrôle de version : l'onglet qui écrit en dernier écrase
+      l'autre. `stores.updated_at` existe mais n'est ni lu ni écrit. Le chat a rendu le
+      cas nettement plus probable qu'avant.
+- [ ] **Un double clic sur « Lancer l'analyse » consomme deux crédits.** Streamlit
+      interrompt le script en cours dès qu'un widget bouge ; le quota est déjà débité et
+      les appels modèle déjà payés, mais rien n'est enregistré et rien n'est affiché.
+- [ ] **Le rapprochement de produits charge toute la table** et PostgREST la coupe à
+      1 000 lignes : passé ce seuil, un produit pourtant en cache cesse d'être trouvé,
+      silencieusement. À basculer côté serveur (`pg_trgm` + une RPC).
+- [ ] **Les prompts publiés dans Langfuse sont antérieurs au cadrage non médical.** Le
+      texte local est repris automatiquement pour la posture et les garde-fous
+      (`_enforced`), mais le corps des prompts distants parle encore de « dermatologue »
+      et de « diagnostic » : à republier.
 - [ ] **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent, et
       tout est relu et réécrit à chaque changement.
-- [ ] **Le cache produits devient global** en multi-utilisateur — c'est le meilleur levier
+- [ ] **Le cache produits est global** en multi-utilisateur — c'est le meilleur levier
       de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
       partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À
       auditer ou versionner.

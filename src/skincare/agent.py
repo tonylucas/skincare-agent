@@ -10,6 +10,12 @@ from pydantic import BaseModel, Field
 from skincare import product_cache, prompts, tracing
 from skincare.llm import get_llm
 from skincare.models import Adjustment, Analysis, ProductInfo, RoutineVersion
+from skincare.supa import Database
+
+# One analysis costs one model call per distinct product. Without a ceiling, five
+# analyses a day is not a ceiling on the bill: a week holds as many product rows as
+# someone cares to type.
+MAX_PRODUCTS = 40
 
 
 class Diagnosis(BaseModel):
@@ -36,7 +42,7 @@ class _State(TypedDict, total=False):
     adjustments: list[Adjustment]
 
 
-def build_graph(llm):
+def build_graph(llm, db: Database):
     """Compile the research -> diagnose -> recommend graph around an injected chat model."""
 
     def research(state: _State) -> _State:
@@ -46,15 +52,17 @@ def build_graph(llm):
         chain = template | llm.with_structured_output(ProductInfo)
         infos = []
         renames: dict[str, str] = {}
-        for name in state["version"].products():
-            info = product_cache.get(name, llm)
+        for name in state["version"].products()[:MAX_PRODUCTS]:
+            info = product_cache.get(db, name, llm)
             if info is None:
-                info = chain.invoke({"product_name": name})
-                product_cache.put(name, info)
+                info = chain.invoke(
+                    {"product_name": prompts.quote(name, prompts.UNTRUSTED_MARKERS)}
+                )
+                product_cache.put(db, name, info)
                 if info.name != name:
                     # The canonical spelling becomes a cache entry of its own, so the
                     # next routine that uses it hits without any fuzzy matching.
-                    product_cache.put(info.name, info)
+                    product_cache.put(db, info.name, info)
             if info.name != name:
                 renames[name] = info.name
             infos.append(info)
@@ -66,7 +74,7 @@ def build_graph(llm):
             {
                 "routine": state["version"].as_text(),
                 "products": _products_text(state["products"]),
-                "symptoms": state["symptoms"],
+                "symptoms": prompts.quote(state["symptoms"]),
                 "profile": _profile_text(state.get("profile", "")),
             }
         )
@@ -77,7 +85,7 @@ def build_graph(llm):
         result = (template | llm.with_structured_output(Recommendation)).invoke(
             {
                 "routine": state["version"].as_text(),
-                "symptoms": state["symptoms"],
+                "symptoms": prompts.quote(state["symptoms"]),
                 "profile": _profile_text(state.get("profile", "")),
                 "causes": "\n".join(f"- {c}" for c in state["causes"]),
             }
@@ -103,18 +111,25 @@ def build_graph(llm):
 
 def _profile_text(profile: str) -> str:
     """Never hand the model an empty block: it would invent the missing context."""
-    return profile.strip() or "Aucune information sur la personne n'a été renseignée."
+    if not profile.strip():
+        return "Aucune information sur la personne n'a été renseignée."
+    return prompts.quote(profile.strip())
 
 
 def _products_text(products: list[ProductInfo]) -> str:
-    return "\n".join(
-        f"- {p.name} : actifs {', '.join(p.key_ingredients) or 'inconnus'}. {p.notes}"
-        for p in products
+    """The product sheets, quoted: they are shared between accounts, so one account's
+    research ends up in another's prompt. Not personal data, but not trusted either."""
+    return prompts.quote(
+        "\n".join(
+            f"- {p.name} : actifs {', '.join(p.key_ingredients) or 'inconnus'}. {p.notes}"
+            for p in products
+        ),
+        prompts.UNTRUSTED_MARKERS,
     )
 
 
 def run_analysis(
-    version: RoutineVersion, symptoms: str, profile: str = "", *, llm=None
+    db: Database, version: RoutineVersion, symptoms: str, profile: str = "", *, llm=None
 ) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis.
 
@@ -134,7 +149,7 @@ def run_analysis(
             summary="Aucun produit n'est renseigné dans la routine : ajoute tes produits "
             "pour obtenir une analyse.",
         )
-    state = build_graph(llm or get_llm()).invoke(
+    state = build_graph(llm or get_llm(), db).invoke(
         {"version": version, "symptoms": symptoms, "profile": profile},
         # Callbacks propagate to every node and to the nested model calls, so the trace
         # carries each prompt, its Langfuse version and each structured answer.

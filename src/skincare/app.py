@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from dotenv import load_dotenv
 
-from skincare import chat, product_cache, tracing
+from skincare import chat, supa, tracing
 
 # Before anything imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -26,6 +26,7 @@ from skincare.models import (
     Store,
 )
 from skincare.storage import load_store, save_store
+from skincare.supa import Database
 
 
 def editor_key(day: str, moment: str, version: int) -> str:
@@ -155,7 +156,7 @@ def show_saved_analyses(store: Store, current_version: int) -> None:
             show_analysis(analysis, folded=False)
 
 
-def show_chat(store: Store, version: RoutineVersion) -> None:
+def show_chat(db: Database, store: Store, version: RoutineVersion) -> None:
     """Conversation about this routine version, persisted with everything else."""
     st.divider()
     st.markdown(f"### Poser une question sur la version V{version.version}")
@@ -170,8 +171,16 @@ def show_chat(store: Store, version: RoutineVersion) -> None:
         with st.chat_message(message.role):
             st.markdown(message.content)
 
+    if supa.paused():
+        st.warning("Le chat est momentanément suspendu.")
+        return
     question = st.chat_input("Ta question sur cette analyse")
     if not question:
+        return
+    if not db.consume("chat_messages"):
+        st.warning(
+            f"Limite de {supa.DAILY_CHAT_MESSAGES} messages par jour atteinte. Reviens demain."
+        )
         return
     # Copied before the question is appended: messages_for() hands back the live list.
     history = list(messages)
@@ -183,13 +192,140 @@ def show_chat(store: Store, version: RoutineVersion) -> None:
         return
     store.add_message(version.version, "user", question)
     store.add_message(version.version, "assistant", reply)
-    save_store(store)
+    save_store(db, store)
     st.rerun()
+
+
+DISCLAIMER = (
+    "Cet outil propose des pistes cosmétiques à partir de ce que tu décris. Ce n'est "
+    "pas un avis médical : en cas de douleur, de lésion ou d'aggravation, consulte un "
+    "dermatologue."
+)
+
+PRIVACY = """
+**Ce qui est stocké** : ton adresse e-mail (pour la connexion), ta routine, tes
+symptômes, le texte libre de ton profil, les analyses et les conversations. Rien
+d'autre : ne mets ni nom, ni adresse, ni coordonnées dans les champs libres.
+
+**Qui y a accès** : toi seule ou toi seul. Les données sont cloisonnées par utilisateur
+au niveau de la base de données.
+
+**Sous-traitants** : Supabase (hébergement de la base, UE), Microsoft Azure AI Foundry
+(le modèle qui rédige les analyses), Langfuse (observation technique des appels au
+modèle). Ce que tu écris — symptômes, profil, questions — est masqué avant d'arriver
+chez Langfuse ; le texte que le modèle rédige à partir de ces informations, lui, y est
+envoyé, car c'est ce qui permet de vérifier la qualité des analyses.
+
+**Tes droits** : le bouton « Supprimer mon compte » efface immédiatement et
+définitivement le compte et tout ce qui y est rattaché.
+
+**Recherche produits** : les noms de produits que tu saisis et les fiches trouvées en
+ligne sont mutualisés entre tous les comptes, pour ne chercher chaque produit qu'une
+fois. Ces lignes ne sont rattachées à aucun compte — elles ne sont donc pas effacées par
+la suppression du tien. N'écris rien d'autre qu'un nom de produit dans ces champs.
+"""
+
+
+def show_login() -> None:
+    """Email and password, nothing else: the less is asked, the less is at risk."""
+    st.info(DISCLAIMER)
+    if not supa.configured():
+        st.error(
+            "Configuration manquante : renseigne SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY "
+            "dans le fichier .env."
+        )
+        return
+    tab_in, tab_up = st.tabs(["Se connecter", "Créer un compte"])
+    with tab_in, st.form("signin"):
+        email = st.text_input("E-mail", key="signin_email")
+        password = st.text_input("Mot de passe", type="password", key="signin_password")
+        if st.form_submit_button("Se connecter", type="primary"):
+            try:
+                st.session_state.db = supa.sign_in(email, password)
+            except Exception as error:  # noqa: BLE001 - shown as a message, not a traceback
+                st.error(f"Connexion impossible : {error}")
+            else:
+                st.rerun()
+    with tab_up, st.form("signup"):
+        st.caption("Aucune autre information n'est demandée, et rien ne t'oblige à en donner.")
+        email = st.text_input("E-mail", key="signup_email")
+        password = st.text_input("Mot de passe", type="password", key="signup_password")
+        if st.form_submit_button("Créer le compte", type="primary"):
+            try:
+                database = supa.sign_up(email, password)
+            except Exception as error:  # noqa: BLE001
+                st.error(f"Création impossible : {error}")
+            else:
+                if database is None:
+                    st.success("Compte créé. Confirme ton adresse par e-mail, puis connecte-toi.")
+                else:
+                    st.session_state.db = database
+                    st.rerun()
+    with st.expander("Confidentialité et données personnelles"):
+        st.markdown(PRIVACY)
+
+
+def sign_out(db: Database | None = None) -> None:
+    """Revoke the session, then drop it: forgetting a client is not signing out.
+
+    Without the revocation the refresh token stays valid server-side, and the SDK's
+    refresh timer keeps a thread alive on a token nobody is using any more.
+    """
+    if db is not None:
+        try:
+            db.client.auth.sign_out()
+        except Exception:  # noqa: BLE001, S110 - a dead session must not block a logout
+            pass
+    st.session_state.clear()
+    st.rerun()
+
+
+def show_account(db: Database) -> None:
+    usage = db.usage_today()
+    st.markdown("### Aujourd'hui")
+    left, right = st.columns(2)
+    left.metric("Analyses", f"{usage['analyses']}/{supa.DAILY_ANALYSES}")
+    right.metric("Messages de chat", f"{usage['chat_messages']}/{supa.DAILY_CHAT_MESSAGES}")
+    st.caption(
+        "Les analyses coûtent plusieurs appels à un modèle. Ces limites quotidiennes sont "
+        "ce qui permet de garder le service gratuit."
+    )
+    st.divider()
+    if st.button("Se déconnecter", key="sign_out"):
+        sign_out(db)
+
+    st.divider()
+    st.markdown("### Confidentialité")
+    st.markdown(PRIVACY)
+    st.markdown("### Supprimer mon compte")
+    st.caption("Efface définitivement le compte, les routines, les analyses et les conversations.")
+    confirmed = st.checkbox("Je comprends que c'est irréversible", key="confirm_delete")
+    if st.button("Supprimer mon compte", disabled=not confirmed, key="delete_account"):
+        try:
+            db.delete_account()
+        except Exception as error:  # noqa: BLE001 - never a traceback on a destructive action
+            st.error(f"La suppression a échoué, le compte est intact : {error}")
+        else:
+            sign_out(db)
 
 
 def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
-    store = load_store()
+    st.title("🧴 Ma routine skincare")
+    db: Database | None = st.session_state.get("db")
+    if db is None:
+        show_login()
+        return
+
+    try:
+        store = load_store(db)
+    except Exception:  # noqa: BLE001 - expired JWT, network, revoked account: same exit
+        # This runs before the tabs exist, so a traceback here would leave no way to log
+        # out and no way back: every rerun would reproduce it.
+        st.session_state.pop("db", None)
+        st.warning("Session expirée, reconnecte-toi.")
+        show_login()
+        return
     current = store.current()
     if st.session_state.get("seeded") != current.version:
         # Only the two free-text fields need seeding; the tag editors key on the version.
@@ -197,11 +333,13 @@ def main() -> None:
         st.session_state.profile = store.profile
         st.session_state.seeded = current.version
 
-    st.title("🧴 Ma routine skincare")
+    st.caption(DISCLAIMER)
     flash = st.session_state.pop("flash", None)
     if flash:
         st.success(flash)
-    routine_tab, analysis_tab, history_tab = st.tabs(["Ma routine", "Analyse", "Historique"])
+    routine_tab, analysis_tab, history_tab, account_tab = st.tabs(
+        ["Ma routine", "Analyse", "Historique", "Mon compte"]
+    )
 
     with routine_tab:
         st.subheader(f"Version {current.version} — {current.created_at:%d/%m/%Y}")
@@ -239,7 +377,7 @@ def main() -> None:
             store.symptoms = st.session_state.symptoms
             store.profile = st.session_state.profile
             version = store.save_version(days)
-            save_store(store)
+            save_store(db, store)
             if version is None:
                 st.info("Routine inchangée, symptômes mis à jour.")
             else:
@@ -252,26 +390,31 @@ def main() -> None:
         st.caption("L'analyse porte sur la dernière version enregistrée.")
         if tracing.enabled():
             st.caption("Traces envoyées à Langfuse : entrées et sorties de chaque nœud.")
-        if not store.versions:
+        if supa.paused():
+            st.warning("Les analyses sont momentanément suspendues. Réessaie plus tard.")
+        elif not store.versions:
             st.info("Enregistre d'abord ta routine : une analyse est liée à une version.")
         elif st.button("Lancer l'analyse", type="primary", key="run_analysis"):
-            store.symptoms = st.session_state.get("symptoms", "")
-            store.profile = st.session_state.get("profile", "")
-            try:
-                with st.spinner("Analyse en cours…"):
-                    analysis = run_analysis(current, store.symptoms, store.profile)
-            except Exception as error:  # noqa: BLE001 - surfaced to the user, not a traceback
-                st.error(f"L'analyse a échoué : {error}")
+            # Booked before the model is called: the quota exists to cap the bill, so it
+            # is spent by the attempt, not by the success.
+            if not db.consume("analyses"):
+                st.warning(
+                    f"Limite de {supa.DAILY_ANALYSES} analyses par jour atteinte. Reviens demain."
+                )
             else:
-                store.analyses.append(analysis)
-                save_store(store)
-                st.success("Analyse terminée, elle apparaît ci-dessous.")
+                store.symptoms = st.session_state.get("symptoms", "")
+                store.profile = st.session_state.get("profile", "")
+                try:
+                    with st.spinner("Analyse en cours…"):
+                        analysis = run_analysis(db, current, store.symptoms, store.profile)
+                except Exception as error:  # noqa: BLE001 - surfaced, not a traceback
+                    st.error(f"L'analyse a échoué : {error}")
+                else:
+                    store.analyses.append(analysis)
+                    save_store(db, store)
+                    st.success("Analyse terminée, elle apparaît ci-dessous.")
 
-        if st.button("Vider le cache produits"):
-            product_cache.clear()
-            st.info("Cache vidé : la prochaine analyse relancera la recherche en ligne.")
-
-        show_chat(store, current)
+        show_chat(db, store, current)
         show_saved_analyses(store, current.version)
 
     with history_tab:
@@ -291,7 +434,7 @@ def main() -> None:
                 if version is None:
                     st.info("Aucun changement détecté")
                 else:
-                    save_store(store)
+                    save_store(db, store)
                     st.session_state.flash = f"Version V{version.version} enregistrée"
                     st.rerun()
 
@@ -302,6 +445,9 @@ def main() -> None:
                 for analysis in reversed(analyses):
                     show_analysis(analysis)
                     st.divider()
+
+    with account_tab:
+        show_account(db)
 
 
 if __name__ == "__main__":
