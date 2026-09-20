@@ -106,5 +106,4 @@ def test_without_a_stable_secret_nothing_is_written_to_the_browser(monkeypatch):
 
     monkeypatch.delenv("SKINCARE_COOKIE_SECRET", raising=False)
     assert app.cookies() is None
-    app.remember(FakeDatabase(), None)  # no-ops rather than raising
-    app.forget(None)
+    app.write_cookie(None, "jeton")  # no-op rather than raising

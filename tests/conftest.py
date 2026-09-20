@@ -18,6 +18,8 @@ class FakeDatabase:
         self.used = {"analyses": 0, "chat_messages": 0}
         self.deleted = False
 
+    refresh_token = "jeton-de-test"
+
     def read_store(self) -> dict | None:
         return self.store
 
