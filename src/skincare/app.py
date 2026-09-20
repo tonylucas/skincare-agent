@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+import os
+
 import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
+from streamlit_cookies_manager import EncryptedCookieManager
 
 from skincare import chat, supa, tracing
 
@@ -27,6 +31,8 @@ from skincare.models import (
     Store,
 )
 from skincare.storage import load_store, save_store
+
+logger = logging.getLogger(__name__)
 from skincare.supa import Database
 
 
@@ -254,7 +260,45 @@ la suppression du tien. N'écris rien d'autre qu'un nom de produit dans ces cham
 """
 
 
-def show_login() -> None:
+COOKIE = "refresh_token"
+
+
+def cookies() -> EncryptedCookieManager | None:
+    """The browser cookie holding the refresh token, or None when it is not configured.
+
+    `st.session_state` dies with the browser session, so without this a refresh logs the
+    person out. Only the refresh token is stored: the access token lives an hour and is
+    re-minted from it. The cookie is written by JavaScript, so it cannot be HttpOnly —
+    any script on the page can read it. That is the known ceiling of this approach.
+    """
+    secret = os.environ.get("SKINCARE_COOKIE_SECRET")
+    if not secret:
+        # Without a stable secret the cookie would be unreadable after every restart.
+        return None
+    return EncryptedCookieManager(prefix="skincare/", password=secret)
+
+
+def remember(db: Database, jar: EncryptedCookieManager | None) -> None:
+    if jar is None:
+        return
+    try:
+        jar[COOKIE] = db.refresh_token
+        jar.save()
+    except Exception:
+        logger.warning("Session non mémorisée dans le navigateur.", exc_info=True)
+
+
+def forget(jar: EncryptedCookieManager | None) -> None:
+    if jar is None or COOKIE not in jar:
+        return
+    try:
+        del jar[COOKIE]
+        jar.save()
+    except Exception:
+        logger.warning("Cookie de session non effacé.", exc_info=True)
+
+
+def show_login(jar: EncryptedCookieManager | None = None) -> None:
     """Email and password, nothing else: the less is asked, the less is at risk."""
     st.info(DISCLAIMER)
     if not supa.configured():
@@ -293,12 +337,13 @@ def show_login() -> None:
         st.markdown(PRIVACY)
 
 
-def sign_out(db: Database | None = None) -> None:
+def sign_out(db: Database | None = None, jar: EncryptedCookieManager | None = None) -> None:
     """Revoke the session, then drop it: forgetting a client is not signing out.
 
     Without the revocation the refresh token stays valid server-side, and the SDK's
     refresh timer keeps a thread alive on a token nobody is using any more.
     """
+    forget(jar)
     if db is not None:
         try:
             db.client.auth.sign_out()
@@ -308,7 +353,7 @@ def sign_out(db: Database | None = None) -> None:
     st.rerun()
 
 
-def show_account(db: Database) -> None:
+def show_account(db: Database, jar: EncryptedCookieManager | None) -> None:
     usage = db.usage_today()
     st.markdown("### Aujourd'hui")
     left, right = st.columns(2)
@@ -320,7 +365,7 @@ def show_account(db: Database) -> None:
     )
     st.divider()
     if st.button("Se déconnecter", key="sign_out"):
-        sign_out(db)
+        sign_out(db, jar)
 
     st.divider()
     st.markdown("### Confidentialité")
@@ -334,15 +379,27 @@ def show_account(db: Database) -> None:
         except Exception as error:  # noqa: BLE001 - never a traceback on a destructive action
             st.error(f"La suppression a échoué, le compte est intact : {error}")
         else:
-            sign_out(db)
+            sign_out(db, jar)
 
 
 def main() -> None:
     st.set_page_config(page_title="Routine skincare", page_icon="🧴", layout="wide")
     st.title("🧴 Ma routine skincare")
+    jar = cookies()
+    if jar is not None and not jar.ready():
+        # The component answers on the next run; rendering the login form meanwhile
+        # would flash it in front of someone who is still signed in.
+        st.stop()
+
     db: Database | None = st.session_state.get("db")
+    if db is None and jar is not None and jar.get(COOKIE):
+        try:
+            db = st.session_state.db = supa.restore(jar[COOKIE])
+            remember(db, jar)  # the refresh token rotates: keep the fresh one
+        except Exception:  # noqa: BLE001 - revoked, rotated away or expired: log in again
+            forget(jar)
     if db is None:
-        show_login()
+        show_login(jar)
         return
 
     try:
@@ -351,8 +408,9 @@ def main() -> None:
         # This runs before the tabs exist, so a traceback here would leave no way to log
         # out and no way back: every rerun would reproduce it.
         st.session_state.pop("db", None)
+        forget(jar)
         st.warning("Session expirée, reconnecte-toi.")
-        show_login()
+        show_login(jar)
         return
     current = store.current()
     if st.session_state.get("seeded") != current.version:
@@ -486,7 +544,7 @@ def main() -> None:
                     st.divider()
 
     with account_tab:
-        show_account(db)
+        show_account(db, jar)
 
 
 if __name__ == "__main__":

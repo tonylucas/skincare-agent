@@ -55,6 +55,18 @@ def sign_in(email: str, password: str) -> Database:
     return Database(client, response.user.id)
 
 
+def restore(refresh_token: str) -> Database:
+    """Rebuild a session from a refresh token kept in the browser.
+
+    The access token is never stored: it lives an hour and is re-minted here. A refresh
+    token that Supabase has revoked or rotated away simply raises, and the caller falls
+    back to the login screen.
+    """
+    client = _client()
+    response = client.auth.refresh_session(refresh_token)
+    return Database(client, response.user.id)
+
+
 def sign_up(email: str, password: str) -> Database | None:
     """Create the account. Returns None when the project requires an email confirmation."""
     client = _client()
@@ -70,6 +82,12 @@ class Database:
     def __init__(self, client: Client, user_id: str) -> None:
         self.client = client
         self.user_id = user_id
+
+    @property
+    def refresh_token(self) -> str:
+        """The only credential worth keeping in the browser, and the least dangerous."""
+        session = self.client.auth.get_session()
+        return session.refresh_token if session else ""
 
     # -- the store, one JSON blob per user ---------------------------------------
     def read_store(self) -> dict | None:

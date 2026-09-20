@@ -97,3 +97,14 @@ def test_an_empty_day_still_offers_a_place_to_type():
 
     assert list(frame.columns) == ["Produit", "Actif"]
     assert frame.empty
+
+
+def test_without_a_stable_secret_nothing_is_written_to_the_browser(monkeypatch):
+    """A rotating secret would make the cookie unreadable after every restart, so no
+    secret means no cookie at all rather than a cookie nobody can decrypt."""
+    from skincare import app
+
+    monkeypatch.delenv("SKINCARE_COOKIE_SECRET", raising=False)
+    assert app.cookies() is None
+    app.remember(FakeDatabase(), None)  # no-ops rather than raising
+    app.forget(None)

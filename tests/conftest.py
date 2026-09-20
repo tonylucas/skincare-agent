@@ -60,6 +60,13 @@ def db() -> FakeDatabase:
 
 
 @pytest.fixture(autouse=True)
+def no_browser_cookie(monkeypatch):
+    """Without a secret the app keeps no cookie, which is what the tests want: the fake
+    database is injected straight into the session."""
+    monkeypatch.setenv("SKINCARE_COOKIE_SECRET", "")
+
+
+@pytest.fixture(autouse=True)
 def tracing_off(monkeypatch):
     """Empty (not absent): load_dotenv() only fills variables that are missing, so this
     keeps a developer's real .env keys from sending test runs to Langfuse."""

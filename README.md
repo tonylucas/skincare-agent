@@ -13,7 +13,12 @@ des versions et des analyses reste consultable.
 
 ## Architecture
 
-- **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français.
+- **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français. La session
+  survit à un rafraîchissement par un cookie chiffré qui ne contient que le *refresh
+  token* — le jeton d'accès vit une heure et est reforgé à partir de lui. Ce cookie est
+  écrit en JavaScript, donc il ne peut pas être `HttpOnly` : n'importe quel script de la
+  page peut le lire. C'est le plafond connu de cette approche, `st.session_state` mourant
+  avec l'onglet et Streamlit n'offrant aucun moyen d'écrire un cookie côté serveur.
 - **Supabase** (Postgres + auth + RLS) comme unique service de données
   (`supa.py`, schéma dans `supabase/migrations/`). Chaque session détient un client
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
@@ -82,6 +87,7 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-5.6-terra`) |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` suffit : la RLS fait le cloisonnement. Elle remplace la clé `anon`, dépréciée fin 2026. Ne jamais mettre de clé `secret` |
+| `SKINCARE_COOKIE_SECRET` | Chiffre le cookie de session. Doit rester stable, sinon tout le monde est déconnecté. Vide : la session ne survit pas à un rafraîchissement |
 | `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
