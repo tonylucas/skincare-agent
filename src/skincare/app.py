@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -30,29 +31,56 @@ from skincare.supa import Database
 
 
 def editor_key(day: str, moment: str, version: int) -> str:
-    """Keyed by version: a new or restored version reloads the editor from its content."""
-    return f"tags_{day}_{moment}_v{version}"
+    """Identity of one editor. It changes when the content must be reloaded from scratch:
+    a new or restored version, or a week copied from one day onto the others."""
+    return f"tags_{day}_{moment}_v{version}_{st.session_state.get('editor_generation', 0)}"
+
+
+def tags_frame(routine: DayRoutine, moment: str) -> pd.DataFrame:
+    """The editor's data, as a typed frame.
+
+    A frame rather than a list of dicts: from a list, Streamlit infers the columns from
+    the data, so an empty day rendered a table with no column at all — nothing to type
+    in, no row to add. The dtypes also keep an empty frame from arriving as `object`.
+    """
+    return pd.DataFrame(
+        {
+            "Produit": pd.Series([item.name for item in routine.items(moment)], dtype="string"),
+            "Actif": pd.Series([item.active for item in routine.items(moment)], dtype="bool"),
+        }
+    )
 
 
 def edit_tags(routine: DayRoutine, moment: str, version: int, day: str, container) -> list:
     """One editable tag list: add a row, delete it, or untick it to keep it around."""
-    rows = [{"Produit": item.name, "Actif": item.active} for item in routine.items(moment)]
     edited = container.data_editor(
-        rows,
+        tags_frame(routine, moment),
         key=editor_key(day, moment, version),
         num_rows="dynamic",
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "Produit": st.column_config.TextColumn("Produit", required=True),
             "Actif": st.column_config.CheckboxColumn("Actif", default=True),
         },
     )
     return [
-        RoutineItem(name=row["Produit"].strip(), active=bool(row.get("Actif", True)))
-        for row in edited
-        if (row.get("Produit") or "").strip()
+        RoutineItem(name=name.strip(), active=bool(active))
+        for name, active in zip(edited["Produit"], edited["Actif"], strict=True)
+        if isinstance(name, str) and name.strip()
     ]
+
+
+def copy_over_the_week(day_routine: DayRoutine) -> None:
+    """Put one day's morning and evening on all seven days, in the editors.
+
+    Nothing is saved: the week lands in the editors and the person still presses
+    « Enregistrer ». The override has to outlive the rerun, because a data editor merges
+    its edits onto whatever it is handed — handing it the old week back would undo it.
+    """
+    st.session_state.week_override = {day: day_routine.model_copy(deep=True) for day in DAYS}
+    st.session_state.editor_generation = st.session_state.get("editor_generation", 0) + 1
+    st.rerun()
 
 
 def show_week(version: RoutineVersion) -> None:
@@ -352,16 +380,26 @@ def main() -> None:
         if st.button("Tout replier" if expanded else "Tout déplier"):
             expanded = not expanded
             st.session_state.expand_all = expanded
+        # Set by « Appliquer à toute la semaine », kept until the next save.
+        week = st.session_state.get("week_override") or current.days
         days: dict[str, DayRoutine] = {}
         for day in DAYS:
-            routine = current.days.get(day, DayRoutine())
+            routine = week.get(day, DayRoutine())
             with st.expander(DAY_LABELS[day], expanded=expanded):
                 columns = st.columns(2)
                 collected = {}
                 for column, moment in zip(columns, MOMENTS, strict=True):
                     column.caption(MOMENT_LABELS[moment])
                     collected[moment] = edit_tags(routine, moment, current.version, day, column)
-            days[day] = DayRoutine(**collected)
+                days[day] = DayRoutine(**collected)
+                if st.button(
+                    "Appliquer à toute la semaine",
+                    key=f"copy_{day}",
+                    help="Recopie ce matin et ce soir sur les sept jours, dans les champs "
+                    "ci-dessus. Rien n'est enregistré tant que tu n'as pas cliqué sur "
+                    "« Enregistrer ».",
+                ):
+                    copy_over_the_week(days[day])
 
         st.text_area("Mes symptômes / problèmes de peau", key="symptoms", height=120)
         st.text_area(
@@ -378,6 +416,7 @@ def main() -> None:
             store.profile = st.session_state.profile
             version = store.save_version(days)
             save_store(db, store)
+            st.session_state.pop("week_override", None)
             if version is None:
                 st.info("Routine inchangée, symptômes mis à jour.")
             else:

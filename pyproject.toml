@@ -8,6 +8,7 @@ dependencies = [
     "langchain-azure-ai>=1.2.10",
     "langfuse>=4.15.4",
     "langgraph>=1.2.11",
+    "pandas>=3.0.6",
     "pydantic>=2.13.5",
     "python-dotenv>=1.2.3",
     "streamlit>=1.64.0",

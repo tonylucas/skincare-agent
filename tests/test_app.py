@@ -86,3 +86,14 @@ def test_a_spent_quota_blocks_the_analysis_before_any_model_call(db):
 
     assert not at.exception
     assert any("Limite de" in block.value for block in at.warning)
+
+
+def test_an_empty_day_still_offers_a_place_to_type():
+    """Regression: from a list of dicts, Streamlit infers the columns from the data, so a
+    fresh routine rendered an editor with no column and no way to enter a product."""
+    from skincare import app
+
+    frame = app.tags_frame(DayRoutine(), "morning")
+
+    assert list(frame.columns) == ["Produit", "Actif"]
+    assert frame.empty
