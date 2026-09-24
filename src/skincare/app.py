@@ -273,27 +273,62 @@ DISCLAIMER = (
     "dermatologue."
 )
 
-PRIVACY = """
+CONTACT = "hello@tony-lucas.com"
+
+PRIVACY = f"""
+**Responsable du traitement** : Tony Lucas, particulier. Contact : {CONTACT}.
+
 **Ce qui est stocké** : ton adresse e-mail (pour la connexion), ta routine, tes
 symptômes, le texte libre de ton profil, les analyses et les conversations. Rien
 d'autre : ne mets ni nom, ni adresse, ni coordonnées dans les champs libres.
 
+**Pourquoi, et sur quelle base** : pour produire les analyses et répondre à tes
+questions, rien d'autre — ni publicité, ni revente, ni profilage. Tes symptômes et ton
+profil peuvent relever des données de santé : ils ne sont traités qu'avec ton
+consentement explicite, donné à l'inscription (RGPD, art. 9.2.a). Le reste sert à faire
+fonctionner le compte que tu as ouvert (art. 6.1.b).
+
 **Qui y a accès** : toi seule ou toi seul. Les données sont cloisonnées par utilisateur
 au niveau de la base de données.
 
-**Sous-traitants** : Supabase (hébergement de la base, UE), Microsoft Azure AI Foundry
-(le modèle qui rédige les analyses), Langfuse (observation technique des appels au
-modèle). Ce que tu écris — symptômes, profil, questions — est masqué avant d'arriver
-chez Langfuse ; le texte que le modèle rédige à partir de ces informations, lui, y est
-envoyé, car c'est ce qui permet de vérifier la qualité des analyses.
+**Combien de temps** : tant que ton compte existe. Sa suppression efface tout,
+immédiatement et définitivement.
 
-**Tes droits** : le bouton « Supprimer mon compte » efface immédiatement et
-définitivement le compte et tout ce qui y est rattaché.
+**Sous-traitants** : Supabase (base de données, hébergée à Dublin), Fly.io (serveur de
+l'application, à Paris), Microsoft Azure AI Foundry (le modèle qui rédige les analyses),
+Langfuse (observation technique des appels au modèle, hébergé dans l'UE). Supabase et
+Fly.io sont des sociétés établies hors de l'Union européenne, même si les données sont
+hébergées dans l'Union. Ce que tu écris — symptômes, profil, questions — est masqué avant
+d'arriver chez Langfuse ; le texte que le modèle rédige à partir de ces informations, lui,
+y est envoyé, car c'est ce qui permet de vérifier la qualité des analyses.
 
 **Recherche produits** : les noms de produits que tu saisis et les fiches trouvées en
 ligne sont mutualisés entre tous les comptes, pour ne chercher chaque produit qu'une
 fois. Ces lignes ne sont rattachées à aucun compte — elles ne sont donc pas effacées par
 la suppression du tien. N'écris rien d'autre qu'un nom de produit dans ces champs.
+
+**Tes droits** : accès et portabilité (« Télécharger mes données » dans « Mon compte »),
+rectification (tout se modifie dans l'app), effacement et retrait du consentement
+(« Supprimer mon compte »). Pour toute autre demande : {CONTACT}. Tu peux aussi adresser
+une réclamation à la CNIL (cnil.fr).
+
+**Cookie** : un seul, qui garde ta session ouverte d'un rafraîchissement à l'autre. Il
+est strictement nécessaire au service et ne sert à aucun suivi, c'est pourquoi aucun
+bandeau ne te le demande.
+"""
+
+LEGAL = f"""
+**Éditeur et directeur de la publication** : Tony Lucas, particulier. Contact : {CONTACT}.
+
+**Hébergement de l'application** : Fly.io, Inc., 2261 Market Street #4990,
+San Francisco, CA 94114, États-Unis — legal@fly.io. Serveur situé à Paris.
+
+**Hébergement des données** : Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC
+Centre, Singapour 049513 — legal@supabase.io. Données situées à Dublin (Irlande).
+
+**Nature du service** : un outil gratuit, sans publicité, qui propose des pistes
+cosmétiques. Ce n'est pas un dispositif médical et il ne remplace pas l'avis d'un
+dermatologue.
 """
 
 
@@ -336,6 +371,21 @@ def write_cookie(jar: EncryptedCookieManager | None, token: str) -> None:
         logger.warning("Cookie de session non écrit.", exc_info=True)
 
 
+def create_account(email: str, password: str) -> None:
+    try:
+        database = supa.sign_up(email, password)
+    except AuthApiError as error:
+        st.error(f"Création impossible : {error.message}")
+    except Exception as error:  # noqa: BLE001 - anything else stays in the logs
+        fail("Création impossible pour le moment. Réessaie dans un instant.", error)
+    else:
+        if database is None:
+            st.success("Compte créé. Confirme ton adresse par e-mail, puis connecte-toi.")
+        else:
+            st.session_state.db = database
+            st.rerun()
+
+
 def show_login() -> None:
     """Email and password, nothing else: the less is asked, the less is at risk."""
     st.info(DISCLAIMER)
@@ -362,21 +412,23 @@ def show_login() -> None:
         st.caption("Aucune autre information n'est demandée, et rien ne t'oblige à en donner.")
         email = st.text_input("E-mail", key="signup_email")
         password = st.text_input("Mot de passe", type="password", key="signup_password")
+        consent = st.checkbox(
+            "J'accepte que les symptômes et le profil que je saisis, qui peuvent relever "
+            "de la santé, soient traités pour produire mes analyses. Je peux retirer ce "
+            "consentement à tout moment en supprimant mon compte.",
+            key="signup_consent",
+        )
         if st.form_submit_button("Créer le compte", type="primary"):
-            try:
-                database = supa.sign_up(email, password)
-            except AuthApiError as error:
-                st.error(f"Création impossible : {error.message}")
-            except Exception as error:  # noqa: BLE001
-                fail("Création impossible pour le moment. Réessaie dans un instant.", error)
+            if not consent:
+                # Explicit consent is the legal basis for health data (GDPR art. 9.2.a):
+                # without it there is no account, not an account that ignores the rule.
+                st.error("Le consentement est nécessaire pour créer un compte.")
             else:
-                if database is None:
-                    st.success("Compte créé. Confirme ton adresse par e-mail, puis connecte-toi.")
-                else:
-                    st.session_state.db = database
-                    st.rerun()
+                create_account(email, password)
     with st.expander("Confidentialité et données personnelles"):
         st.markdown(PRIVACY)
+    with st.expander("Mentions légales"):
+        st.markdown(LEGAL)
 
 
 def sign_out(db: Database | None = None) -> None:
@@ -424,6 +476,8 @@ def show_account(db: Database, store: Store) -> None:
     st.divider()
     st.markdown("### Confidentialité")
     st.markdown(PRIVACY)
+    with st.expander("Mentions légales"):
+        st.markdown(LEGAL)
     st.markdown("### Mes données")
     # GDPR portability: everything this account typed or was given, in a format another
     # tool can read. The shared product sheets are not in it — they belong to no account.

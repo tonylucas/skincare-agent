@@ -73,10 +73,17 @@ plutôt que sur une intuition.
 - [x] **Mots de passe** : longueur minimale 10. La protection contre les mots de passe
       compromis (HaveIBeenPwned) n'existe pas en plan gratuit : à activer si le projet
       passe en Pro.
-- [ ] **Mentions légales** (LCEN) : même un site non commercial doit identifier son
-      hébergeur ; un particulier peut garder l'anonymat en donnant son identité à
-      l'hébergeur. Le cookie de session est strictement nécessaire, il n'appelle pas de
-      bandeau de consentement.
+- [x] **Mentions légales** (LCEN) : éditeur, hébergeurs de l'app (Fly.io) et des données
+      (Supabase), sur l'écran de connexion et dans « Mon compte ». Fly.io ne publie pas
+      de numéro de téléphone, seul `legal@fly.io` est donné.
+- [x] **Politique de confidentialité complétée** (RGPD art. 13) : responsable du
+      traitement, finalités, bases légales, durée de conservation, transferts, droits,
+      recours CNIL.
+- [x] **Consentement explicite aux données de santé** (RGPD art. 9.2.a) : case
+      obligatoire à l'inscription, date enregistrée dans le compte
+      (`health_data_consent_at`). Sans elle, aucun compte n'est créé.
+- [ ] **Région du déploiement Azure** à vérifier (portail → ressource Foundry →
+      Location) : si elle est hors UE, la politique de confidentialité doit le dire.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
       `routine-review` v1. Posture et garde-fou présents une fois chacun.

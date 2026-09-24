@@ -12,6 +12,7 @@ small enough to audit.
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime
 
 from dotenv import load_dotenv
 from supabase import Client, create_client
@@ -62,9 +63,19 @@ def restore(refresh_token: str) -> Database:
 
 
 def sign_up(email: str, password: str) -> Database | None:
-    """Create the account. Returns None when the project requires an email confirmation."""
+    """Create the account. Returns None when the project requires an email confirmation.
+
+    Only called once the health-data consent box is ticked, so the account carries the
+    date of that consent: it is what shows, later, that the processing had a basis.
+    """
     client = _client()
-    response = client.auth.sign_up({"email": email, "password": password})
+    response = client.auth.sign_up(
+        {
+            "email": email,
+            "password": password,
+            "options": {"data": {"health_data_consent_at": datetime.now(UTC).isoformat()}},
+        }
+    )
     if response.session is None:
         return None
     return Database(client, response.user.id)

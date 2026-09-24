@@ -171,3 +171,33 @@ def test_the_export_holds_everything_the_person_entered(db):
     at = open_page(db)
     assert not at.exception
     assert at.get("download_button")  # and the account tab offers it
+
+
+def test_no_account_is_created_without_the_health_data_consent(monkeypatch):
+    """Explicit consent is the legal basis for symptoms (GDPR art. 9.2.a): the form must
+    refuse before anything reaches Supabase."""
+    from skincare import supa
+
+    calls = []
+    monkeypatch.setattr(supa, "configured", lambda: True)
+    monkeypatch.setattr(supa, "sign_up", lambda *args: calls.append(args))
+
+    at = AppTest.from_file(str(APP), default_timeout=30).run()
+    at.text_input(key="signup_email").input("quelquun@example.org")
+    at.text_input(key="signup_password").input("un-mot-de-passe-long")
+    next(b for b in at.button if b.label == "Créer le compte").click().run()
+
+    assert calls == []
+    assert any("consentement est nécessaire" in block.value for block in at.error)
+
+    at.checkbox(key="signup_consent").check()
+    next(b for b in at.button if b.label == "Créer le compte").click().run()
+    assert len(calls) == 1
+
+
+def test_the_legal_notice_names_the_publisher_and_both_hosts():
+    from skincare import app
+
+    for required in ("Tony Lucas", "hello@tony-lucas.com", "Fly.io, Inc.", "Supabase Pte. Ltd."):
+        assert required in app.LEGAL
+    assert "Responsable du traitement" in app.PRIVACY
