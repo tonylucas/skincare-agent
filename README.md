@@ -142,6 +142,18 @@ Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
   `public`. Ce sont les deux seules fonctions de ce type, et il ne faut pas en ajouter
   pour contourner une erreur de permission.
 
+### Configuration du projet
+
+Les réglages d'authentification (SMTP, Site URL, modèles d'e-mail) se font dans le
+dashboard. **Ne pas lancer `supabase config push`** : `config.toml` contient les valeurs
+par défaut de `supabase init`, prévues pour le développement local, et les pousser
+désactiverait la confirmation par e-mail et remettrait la Site URL sur `127.0.0.1:3000`.
+`supabase config diff` montre l'écart.
+
+Le modèle de l'e-mail de confirmation est versionné dans
+`supabase/templates/confirmation.html`, à coller dans Authentication → Emails → Templates
+→ Confirm signup.
+
 ## Limites connues
 
 - **Aucun export.** Les données sont dans Supabase ; il n'y a pas encore de bouton pour
