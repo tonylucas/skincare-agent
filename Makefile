@@ -1,4 +1,4 @@
-.PHONY: install run test lint format db
+.PHONY: install run test lint format db deploy
 
 install:
 	uv sync
@@ -17,3 +17,8 @@ format:
 
 db:
 	supabase db push
+
+# One machine: Streamlit keeps sessions in memory, and a second one doubles the bill
+# without adding anything a single user notices.
+deploy:
+	fly deploy --ha=false

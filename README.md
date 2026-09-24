@@ -111,21 +111,28 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 
 ## Déploiement
 
-Streamlit tel quel, une seule image, la base est gérée par Supabase — il n'y a donc rien
-d'éphémère à sauvegarder du côté de l'app :
+Fly.io, application `skincare-agent`, une machine à Paris (`cdg`), toujours allumée :
+**https://skincare-agent.fly.dev**. La base est chez Supabase, rien n'est stocké sur la
+machine.
 
-1. `make db` pour appliquer les migrations au projet Supabase ;
-2. **configurer un SMTP applicatif** (Authentication → Emails → SMTP Settings). Le
-   service d'envoi intégré de Supabase ne livre **qu'aux membres de l'organisation** et
-   plafonne à 2 messages par heure : il n'est pas utilisable dès le premier inconnu. Avec
-   un SMTP à soi, la limite démarre à 30/h et se règle dans Authentication → Rate Limits ;
-3. garder le provider « Email » et la confirmation d'adresse activée — l'app gère le cas
-   « compte créé, à confirmer ». En développement, la désactiver évite de consommer le
-   quota d'envoi ;
-4. déployer `streamlit run src/skincare/app.py` (Streamlit Community Cloud, Fly.io,
-   Railway…) avec les variables du tableau ci-dessus en secrets ;
-5. créer une alerte de budget côté Azure (Cost Management → Budgets). `SKINCARE_PAUSED=1`
-   est le frein d'urgence, l'alerte est ce qui prévient qu'il faut le tirer.
+| Commande | Effet |
+| --- | --- |
+| `make deploy` | Construit l'image et la déploie (`fly deploy --ha=false`) |
+| `fly secrets set SKINCARE_PAUSED=1 -a skincare-agent` | **Frein d'urgence** : suspend analyses et chat, redémarrage en quelques secondes, sans rebuild. `=0` pour reprendre |
+| `fly logs -a skincare-agent` | Logs, où partent les détails des erreurs masquées à l'écran |
+| `fly secrets list -a skincare-agent` | Noms des secrets (jamais leurs valeurs) |
+
+- **Les secrets ne sont jamais dans l'image** : `.dockerignore` exclut `.env`, et les
+  clés sont posées avec `fly secrets`. Le `SKINCARE_COOKIE_SECRET` de production est
+  distinct de celui du poste de développement.
+- **Une seule machine**, parce que Streamlit garde les sessions en mémoire. En ajouter
+  une double la facture sans rien apporter à ce volume.
+- **512 Mo** : l'app pèse 220 Mo une fois tout importé, mesuré dans l'image.
+- Côté Supabase, la *Site URL* doit être `https://skincare-agent.fly.dev`, sinon le lien
+  de confirmation renvoie vers le poste local. `http://localhost:8501` reste dans les
+  *Redirect URLs* pour le développement.
+- Côté Azure, une alerte de budget (Cost Management → Budgets) : c'est elle qui prévient
+  qu'il faut tirer le frein d'urgence.
 
 La suite est dans [ROADMAP.md](ROADMAP.md).
 

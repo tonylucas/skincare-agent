@@ -79,9 +79,13 @@ plutôt que sur une intuition.
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
 
-- [ ] **Déployer.** Streamlit tel quel dans un premier temps — ne pas réécrire l'UI pour
-      obtenir cinq utilisateurs, la réécrire quand ces cinq-là diront que c'est l'UI le
-      problème. Attention : la base doit être gérée, pas un fichier éphémère.
+- [x] **Déployer** : Fly.io, https://skincare-agent.fly.dev, une machine à Paris, 512 Mo.
+      Streamlit tel quel — ne pas réécrire l'UI pour obtenir cinq utilisateurs, la
+      réécrire quand ces cinq-là diront que c'est l'UI le problème.
+- [ ] **Site URL Supabase** sur `https://skincare-agent.fly.dev` (`localhost:8501` en
+      Redirect URL pour le développement).
+- [ ] **Domaine à soi** (facultatif) : `fly certs add` sur un sous-domaine de
+      `tony-lucas.com`.
 
 ## Lot 2 — La boucle d'itération
 
