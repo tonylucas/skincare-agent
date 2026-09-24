@@ -98,6 +98,14 @@ plutôt que sur une intuition.
 - [ ] **Domaine à soi** (facultatif) : `fly certs add` sur un sous-domaine de
       `tony-lucas.com`.
 
+### Garde-fous de l'analyse
+
+- [ ] **Tous les cas où une analyse ne peut pas aboutir normalement** : entrée vide ou
+      démesurée, produit introuvable ou médicament, signe médical, mineur, contenu
+      inapproprié, pannes de service. Liste complète, décisions et ordre de mise en œuvre
+      dans [GUARDRAILS.md](GUARDRAILS.md). Principe : le front évite d'appeler l'agent pour
+      rien, le serveur refait les contrôles qui engagent le coût ou la loi.
+
 ## Lot 2 — La boucle d'itération
 
 L'outillage est déjà à moitié en place : chaque génération est tracée et liée à la version
