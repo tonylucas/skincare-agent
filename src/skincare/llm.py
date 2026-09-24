@@ -21,5 +21,5 @@ def get_llm() -> AzureAIChatCompletionsModel:
     return AzureAIChatCompletionsModel(
         endpoint=endpoint,
         credential=api_key,
-        model=os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-5.6-terra"),
+        model=os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6-luna"),
     )

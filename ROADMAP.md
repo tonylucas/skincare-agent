@@ -33,7 +33,9 @@ plutôt que sur une intuition.
 - [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
       redéploiement.
 - [ ] **Alerte de budget Azure** : à créer dans le portail Azure (Cost Management →
-      Budgets), rien à coder côté app.
+      Budgets), rien à coder. Reportée tant que le seul utilisateur est le propriétaire ;
+      à faire **avant** d'inviter qui que ce soit, le plafond global ne remplaçant pas
+      une alerte sur la facture réelle.
 - [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
       partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
       — sinon le chat devient un LLM gratuit pour le premier venu.
@@ -68,9 +70,9 @@ plutôt que sur une intuition.
       en local.
 - [x] **Export des données** (RGPD, portabilité) : bouton dans « Mon compte », JSON qui
       se recharge tel quel.
-- [ ] **Mots de passe** : longueur minimale relevée dans Supabase (6 par défaut), et
-      protection contre les mots de passe compromis (HaveIBeenPwned) signalée par
-      `supabase db advisors`.
+- [x] **Mots de passe** : longueur minimale 10. La protection contre les mots de passe
+      compromis (HaveIBeenPwned) n'existe pas en plan gratuit : à activer si le projet
+      passe en Pro.
 - [ ] **Mentions légales** (LCEN) : même un site non commercial doit identifier son
       hébergeur ; un particulier peut garder l'anonymat en donnant son identité à
       l'hébergeur. Le cookie de session est strictement nécessaire, il n'appelle pas de

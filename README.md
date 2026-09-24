@@ -88,7 +88,7 @@ Copier `.env.example` en `.env` et renseigner :
 | --- | --- |
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/models`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
-| `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-5.6-terra`) |
+| `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` suffit : la RLS fait le cloisonnement. Elle remplace la clé `anon`, dépréciée fin 2026. Ne jamais mettre de clé `secret` |
 | `SKINCARE_COOKIE_SECRET` | Chiffre le cookie de session. Doit rester stable, sinon tout le monde est déconnecté. Vide : la session ne survit pas à un rafraîchissement |
 | `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
