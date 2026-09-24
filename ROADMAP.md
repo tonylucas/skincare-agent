@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026.
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 24/09/2026).
 
 ## Contrainte structurante
 
@@ -46,12 +46,33 @@ plutôt que sur une intuition.
       sans nom. Moins on stocke, moins il y a à protéger.
 - [x] **RGPD, même sans monétisation** : politique de confidentialité et suppression de
       compte dans l'onglet « Mon compte », sous-traitants déclarés (Azure, Langfuse,
-      Supabase). Reste à faire : un export des données.
+      Supabase — base en `eu-west-1`, vérifié).
 - [x] **SMTP applicatif** : Resend, expéditeur `noreply@mail.tony-lucas.com`. Le service
       intégré de Supabase ne livrait qu'aux membres de l'organisation.
-- [ ] **Délivrabilité** : les premiers e-mails arrivent en spam. Ajouter un DMARC sur
-      `mail.tony-lucas.com` et traduire le modèle d'e-mail de confirmation (par défaut en
-      anglais et générique).
+- [ ] **Délivrabilité** : les premiers e-mails arrivent en spam. Le DMARC de
+      `tony-lucas.com` couvre déjà le sous-domaine. Modèle de confirmation en français
+      rédigé (`supabase/templates/confirmation.html`), à coller dans le dashboard. Le
+      reste est de la réputation de domaine neuf, qui se construit avec le temps.
+
+### Avant de déployer
+
+- [ ] **Plafond global quotidien.** Le quota est par compte, et créer un compte est
+      gratuit : dix comptes jetables, c'est dix fois le quota. Seul un plafond sur
+      l'ensemble des comptes borne réellement la facture.
+- [ ] **Ne pas montrer les erreurs techniques.** `showErrorDetails` est actif par défaut et
+      cinq `st.error` affichent le message brut de l'exception, qui peut contenir un
+      endpoint ou un détail d'infrastructure. Message générique à l'écran, détail dans
+      les logs.
+- [ ] **Export des données** (RGPD, droit à la portabilité) : un bouton qui télécharge le
+      store en JSON.
+- [ ] **Longueur minimale du mot de passe** relevée dans Supabase (6 par défaut).
+- [ ] **Mentions légales** (LCEN) : même un site non commercial doit identifier son
+      hébergeur ; un particulier peut garder l'anonymat en donnant son identité à
+      l'hébergeur. Le cookie de session est strictement nécessaire, il n'appelle pas de
+      bandeau de consentement.
+- [ ] **Republier les prompts Langfuse** (voir dette) : sur des inconnus, le corps d'un
+      prompt qui parle encore de « dermatologue » n'est plus une incohérence cosmétique.
+
 - [ ] **Déployer.** Streamlit tel quel dans un premier temps — ne pas réécrire l'UI pour
       obtenir cinq utilisateurs, la réécrire quand ces cinq-là diront que c'est l'UI le
       problème. Attention : la base doit être gérée, pas un fichier éphémère.
@@ -139,10 +160,14 @@ de prompt qui l'a produite. Il manque le signal.
 - [ ] **Le rapprochement de produits charge toute la table** et PostgREST la coupe à
       1 000 lignes : passé ce seuil, un produit pourtant en cache cesse d'être trouvé,
       silencieusement. À basculer côté serveur (`pg_trgm` + une RPC).
-- [ ] **Les prompts publiés dans Langfuse sont antérieurs au cadrage non médical.** Le
-      texte local est repris automatiquement pour la posture et les garde-fous
-      (`_enforced`), mais le corps des prompts distants parle encore de « dermatologue »
-      et de « diagnostic » : à republier.
+- [ ] **Quatre prompts publiés dans Langfuse sont antérieurs au cadrage non médical**
+      (`product-research`, `routine-diagnosis`, `routine-recommendation`, `analysis-chat`).
+      Le texte local est repris automatiquement pour la posture et les garde-fous
+      (`_enforced`), mais leur corps parle encore de « dermatologue » et de
+      « diagnostic ». `routine-review` est à jour (v1).
+- [ ] **`config.toml` n'est pas aligné sur le projet distant** : un `supabase config
+      push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
+      en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
 - [ ] **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent, et
       tout est relu et réécrit à chaque changement.
 - [ ] **Le cache produits est global** en multi-utilisateur — c'est le meilleur levier
