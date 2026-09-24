@@ -62,12 +62,12 @@ plutôt que sur une intuition.
 - [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
       éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
       à un compte. Voir le README.
-- [ ] **Ne pas montrer les erreurs techniques.** `showErrorDetails` est actif par défaut et
-      cinq `st.error` affichent le message brut de l'exception, qui peut contenir un
-      endpoint ou un détail d'infrastructure. Message générique à l'écran, détail dans
-      les logs.
-- [ ] **Export des données** (RGPD, droit à la portabilité) : un bouton qui télécharge le
-      store en JSON.
+- [x] **Ne pas montrer les erreurs techniques** : `showErrorDetails = "none"`, messages
+      génériques à l'écran et détail dans les logs. Seuls les messages de Supabase Auth,
+      écrits pour l'utilisateur final, restent affichés. `make run` rétablit les détails
+      en local.
+- [x] **Export des données** (RGPD, portabilité) : bouton dans « Mon compte », JSON qui
+      se recharge tel quel.
 - [ ] **Mots de passe** : longueur minimale relevée dans Supabase (6 par défaut), et
       protection contre les mots de passe compromis (HaveIBeenPwned) signalée par
       `supabase db advisors`.
@@ -75,8 +75,9 @@ plutôt que sur une intuition.
       hébergeur ; un particulier peut garder l'anonymat en donnant son identité à
       l'hébergeur. Le cookie de session est strictement nécessaire, il n'appelle pas de
       bandeau de consentement.
-- [ ] **Republier les prompts Langfuse** (voir dette) : sur des inconnus, le corps d'un
-      prompt qui parle encore de « dermatologue » n'est plus une incohérence cosmétique.
+- [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
+      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
+      `routine-review` v1. Posture et garde-fou présents une fois chacun.
 
 - [ ] **Déployer.** Streamlit tel quel dans un premier temps — ne pas réécrire l'UI pour
       obtenir cinq utilisateurs, la réécrire quand ces cinq-là diront que c'est l'UI le
@@ -165,11 +166,6 @@ de prompt qui l'a produite. Il manque le signal.
 - [ ] **Le rapprochement de produits charge toute la table** et PostgREST la coupe à
       1 000 lignes : passé ce seuil, un produit pourtant en cache cesse d'être trouvé,
       silencieusement. À basculer côté serveur (`pg_trgm` + une RPC).
-- [ ] **Quatre prompts publiés dans Langfuse sont antérieurs au cadrage non médical**
-      (`product-research`, `routine-diagnosis`, `routine-recommendation`, `analysis-chat`).
-      Le texte local est repris automatiquement pour la posture et les garde-fous
-      (`_enforced`), mais leur corps parle encore de « dermatologue » et de
-      « diagnostic ». `routine-review` est à jour (v1).
 - [ ] **`config.toml` n'est pas aligné sur le projet distant** : un `supabase config
       push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
       en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
