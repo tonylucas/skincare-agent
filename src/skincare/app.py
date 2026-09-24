@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 from streamlit_cookies_manager import EncryptedCookieManager
+from supabase import AuthApiError
 
 from skincare import chat, supa, tracing
 
@@ -202,6 +203,16 @@ def show_saved_analyses(store: Store, current_version: int) -> None:
             show_analysis(analysis, folded=False)
 
 
+def fail(message: str, error: Exception) -> None:
+    """Show a plain sentence; the exception goes to the logs, never to the page.
+
+    A raw exception message can carry an endpoint, a host name or a detail of the
+    infrastructure, and the people reading this page are strangers.
+    """
+    logger.error(message, exc_info=error)
+    st.error(message)
+
+
 def book(db: Database, kind: str) -> bool:
     """Spend one unit of quota, or say why not. True when the work may go ahead."""
     reason = db.consume(kind)
@@ -247,7 +258,7 @@ def show_chat(db: Database, store: Store, version: RoutineVersion) -> None:
         with st.spinner("Réflexion…"):
             reply = chat.answer(question, history, chat.build_context(version, latest))
     except Exception as error:  # noqa: BLE001 - surfaced to the user, not a traceback
-        st.error(f"La réponse a échoué : {error}")
+        fail("La réponse a échoué. Réessaie dans un instant.", error)
         return
     store.add_message(version.version, "user", question)
     store.add_message(version.version, "assistant", reply)
@@ -340,8 +351,10 @@ def show_login() -> None:
         if st.form_submit_button("Se connecter", type="primary"):
             try:
                 st.session_state.db = supa.sign_in(email, password)
-            except Exception as error:  # noqa: BLE001 - shown as a message, not a traceback
-                st.error(f"Connexion impossible : {error}")
+            except AuthApiError as error:  # written for end users: wrong password…
+                st.error(f"Connexion impossible : {error.message}")
+            except Exception as error:  # noqa: BLE001 - anything else stays in the logs
+                fail("Connexion impossible pour le moment. Réessaie dans un instant.", error)
             else:
                 st.rerun()
     with tab_up, st.form("signup"):
@@ -351,8 +364,10 @@ def show_login() -> None:
         if st.form_submit_button("Créer le compte", type="primary"):
             try:
                 database = supa.sign_up(email, password)
+            except AuthApiError as error:
+                st.error(f"Création impossible : {error.message}")
             except Exception as error:  # noqa: BLE001
-                st.error(f"Création impossible : {error}")
+                fail("Création impossible pour le moment. Réessaie dans un instant.", error)
             else:
                 if database is None:
                     st.success("Compte créé. Confirme ton adresse par e-mail, puis connecte-toi.")
@@ -410,7 +425,7 @@ def show_account(db: Database) -> None:
         try:
             db.delete_account()
         except Exception as error:  # noqa: BLE001 - never a traceback on a destructive action
-            st.error(f"La suppression a échoué, le compte est intact : {error}")
+            fail("La suppression a échoué, le compte est intact. Réessaie plus tard.", error)
         else:
             sign_out(db)
 
@@ -574,7 +589,7 @@ def main() -> None:
                             baseline=baseline if evaluate else None,
                         )
                 except Exception as error:  # noqa: BLE001 - surfaced, not a traceback
-                    st.error(f"L'analyse a échoué : {error}")
+                    fail("L'analyse a échoué. Réessaie dans un instant.", error)
                 else:
                     store.analyses.append(analysis)
                     save_store(db, store)

@@ -134,3 +134,24 @@ def test_the_account_tab_shows_the_limits_from_the_database(db):
     assert not at.exception
     assert any(metric.value == "0/12" for metric in at.metric)
     assert any("3 en crédits offerts" in caption.value for caption in at.caption)
+
+
+def test_a_failing_analysis_never_shows_the_raw_exception(db, monkeypatch):
+    """Strangers read this page: an endpoint or a host name in an error message is a
+    detail of the infrastructure handed to whoever is looking."""
+    import skincare.agent
+
+    def explode(*args, **kwargs):
+        raise RuntimeError("https://secret-resource.services.ai.azure.com a refusé")
+
+    monkeypatch.setattr(skincare.agent, "run_analysis", explode)
+    store = Store()
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Nettoyant doux")])})
+    save_store(db, store)
+
+    at = open_page(db)
+    at.button(key="run_analysis").click().run()
+
+    shown = " ".join(block.value for block in at.error)
+    assert "L'analyse a échoué" in shown
+    assert "azure" not in shown

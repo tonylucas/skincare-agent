@@ -29,6 +29,11 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 
+[tool.ruff.lint.isort]
+# The supabase/ folder at the root holds migrations, not a Python package: without this,
+# isort takes the `supabase` library for first-party code.
+known-third-party = ["supabase"]
+
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",

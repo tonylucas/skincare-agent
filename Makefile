@@ -4,7 +4,7 @@ install:
 	uv sync
 
 run:
-	uv run streamlit run src/skincare/app.py
+	STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=full uv run streamlit run src/skincare/app.py
 
 test:
 	uv run pytest -q
