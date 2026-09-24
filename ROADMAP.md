@@ -82,8 +82,10 @@ plutôt que sur une intuition.
 - [x] **Consentement explicite aux données de santé** (RGPD art. 9.2.a) : case
       obligatoire à l'inscription, date enregistrée dans le compte
       (`health_data_consent_at`). Sans elle, aucun compte n'est créé.
-- [ ] **Région du déploiement Azure** à vérifier (portail → ressource Foundry →
-      Location) : si elle est hors UE, la politique de confidentialité doit le dire.
+- [x] **Traitement du modèle dans l'UE** : ressource Foundry en `swedencentral`, et
+      déploiement `gpt-6-luna` passé de `GlobalStandard` (traitement possible partout
+      dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
+      groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
