@@ -49,23 +49,25 @@ plutôt que sur une intuition.
       Supabase — base en `eu-west-1`, vérifié).
 - [x] **SMTP applicatif** : Resend, expéditeur `noreply@mail.tony-lucas.com`. Le service
       intégré de Supabase ne livrait qu'aux membres de l'organisation.
-- [ ] **Délivrabilité** : les premiers e-mails arrivent en spam. Le DMARC de
-      `tony-lucas.com` couvre déjà le sous-domaine. Modèle de confirmation en français
-      rédigé (`supabase/templates/confirmation.html`), à coller dans le dashboard. Le
-      reste est de la réputation de domaine neuf, qui se construit avec le temps.
+- [x] **Délivrabilité** : DMARC de `tony-lucas.com` (couvre le sous-domaine), modèle de
+      confirmation en français en place (`supabase/templates/confirmation.html`). Le reste
+      est de la réputation de domaine neuf, qui se construit avec le temps.
 
 ### Avant de déployer
 
-- [ ] **Plafond global quotidien.** Le quota est par compte, et créer un compte est
-      gratuit : dix comptes jetables, c'est dix fois le quota. Seul un plafond sur
-      l'ensemble des comptes borne réellement la facture.
+- [x] **Plafond global quotidien** : 100 analyses et 1 000 messages par jour pour
+      l'ensemble des comptes, en plus des 5 et 30 par compte. Le quota par compte seul ne
+      bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
+      compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
 - [ ] **Ne pas montrer les erreurs techniques.** `showErrorDetails` est actif par défaut et
       cinq `st.error` affichent le message brut de l'exception, qui peut contenir un
       endpoint ou un détail d'infrastructure. Message générique à l'écran, détail dans
       les logs.
 - [ ] **Export des données** (RGPD, droit à la portabilité) : un bouton qui télécharge le
       store en JSON.
-- [ ] **Longueur minimale du mot de passe** relevée dans Supabase (6 par défaut).
+- [ ] **Mots de passe** : longueur minimale relevée dans Supabase (6 par défaut), et
+      protection contre les mots de passe compromis (HaveIBeenPwned) signalée par
+      `supabase db advisors`.
 - [ ] **Mentions légales** (LCEN) : même un site non commercial doit identifier son
       hébergeur ; un particulier peut garder l'anonymat en donnant son identité à
       l'hébergeur. Le cookie de session est strictement nécessaire, il n'appelle pas de

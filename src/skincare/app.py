@@ -202,6 +202,23 @@ def show_saved_analyses(store: Store, current_version: int) -> None:
             show_analysis(analysis, folded=False)
 
 
+def book(db: Database, kind: str) -> bool:
+    """Spend one unit of quota, or say why not. True when the work may go ahead."""
+    reason = db.consume(kind)
+    if reason == "ok":
+        return True
+    if reason == "global":
+        # Not this person's doing: telling them they used up their quota would be false.
+        st.warning("Le service gratuit a atteint sa limite du jour. Reviens demain.")
+    elif kind == "analyses":
+        st.warning(f"Limite de {supa.DAILY_ANALYSES} analyses par jour atteinte. Reviens demain.")
+    else:
+        st.warning(
+            f"Limite de {supa.DAILY_CHAT_MESSAGES} messages par jour atteinte. Reviens demain."
+        )
+    return False
+
+
 def show_chat(db: Database, store: Store, version: RoutineVersion) -> None:
     """Conversation about this routine version, persisted with everything else."""
     st.divider()
@@ -223,10 +240,7 @@ def show_chat(db: Database, store: Store, version: RoutineVersion) -> None:
     question = st.chat_input("Ta question sur cette analyse")
     if not question:
         return
-    if not db.consume("chat_messages"):
-        st.warning(
-            f"Limite de {supa.DAILY_CHAT_MESSAGES} messages par jour atteinte. Reviens demain."
-        )
+    if not book(db, "chat_messages"):
         return
     # Copied before the question is appended: messages_for() hands back the live list.
     history = list(messages)
@@ -540,32 +554,26 @@ def main() -> None:
                     f"Point de départ : l'analyse de la V{baseline.routine_version} du "
                     f"{baseline.created_at:%d/%m/%Y}."
                 )
-            if diagnose or evaluate:
-                # Booked before the model is called: the quota exists to cap the bill, so
-                # it is spent by the attempt, not by the success.
-                if not db.consume("analyses"):
-                    st.warning(
-                        f"Limite de {supa.DAILY_ANALYSES} analyses par jour atteinte. "
-                        "Reviens demain."
-                    )
+            # Booked before the model is called: the quota exists to cap the bill, so it is
+            # spent by the attempt, not by the success.
+            if (diagnose or evaluate) and book(db, "analyses"):
+                store.symptoms = st.session_state.get("symptoms", "")
+                store.profile = st.session_state.get("profile", "")
+                try:
+                    with st.spinner("Analyse en cours…"):
+                        analysis = run_analysis(
+                            db,
+                            current,
+                            store.symptoms,
+                            store.profile,
+                            baseline=baseline if evaluate else None,
+                        )
+                except Exception as error:  # noqa: BLE001 - surfaced, not a traceback
+                    st.error(f"L'analyse a échoué : {error}")
                 else:
-                    store.symptoms = st.session_state.get("symptoms", "")
-                    store.profile = st.session_state.get("profile", "")
-                    try:
-                        with st.spinner("Analyse en cours…"):
-                            analysis = run_analysis(
-                                db,
-                                current,
-                                store.symptoms,
-                                store.profile,
-                                baseline=baseline if evaluate else None,
-                            )
-                    except Exception as error:  # noqa: BLE001 - surfaced, not a traceback
-                        st.error(f"L'analyse a échoué : {error}")
-                    else:
-                        store.analyses.append(analysis)
-                        save_store(db, store)
-                        st.success("Analyse terminée, elle apparaît ci-dessous.")
+                    store.analyses.append(analysis)
+                    save_store(db, store)
+                    st.success("Analyse terminée, elle apparaît ci-dessous.")
 
         show_chat(db, store, current)
         show_saved_analyses(store, current.version)

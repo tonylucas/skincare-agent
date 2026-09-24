@@ -107,3 +107,19 @@ def test_without_a_stable_secret_nothing_is_written_to_the_browser(monkeypatch):
     monkeypatch.delenv("SKINCARE_COOKIE_SECRET", raising=False)
     assert app.cookies() is None
     app.write_cookie(None, "jeton")  # no-op rather than raising
+
+
+def test_the_service_ceiling_is_not_blamed_on_the_person(db):
+    """When every account together has used the day's analyses, telling this one that
+    it spent its own five would be false."""
+    store = Store()
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Nettoyant doux")])})
+    save_store(db, store)
+    db.service_exhausted = True
+
+    at = open_page(db)
+    at.button(key="run_analysis").click().run()
+
+    assert not at.exception
+    assert any("service gratuit" in block.value for block in at.warning)
+    assert db.used["analyses"] == 0

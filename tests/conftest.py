@@ -16,6 +16,7 @@ class FakeDatabase:
         self.products: dict[str, dict] = {}
         self.aliases: dict[str, str] = {}
         self.used = {"analyses": 0, "chat_messages": 0}
+        self.service_exhausted = False  # stands for the service-wide daily ceiling
         self.deleted = False
 
     refresh_token = "jeton-de-test"
@@ -42,12 +43,14 @@ class FakeDatabase:
     def add_alias(self, key: str, canonical: str) -> None:
         self.aliases.setdefault(key, canonical)
 
-    def consume(self, kind: str) -> bool:
+    def consume(self, kind: str) -> str:
         ceiling = DAILY_ANALYSES if kind == "analyses" else DAILY_CHAT_MESSAGES
         if self.used[kind] >= ceiling:
-            return False
+            return "user"
+        if self.service_exhausted:
+            return "global"
         self.used[kind] += 1
-        return True
+        return "ok"
 
     def usage_today(self) -> dict:
         return dict(self.used)

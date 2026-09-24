@@ -17,8 +17,9 @@ from dotenv import load_dotenv
 
 from supabase import Client, create_client
 
-# Free tier, per user and per day. The real ceiling lives in the `consume_quota` SQL
-# function; these numbers only exist to tell the user where they stand.
+# Free tier, per user and per day. The real ceilings — these and the service-wide ones —
+# live in the `consume_quota` SQL function; these numbers only tell the user where they
+# stand.
 DAILY_ANALYSES = 5
 DAILY_CHAT_MESSAGES = 30
 
@@ -139,13 +140,14 @@ class Database:
         ).execute()
 
     # -- quotas and account ------------------------------------------------------
-    def consume(self, kind: str) -> bool:
-        """Book one analysis or one chat message. False when the daily quota is spent.
+    def consume(self, kind: str) -> str:
+        """Book one analysis or one chat message: "ok", "user" or "global".
 
-        Checked and incremented in one SQL statement: a check done here would race with
-        a second tab, and a ceiling the client could pass as an argument is not a ceiling.
+        "user" means this account's daily quota is spent, "global" the whole service's.
+        Checked and incremented in SQL: a check done here would race with a second tab,
+        and a ceiling the client could pass as an argument is not a ceiling.
         """
-        return bool(self.client.rpc("consume_quota", {"kind": kind}).execute().data)
+        return self.client.rpc("consume_quota", {"kind": kind}).execute().data
 
     def usage_today(self) -> dict:
         # "today" is a Postgres date literal, resolved server-side like the `current_date`
