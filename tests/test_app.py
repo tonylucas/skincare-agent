@@ -155,3 +155,19 @@ def test_a_failing_analysis_never_shows_the_raw_exception(db, monkeypatch):
     shown = " ".join(block.value for block in at.error)
     assert "L'analyse a échoué" in shown
     assert "azure" not in shown
+
+
+def test_the_export_holds_everything_the_person_entered(db):
+    """GDPR portability: the file must load back into the same store, not a summary."""
+    from skincare import app
+
+    store = Store(symptoms="peau grasse", profile="34 ans, Lyon")
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Nettoyant doux")])})
+    store.add_message(1, "user", "et le SPF ?")
+    save_store(db, store)
+
+    assert Store.model_validate_json(app.export(store)) == store
+
+    at = open_page(db)
+    assert not at.exception
+    assert at.get("download_button")  # and the account tab offers it

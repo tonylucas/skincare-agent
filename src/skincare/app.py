@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import UTC, datetime
 
 import pandas as pd
 import streamlit as st
@@ -395,7 +396,12 @@ def sign_out(db: Database | None = None) -> None:
     st.rerun()
 
 
-def show_account(db: Database) -> None:
+def export(store: Store) -> str:
+    """The whole store as JSON: what the person entered, loadable back as-is."""
+    return store.model_dump_json(indent=2)
+
+
+def show_account(db: Database, store: Store) -> None:
     usage, limits, credits = db.usage_today(), db.limits(), db.credits()
     st.markdown("### Aujourd'hui")
     columns = st.columns(2)
@@ -418,6 +424,17 @@ def show_account(db: Database) -> None:
     st.divider()
     st.markdown("### Confidentialité")
     st.markdown(PRIVACY)
+    st.markdown("### Mes données")
+    # GDPR portability: everything this account typed or was given, in a format another
+    # tool can read. The shared product sheets are not in it — they belong to no account.
+    st.download_button(
+        "Télécharger mes données (JSON)",
+        data=export(store),
+        file_name=f"skincare-{datetime.now(UTC):%Y-%m-%d}.json",
+        mime="application/json",
+        key="export",
+        help="Routines et toutes leurs versions, symptômes, profil, analyses et conversations.",
+    )
     st.markdown("### Supprimer mon compte")
     st.caption("Efface définitivement le compte, les routines, les analyses et les conversations.")
     confirmed = st.checkbox("Je comprends que c'est irréversible", key="confirm_delete")
@@ -628,7 +645,7 @@ def main() -> None:
                     st.divider()
 
     with account_tab:
-        show_account(db)
+        show_account(db, store)
 
 
 if __name__ == "__main__":
