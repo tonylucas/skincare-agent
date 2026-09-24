@@ -47,9 +47,11 @@ plutôt que sur une intuition.
 - [x] **RGPD, même sans monétisation** : politique de confidentialité et suppression de
       compte dans l'onglet « Mon compte », sous-traitants déclarés (Azure, Langfuse,
       Supabase). Reste à faire : un export des données.
-- [ ] **SMTP applicatif.** Le service d'envoi intégré de Supabase ne livre qu'aux membres
-      de l'organisation et plafonne à 2 messages par heure : aucun inconnu ne peut créer
-      de compte tant qu'un SMTP à soi n'est pas branché. C'est bloquant, pas cosmétique.
+- [x] **SMTP applicatif** : Resend, expéditeur `noreply@mail.tony-lucas.com`. Le service
+      intégré de Supabase ne livrait qu'aux membres de l'organisation.
+- [ ] **Délivrabilité** : les premiers e-mails arrivent en spam. Ajouter un DMARC sur
+      `mail.tony-lucas.com` et traduire le modèle d'e-mail de confirmation (par défaut en
+      anglais et générique).
 - [ ] **Déployer.** Streamlit tel quel dans un premier temps — ne pas réécrire l'UI pour
       obtenir cinq utilisateurs, la réécrire quand ces cinq-là diront que c'est l'UI le
       problème. Attention : la base doit être gérée, pas un fichier éphémère.
