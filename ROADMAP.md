@@ -59,6 +59,9 @@ plutôt que sur une intuition.
       l'ensemble des comptes, en plus des 5 et 30 par compte. Le quota par compte seul ne
       bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
       compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
+- [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
+      éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
+      à un compte. Voir le README.
 - [ ] **Ne pas montrer les erreurs techniques.** `showErrorDetails` est actif par défaut et
       cinq `st.error` affichent le message brut de l'exception, qui peut contenir un
       endpoint ou un détail d'infrastructure. Message générique à l'écran, détail dans

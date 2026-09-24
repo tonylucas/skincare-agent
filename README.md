@@ -28,10 +28,13 @@ des versions et des analyses reste consultable.
   analyses, conversations, symptômes, profil. Pas de schéma normalisé — l'app relit tout
   à chaque rerun et réécrit tout à chaque changement, des tables par entité
   n'achèteraient que des migrations.
-- **Quotas quotidiens** (5 analyses, 30 messages) vérifiés et incrémentés dans une seule
-  instruction SQL (`consume_quota`, `SECURITY DEFINER`) : un contrôle côté application
-  serait contourné par un second onglet, et un plafond passé en argument par le client
-  n'est pas un plafond. Le quota est débité par la tentative, pas par le succès.
+- **Quotas quotidiens** vérifiés et incrémentés dans une seule instruction SQL
+  (`consume_quota`, `SECURITY DEFINER`) : un contrôle côté application serait contourné
+  par un second onglet, et un plafond passé en argument par le client n'est pas un
+  plafond. Trois niveaux, dans l'ordre : le quota du jour par compte, puis les crédits
+  offerts à ce compte, puis un plafond pour l'ensemble des comptes — le seul qui borne
+  vraiment la facture, créer un compte étant gratuit. Le quota est débité par la
+  tentative, pas par le succès.
 - **Un interrupteur global** (`SKINCARE_PAUSED`) suspend les appels au modèle sans
   redéploiement. C'est comme ça que meurent les side projects IA publics : une facture à
   quatre chiffres un lundi matin.
@@ -141,6 +144,27 @@ Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
   dans son corps, tourne avec `search_path = ''`, et n'est exécutable ni par `anon` ni par
   `public`. Ce sont les deux seules fonctions de ce type, et il ne faut pas en ajouter
   pour contourner une erreur de permission.
+
+### Quotas et crédits
+
+Tout se règle depuis le dashboard, sans migration ni déploiement, effet immédiat :
+
+- **Limites** : Table Editor → `quota_limits`. `per_user` par compte et par jour,
+  `global` pour tous les comptes ensemble. Valeurs initiales : 5 et 100 analyses, 30 et
+  1 000 messages.
+- **Crédits** pour un compte (le sien pour tester, ou pour compenser un bug), dans le SQL
+  Editor :
+
+  ```sql
+  select private.grant_credits('quelquun@example.org', 'analyses', 5, 'bug du 24/09');
+  ```
+
+  Les crédits s'ajoutent au solde, ne se remettent pas à zéro chaque jour, et ne servent
+  qu'une fois le quota du jour épuisé. Ils restent soumis au plafond global. La fonction
+  vit dans le schéma `private`, non exposé, et n'est exécutable par aucun rôle de l'API.
+
+Aucune de ces tables n'est modifiable par un client : chacun peut lire ses propres
+limites et son solde, personne ne peut les changer.
 
 ### Configuration du projet
 

@@ -210,11 +210,10 @@ def book(db: Database, kind: str) -> bool:
     if reason == "global":
         # Not this person's doing: telling them they used up their quota would be false.
         st.warning("Le service gratuit a atteint sa limite du jour. Reviens demain.")
-    elif kind == "analyses":
-        st.warning(f"Limite de {supa.DAILY_ANALYSES} analyses par jour atteinte. Reviens demain.")
     else:
+        noun = "analyses" if kind == "analyses" else "messages"
         st.warning(
-            f"Limite de {supa.DAILY_CHAT_MESSAGES} messages par jour atteinte. Reviens demain."
+            f"Limite de {db.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain."
         )
     return False
 
@@ -382,11 +381,17 @@ def sign_out(db: Database | None = None) -> None:
 
 
 def show_account(db: Database) -> None:
-    usage = db.usage_today()
+    usage, limits, credits = db.usage_today(), db.limits(), db.credits()
     st.markdown("### Aujourd'hui")
-    left, right = st.columns(2)
-    left.metric("Analyses", f"{usage['analyses']}/{supa.DAILY_ANALYSES}")
-    right.metric("Messages de chat", f"{usage['chat_messages']}/{supa.DAILY_CHAT_MESSAGES}")
+    columns = st.columns(2)
+    for column, kind, label in zip(
+        columns, ("analyses", "chat_messages"), ("Analyses", "Messages de chat"), strict=True
+    ):
+        column.metric(label, f"{usage[kind]}/{limits.get(kind, 0)}")
+        if credits.get(kind):
+            column.caption(
+                f"+ {credits[kind]} en crédits offerts, utilisés après le quota du jour."
+            )
     st.caption(
         "Les analyses coûtent plusieurs appels à un modèle. Ces limites quotidiennes sont "
         "ce qui permet de garder le service gratuit."

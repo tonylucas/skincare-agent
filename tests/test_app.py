@@ -123,3 +123,14 @@ def test_the_service_ceiling_is_not_blamed_on_the_person(db):
     assert not at.exception
     assert any("service gratuit" in block.value for block in at.warning)
     assert db.used["analyses"] == 0
+
+
+def test_the_account_tab_shows_the_limits_from_the_database(db):
+    db.ceilings["analyses"] = 12
+    db.granted["analyses"] = 3
+
+    at = open_page(db)
+
+    assert not at.exception
+    assert any(metric.value == "0/12" for metric in at.metric)
+    assert any("3 en crédits offerts" in caption.value for caption in at.caption)
