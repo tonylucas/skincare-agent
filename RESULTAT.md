@@ -1,8 +1,9 @@
 # Structurer le résultat de l'analyse
 
 Chantier : passer d'une réponse en prose à une réponse structurée, pour que l'écran de
-résultat des [maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk) (écrans
-« Résultat » et « Résultat · suite ») s'affiche sans rien deviner. Écrit le 25/09/2026.
+résultat des [maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk) s'affiche
+sans rien deviner. Référence : la page **V2** (écrans « Résultat », « Évaluation d'une
+routine », « Refus : signe médical »). Écrit le 25/09/2026.
 Suivi d'avancement dans [ROADMAP.md](ROADMAP.md).
 
 ## Principe
@@ -81,19 +82,20 @@ JSON par compte.
 
 ## La revue d'une routine
 
-La maquette ne montre que l'analyse des symptômes. La revue (« Évaluer cette routine »)
-juge une routine contre les causes de l'analyse de départ ; aujourd'hui elle le fait
+Écran V2 « Évaluation d'une routine ». La revue (« Évaluer cette routine ») juge une routine contre les causes de l'analyse de départ ; aujourd'hui elle le fait
 « cause par cause » dans `summary`, en prose. Structuré :
 
 ```python
 class CauseReview(BaseModel):
     label: str                       # la cause de départ, reprise telle quelle
     status: Literal["corrigée", "partielle", "intacte"]
+    detail: str                      # une phrase : ce que la nouvelle routine change
 ```
 
-La revue garde ses `adjustments`, et les nouveaux problèmes que la routine introduit
-deviennent des `Cause`. **Il manque un écran de maquette pour la revue**, à demander à
-Claude Design avant d'écrire l'affichage.
+Affichés « Corrigée », « En partie », « Toujours là » : le libellé est calculé, la valeur
+reste stable. Le compteur « 1 corrigée sur 3 » se calcule aussi. La revue garde ses
+`adjustments` ; les nouveaux problèmes que la routine introduit deviennent des `Cause`,
+et une liste vide s'affiche « Cette routine n'ajoute aucun nouveau problème ».
 
 ## Ce que ça touche
 
@@ -112,7 +114,10 @@ Claude Design avant d'écrire l'affichage.
 ## Lien avec les garde-fous
 
 [GUARDRAILS.md](GUARDRAILS.md) ajoute deux champs au même schéma : `categorie` sur la
-fiche produit et `refus` sur l'analyse. Les faire dans la foulée évite de réécrire et de
+fiche produit et `refus` sur l'analyse. L'écran V2 « Refus : signe médical » fixe la
+forme de `refus` : un motif fermé (`signe_medical`, `mineur`, `hors_sujet`) qui choisit
+le titre et les boutons, et une phrase qui reprend ce que la personne a décrit (« Tu
+décris un grain de beauté qui a changé de forme »). Les faire dans la foulée évite de réécrire et de
 republier les mêmes prompts deux fois ; les faire dans le même commit mélangerait deux
 sujets.
 
@@ -129,4 +134,4 @@ sujets.
 1. **Schéma, prompts et compatibilité** : modèles, agent, trois prompts, tests sur une
    analyse ancienne et une nouvelle. Republication Langfuse.
 2. **Affichage Streamlit** de l'analyse des symptômes, d'après la maquette.
-3. **Maquette puis affichage de la revue.**
+3. **Affichage de la revue**, d'après l'écran V2.
