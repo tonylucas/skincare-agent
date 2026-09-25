@@ -104,6 +104,11 @@ plutôt que sur une intuition.
       avec vraisemblance, ajustements avec priorité, jour et moment typés, nom saisi
       conservé. Schéma cible, compatibilité des analyses passées et ordre dans
       [RESULTAT.md](RESULTAT.md). À faire avant les garde-fous.
+- [ ] **Suggestions à la saisie d'un produit** (écran V2 « Ajout d'un produit ») : proposer
+      les produits dont la fiche est déjà dans le cache partagé (« Fiche déjà prête »), et
+      garder le libellé tel quel sinon. `product_names()` existe ; il plafonne à 1000
+      lignes (voir la dette), donc une recherche par préfixe côté base quand le cache
+      grossit.
 
 ### Garde-fous de l'analyse
 
@@ -171,6 +176,10 @@ de prompt qui l'a produite. Il manque le signal.
       fichier à jeter : `models`, `agent`, `prompts`, `chat`, `product_cache`, `llm` et
       `tracing` ne connaissent rien de Streamlit. Utile pour le web comme pour le mobile.
 - [ ] UI React sur cette API, puis Expo si le mobile se justifie.
+- [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
+      sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
+      graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
+      l'API et l'UI React ci-dessus ; Streamlit garde son spinner d'ici là.
 - [ ] Analyse en tâche de fond + notification push : une minute de spinner sur mobile,
       c'est une désinstallation.
 - [ ] Store : comptes développeur, règles santé, politique contenu IA (moyen de signaler
