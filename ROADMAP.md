@@ -103,7 +103,8 @@ plutôt que sur une intuition.
 - [ ] **Structurer la réponse de l'agent pour l'écran de résultat des maquettes** : causes
       avec vraisemblance, ajustements avec priorité, jour et moment typés, nom saisi
       conservé. Schéma cible, compatibilité des analyses passées et ordre dans
-      [RESULTAT.md](RESULTAT.md). À faire avant les garde-fous.
+      [RESULTAT.md](RESULTAT.md). À faire avant les garde-fous. Étape 1 (schéma, prompts,
+      compatibilité) faite le 25/09/2026 ; reste l'affichage.
 - [ ] **Suggestions à la saisie d'un produit** (écran V2 « Ajout d'un produit ») : proposer
       les produits dont la fiche est déjà dans le cache partagé (« Fiche déjà prête »), et
       garder le libellé tel quel sinon. `product_names()` existe ; il plafonne à 1000

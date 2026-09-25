@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 DAYS: tuple[str, ...] = (
     "monday",
@@ -27,6 +29,9 @@ DAY_LABELS: dict[str, str] = {
     "sunday": "Dimanche",
 }
 MOMENTS: tuple[str, ...] = ("morning", "evening")
+Day = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+Moment = Literal["morning", "evening", "both"]
+Priority = Literal["haute", "moyenne", "basse"]
 MOMENT_LABELS: dict[str, str] = {"morning": "Matin", "evening": "Soir"}
 
 
@@ -116,13 +121,71 @@ class ProductInfo(BaseModel):
     key_ingredients: list[str] = Field(default_factory=list)
     notes: str = ""
     sources: list[str] = Field(default_factory=list)
+    # What the person typed, when the research settled on another name. Filled by the
+    # code, never by the model: kept out of the schema the model answers.
+    entered_name: SkipJsonSchema[str] = ""
+
+
+# The descriptions are part of the schema the model answers: it follows them more closely
+# than the prompt, so the length limits of the result screen live here too.
+SHORT_SENTENCE = "Une seule phrase, 25 mots au plus."
+
+
+class Cause(BaseModel):
+    label: str = Field(description="10 mots au plus, cite le produit ou le moment en cause.")
+    likelihood: Literal["probable", "possible"] = "possible"
+    detail: str = Field("", description="Le mécanisme. " + SHORT_SENTENCE)
+
+
+def _as_cause(value: object) -> object:
+    """Analyses recorded before causes were structured hold plain sentences."""
+    return {"label": value} if isinstance(value, str) else value
+
+
+class CauseReview(BaseModel):
+    """How a new routine answers one cause found on the routine it replaces."""
+
+    label: str = Field(description="Le libellé de la cause de départ, recopié tel quel.")
+    status: Literal["corrigée", "partielle", "intacte"]
+    detail: str = Field("", description="Ce que la nouvelle routine change. " + SHORT_SENTENCE)
 
 
 class Adjustment(BaseModel):
-    target: str  # e.g. "Lundi soir" or "Toute la semaine"
-    change: str
-    reason: str
-    priority: str = "moyenne"  # "haute" | "moyenne" | "basse"
+    priority: Priority = "moyenne"
+    days: list[Day] = Field(
+        default_factory=list, description="Jours visés ; vide = toute la semaine."
+    )
+    moment: Moment = "both"
+    change: str = Field(
+        description="Une seule action, à l'impératif et en tutoyant, 15 mots au plus."
+    )
+    reason: str = Field(description="Pourquoi. " + SHORT_SENTENCE)
+    # Free text written by the model before days and moment existed ("Lundi soir"). Read
+    # back for those analyses only, so kept out of the schema the model answers.
+    target: SkipJsonSchema[str] = ""
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def _known_priority(cls, value: object) -> object:
+        value = str(value).strip().lower()
+        return value if value in ("haute", "moyenne", "basse") else "moyenne"
+
+    @property
+    def when(self) -> str:
+        """ "Mardi soir", "Tous les matins"... for display and for the chat context."""
+        if self.target:
+            return self.target
+        days = [day for day in DAYS if day in self.days]
+        if len(days) in (0, len(DAYS)):
+            return {"morning": "Tous les matins", "evening": "Tous les soirs"}.get(
+                self.moment, "Toute la semaine"
+            )
+        names = [
+            DAY_LABELS[day] if i == 0 else DAY_LABELS[day].lower() for i, day in enumerate(days)
+        ]
+        joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " et " + names[-1]
+        suffix = {"morning": " matin", "evening": " soir", "both": " matin et soir"}[self.moment]
+        return joined + suffix
 
 
 # Anything below this is shown as a problem, above it as a healthy routine.
@@ -148,8 +211,16 @@ class Analysis(BaseModel):
     headline: str = ""  # one glanceable sentence
     summary: str = ""
     products: list[ProductInfo] = Field(default_factory=list)
-    causes: list[str] = Field(default_factory=list)
+    # On a review: the causes of the baseline, which the review answers one by one.
+    causes: list[Cause] = Field(default_factory=list)
+    cause_reviews: list[CauseReview] = Field(default_factory=list)  # reviews only
+    new_causes: list[Cause] = Field(default_factory=list)  # reviews only: what it adds
     adjustments: list[Adjustment] = Field(default_factory=list)
+
+    @field_validator("causes", "new_causes", mode="before")
+    @classmethod
+    def _structured_causes(cls, value: object) -> object:
+        return [_as_cause(item) for item in value] if isinstance(value, list) else value
 
 
 class ChatMessage(BaseModel):

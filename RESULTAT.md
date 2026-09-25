@@ -131,7 +131,11 @@ sujets.
 
 ## Ordre de mise en œuvre suggéré
 
-1. **Schéma, prompts et compatibilité** : modèles, agent, trois prompts, tests sur une
-   analyse ancienne et une nouvelle. Republication Langfuse.
+1. ✅ **Schéma, prompts et compatibilité** (25/09/2026) : modèles, agent, trois prompts,
+   tests sur une analyse ancienne et une nouvelle. Republiés sur Langfuse (diagnostic v4,
+   recommandation v5, revue v2). Vérifié sur Azure : le modèle ne tenait pas les longueurs
+   demandées dans le prompt, il les tient une fois écrites dans la `description` des
+   champs du schéma (`models.py`). Les prompts demandent aussi le tutoiement, que la
+   maquette emploie.
 2. **Affichage Streamlit** de l'analyse des symptômes, d'après la maquette.
 3. **Affichage de la revue**, d'après l'écran V2.

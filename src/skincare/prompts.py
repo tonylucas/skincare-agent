@@ -94,9 +94,17 @@ Informations sur les produits utilisés, mutualisées entre les comptes :
 Symptômes décrits par la personne :
 {{symptoms}}
 
-Croise ces éléments et liste les causes cosmétiques probables des symptômes (surdosage
-d'actifs, associations incompatibles, fréquence excessive, manque de protection
-solaire...). Sois concret et cite les produits concernés. Réponds en français."""
+Croise ces éléments et liste les causes cosmétiques des symptômes (surdosage d'actifs,
+associations incompatibles, fréquence excessive, manque de protection solaire...), 4 au
+plus, la plus vraisemblable d'abord. Pour chaque cause :
+- label : 10 mots au plus, qui citent le produit ou le moment en cause (« Rétinol et
+  exfoliant le même soir, le mardi ») ;
+- likelihood : « probable » si les éléments ci-dessus l'étayent directement, « possible »
+  si c'est une piste plausible sans plus ;
+- detail : UNE phrase de 25 mots au plus, qui explique le mécanisme.
+Ne complète pas la liste pour la remplir : une seule cause solide vaut mieux que quatre.
+Une information qui manque (formule inconnue, nom abrégé) n'est pas une cause.
+Réponds en français, en tutoyant la personne."""
 
 ROUTINE_RECOMMENDATION = """Tu accompagnes une personne sur sa routine de soin cosmétique.
 {{stance}}
@@ -115,14 +123,19 @@ Symptômes : {{symptoms}}
 Causes probables identifiées :
 {{causes}}
 
-Propose des ajustements concrets de la routine. Pour chaque ajustement :
-- target : le moment visé, par exemple « Lundi soir » ou « Toute la semaine » ;
-- change : l'action précise (espacer, supprimer, déplacer, ajouter) ;
-- reason : pourquoi, en une phrase ;
-- si tu proposes d'arrêter, d'espacer ou de réduire un produit, dis dans change par quoi
-  le remplacer, en désignant un TYPE de produit et ses actifs (« une crème réparatrice
-  riche en céramides », « un écran solaire minéral SPF50 »). Ne cite jamais une marque ni
-  un nom commercial. Ne laisse jamais un trou dans la routine sans dire quoi y mettre ;
+Propose des ajustements concrets de la routine, 5 au plus, le plus important d'abord.
+Chaque cause « probable » doit recevoir au moins un ajustement. Pour chaque ajustement :
+- days : les jours visés ; laisse la liste vide s'il vaut pour toute la semaine ;
+- moment : « morning », « evening », ou « both » pour le matin et le soir ;
+- change : UNE action, à l'impératif et en tutoyant, 15 mots au plus (« Retire le rétinol
+  le mardi soir, quand tu utilises l'exfoliant. »). Pas de deuxième action, pas de
+  point-virgule : une autre action est un autre ajustement ;
+- reason : pourquoi, en UNE phrase de 25 mots au plus ;
+- si tu proposes d'arrêter, d'espacer ou de réduire un produit, dis par quoi le
+  remplacer, dans change si ça tient dans les 15 mots, sinon dans reason, en désignant un
+  TYPE de produit et ses actifs (« une crème réparatrice riche en céramides », « un écran
+  solaire minéral SPF50 »). Ne cite jamais une marque ni un nom commercial. Ne laisse
+  jamais un trou dans la routine sans dire quoi y mettre ;
 - priority : « haute » si la peau est en souffrance ou en danger sans ce changement,
   « moyenne » si le changement améliore nettement la routine, « basse » pour un confort.
 
@@ -136,9 +149,9 @@ Donne aussi :
   Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
 - headline : une seule phrase, 12 mots maximum, qui dit d'un coup d'œil où en est la
   routine (par exemple « Trop d'acides le soir, la barrière cutanée est fragilisée »).
-- summary : 2 ou 3 phrases résumant la lecture de la routine et le plan.
+- summary : 3 phrases au plus, qui résument la lecture de la routine et le plan.
 
-Réponds en français."""
+Réponds en français, en tutoyant la personne."""
 
 ROUTINE_REVIEW = """Tu accompagnes une personne sur sa routine de soin cosmétique.
 {{stance}}
@@ -163,17 +176,32 @@ Informations sur les produits de cette nouvelle routine :
 {{products}}
 
 Cette nouvelle routine n'a pas encore été suivie : elle n'a donc causé aucun symptôme.
-Ne lui impute rien. Reprends les causes une par une et dis si la nouvelle routine y
-répond, la laisse entière, ou la remplace par un autre problème.
+Ne lui impute rien.
 
-Propose les ajustements qui manquent encore. Pour chaque ajustement :
-- target : le moment visé, par exemple « Lundi soir » ou « Toute la semaine » ;
-- change : l'action précise (espacer, supprimer, déplacer, ajouter) ;
-- reason : pourquoi, en une phrase ;
-- si tu proposes d'arrêter, d'espacer ou de réduire un produit, dis dans change par quoi
-  le remplacer, en désignant un TYPE de produit et ses actifs (« une crème réparatrice
-  riche en céramides », « un écran solaire minéral SPF50 »). Ne cite jamais une marque ni
-  un nom commercial ;
+Reprends les causes une par une, dans cause_reviews, une entrée par cause :
+- label : le libellé de la cause, recopié tel quel ;
+- status : « corrigée » si la nouvelle routine la traite entièrement, « partielle » si
+  elle la traite en partie, « intacte » si elle la laisse entière ;
+- detail : UNE phrase de 25 mots au plus, qui dit ce que la nouvelle routine change, ou
+  ne change pas.
+
+Si la nouvelle routine introduit un problème qui n'existait pas, liste-le dans
+new_causes (4 au plus) : label de 10 mots au plus, likelihood « probable » ou
+« possible », detail en une phrase de 25 mots au plus. Laisse la liste vide sinon ;
+n'invente rien, et ne reformule pas une cause de départ en nouveau problème.
+
+Propose les ajustements qui manquent encore, 5 au plus, le plus important d'abord.
+Chaque cause « partielle » ou « intacte » doit recevoir au moins un ajustement. Pour
+chaque ajustement :
+- days : les jours visés ; laisse la liste vide s'il vaut pour toute la semaine ;
+- moment : « morning », « evening », ou « both » pour le matin et le soir ;
+- change : UNE action, à l'impératif et en tutoyant, 15 mots au plus (« Ajoute une crème
+  aux céramides en dernière étape. »). Pas de deuxième action, pas de point-virgule ;
+- reason : pourquoi, en UNE phrase de 25 mots au plus ;
+- si tu proposes d'arrêter, d'espacer ou de réduire un produit, dis par quoi le
+  remplacer, dans change si ça tient dans les 15 mots, sinon dans reason, en désignant un
+  TYPE de produit et ses actifs (« une crème réparatrice riche en céramides », « un écran
+  solaire minéral SPF50 »). Ne cite jamais une marque ni un nom commercial ;
 - priority : « haute » si la peau reste en souffrance sans ce changement, « moyenne » si
   le changement améliore nettement la routine, « basse » pour un confort.
 
@@ -186,9 +214,9 @@ Donne aussi :
   Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
 - headline : une seule phrase, 12 mots maximum, qui dit si la nouvelle routine corrige le
   tir (par exemple « Les acides sont espacés, mais toujours aucune protection solaire »).
-- summary : 2 ou 3 phrases, cause par cause.
+- summary : 3 phrases au plus : ce que la nouvelle routine corrige, et ce qui reste.
 
-Réponds en français."""
+Réponds en français, en tutoyant la personne."""
 
 ANALYSIS_CHAT = """Tu réponds aux questions d'une personne sur la lecture de sa routine
 de soin cosmétique.

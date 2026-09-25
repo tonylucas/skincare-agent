@@ -4,9 +4,11 @@ from typing import ClassVar
 
 from langchain_core.runnables import RunnableLambda
 
-from skincare.agent import Diagnosis, Recommendation, run_analysis
+from skincare.agent import Diagnosis, Recommendation, Review, run_analysis
 from skincare.models import (
     Adjustment,
+    Cause,
+    CauseReview,
     DayRoutine,
     ProductInfo,
     RoutineItem,
@@ -29,20 +31,27 @@ class FakeLLM:
         if schema is ProductInfo:
             return ProductInfo(name="renseigne", key_ingredients=["niacinamide"], notes="ok")
         if schema is Diagnosis:
-            return Diagnosis(causes=["surdosage d'actifs"])
-        return Recommendation(
-            score=self.score,
-            headline="Trop de rétinol cette semaine.",
-            summary="Espace le rétinol.",
-            adjustments=[
+            return Diagnosis(causes=[Cause(label="surdosage d'actifs", likelihood="probable")])
+        verdict = {
+            "score": self.score,
+            "headline": "Trop de rétinol cette semaine.",
+            "summary": "Espace le rétinol.",
+            "adjustments": [
                 Adjustment(
-                    target="Lundi soir",
+                    days=["monday"],
+                    moment="evening",
                     change="espacer",
                     reason="irritation",
                     priority="haute",
                 )
             ],
-        )
+        }
+        if schema is Review:
+            return Review(
+                **verdict,
+                cause_reviews=[CauseReview(label="surdosage d'actifs", status="partielle")],
+            )
+        return Recommendation(**verdict)
 
 
 def routine() -> RoutineVersion:
@@ -66,8 +75,8 @@ def test_run_analysis_returns_an_analysis_bound_to_the_version(db):
     assert analysis.score == 6
     assert analysis.headline == "Trop de rétinol cette semaine."
     assert analysis.summary == "Espace le rétinol."
-    assert analysis.causes == ["surdosage d'actifs"]
-    assert [(a.target, a.priority) for a in analysis.adjustments] == [("Lundi soir", "haute")]
+    assert analysis.causes == [Cause(label="surdosage d'actifs", likelihood="probable")]
+    assert [(a.when, a.priority) for a in analysis.adjustments] == [("Lundi soir", "haute")]
     # One research call per distinct product, then diagnose, then recommend.
     assert len(analysis.products) == 2
     assert len(llm.prompts) == 4
@@ -153,10 +162,12 @@ def test_the_routine_adopts_the_product_names_found_online(db):
     assert version.version == 4  # renaming is not a routine change
     assert version.days["monday"].active_names("morning") == ["SVR Sebiaclear Gel Moussant"]
     assert version.days["monday"].active_names("evening") == ["The Ordinary Retinol 0.5%"]
-    assert [p.name for p in analysis.products] == [
-        "SVR Sebiaclear Gel Moussant",
-        "The Ordinary Retinol 0.5%",
+    assert [(p.name, p.entered_name) for p in analysis.products] == [
+        ("SVR Sebiaclear Gel Moussant", "Cleanser"),
+        ("The Ordinary Retinol 0.5%", "Retinol"),
     ]
+    # The typed spelling belongs to this account: the shared sheet does not carry it.
+    assert all(not row["info"].get("entered_name") for row in db.products.values())
 
 
 def test_an_unidentified_product_keeps_the_name_the_user_typed(db):
@@ -194,8 +205,34 @@ def test_a_review_judges_the_new_routine_without_blaming_it(db):
     # The symptoms come from the baseline, not from an empty field typed today.
     assert review.symptoms == "peau grasse, pores dilatés"
     assert review.causes == first.causes
+    assert [(r.label, r.status) for r in review.cause_reviews] == [
+        ("surdosage d'actifs", "partielle")
+    ]
     # Only the review call: the products are already cached, and the diagnosis is not
     # run a second time — the causes come from the analysis that observed them.
     assert len(llm.prompts) == 1
     assert "peau grasse, pores dilatés" in llm.prompts[-1]
     assert "surdosage d'actifs" in llm.prompts[-1]
+
+
+class VerboseLLM(FakeLLM):
+    """Answers with more causes and adjustments than a screen can show."""
+
+    def _answer(self, schema, prompt: str):
+        if schema is Diagnosis:
+            self.prompts.append(prompt)
+            return Diagnosis(causes=[Cause(label=f"cause {i}") for i in range(9)])
+        if schema is Recommendation:
+            self.prompts.append(prompt)
+            return Recommendation(
+                score=5,
+                adjustments=[Adjustment(change=f"change {i}", reason="r") for i in range(9)],
+            )
+        return super()._answer(schema, prompt)
+
+
+def test_causes_and_adjustments_are_capped_to_what_the_screen_can_show(db):
+    analysis = run_analysis(db, routine(), "rougeurs", llm=VerboseLLM())
+
+    assert [c.label for c in analysis.causes] == [f"cause {i}" for i in range(4)]
+    assert [a.change for a in analysis.adjustments] == [f"change {i}" for i in range(5)]

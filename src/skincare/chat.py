@@ -39,13 +39,31 @@ def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
         f"VERDICT DE L'ANALYSE\nNote : {analysis.score}/10. {analysis.headline}\n{analysis.summary}"
     )
     if analysis.causes:
-        blocks.append("CAUSES PROBABLES\n" + "\n".join(f"- {c}" for c in analysis.causes))
+        blocks.append(
+            "CAUSES PROBABLES\n"
+            + "\n".join(
+                f"- {c.label} ({c.likelihood}) {c.detail}".rstrip() for c in analysis.causes
+            )
+        )
+    if analysis.cause_reviews:
+        blocks.append(
+            "CE QUE LA NOUVELLE ROUTINE FAIT DE CES CAUSES\n"
+            + "\n".join(
+                f"- {r.label} : {r.status}. {r.detail}".rstrip() for r in analysis.cause_reviews
+            )
+        )
+    if analysis.new_causes:
+        blocks.append(
+            "NOUVEAUX PROBLÈMES INTRODUITS\n"
+            + "\n".join(
+                f"- {c.label} ({c.likelihood}) {c.detail}".rstrip() for c in analysis.new_causes
+            )
+        )
     if analysis.adjustments:
         blocks.append(
             "AJUSTEMENTS PROPOSÉS\n"
             + "\n".join(
-                f"- [{a.priority}] {a.target} : {a.change} ({a.reason})"
-                for a in analysis.adjustments
+                f"- [{a.priority}] {a.when} : {a.change} ({a.reason})" for a in analysis.adjustments
             )
         )
     if analysis.products:

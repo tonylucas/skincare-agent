@@ -4,7 +4,9 @@ from datetime import UTC, datetime
 
 from skincare.models import (
     DAYS,
+    Adjustment,
     Analysis,
+    Cause,
     DayRoutine,
     ProductInfo,
     RoutineItem,
@@ -173,3 +175,50 @@ def test_a_review_is_never_the_baseline_of_another_review():
     store.analyses += [lived, plan]
 
     assert store.last_symptom_analysis() is lived
+
+
+def test_an_analysis_recorded_before_structured_causes_still_loads():
+    """Stored analyses are JSON in the account's blob: no migration, so old shapes load."""
+    analysis = Analysis.model_validate(
+        {
+            "routine_version": 1,
+            "symptoms": "rougeurs",
+            "causes": ["surdosage de rétinol"],
+            "adjustments": [
+                {
+                    "target": "Lundi soir",
+                    "change": "espacer",
+                    "reason": "irritation",
+                    "priority": "Haute",
+                },
+                {"target": "Matin", "change": "ajouter", "reason": "r", "priority": "urgente"},
+            ],
+        }
+    )
+
+    assert analysis.causes == [Cause(label="surdosage de rétinol", likelihood="possible")]
+    assert [(a.when, a.priority) for a in analysis.adjustments] == [
+        ("Lundi soir", "haute"),
+        ("Matin", "moyenne"),
+    ]
+
+
+def test_the_moment_of_an_adjustment_reads_as_a_sentence():
+    def when(days, moment):
+        return Adjustment(days=days, moment=moment, change="c", reason="r").when
+
+    assert when([], "evening") == "Tous les soirs"
+    assert when([], "morning") == "Tous les matins"
+    assert when([], "both") == "Toute la semaine"
+    assert when(["tuesday"], "evening") == "Mardi soir"
+    assert when(["thursday", "monday"], "morning") == "Lundi et jeudi matin"
+    assert (
+        when(["monday", "wednesday", "friday"], "both")
+        == "Lundi, mercredi et vendredi matin et soir"
+    )
+    assert when(list(DAYS), "evening") == "Tous les soirs"
+
+
+def test_the_model_never_sees_the_fields_the_code_fills():
+    assert "target" not in Adjustment.model_json_schema()["properties"]
+    assert "entered_name" not in ProductInfo.model_json_schema()["properties"]

@@ -106,6 +106,7 @@ def show_week(version: RoutineVersion) -> None:
 
 
 PRIORITY_RANK = {"haute": 0, "moyenne": 1, "basse": 2}
+REVIEW_LABELS = {"corrigée": "Corrigée", "partielle": "En partie", "intacte": "Toujours là"}
 PRIORITY_LABELS = {"haute": "🔴 Haute", "moyenne": "🟠 Moyenne", "basse": "🟢 Basse"}
 
 
@@ -162,16 +163,29 @@ def show_analysis(analysis: Analysis, *, folded: bool = True) -> None:
         for adjustment in ranked:
             label = PRIORITY_LABELS.get(adjustment.priority, adjustment.priority)
             st.markdown(
-                f"{label} · **{adjustment.target}** — {adjustment.change}  \n_{adjustment.reason}_"
+                f"{label} · **{adjustment.when}** — {adjustment.change}  \n_{adjustment.reason}_"
             )
-    if analysis.causes:
+    # ponytail: plain lists until the V2 result screen is built (RESULTAT.md, step 2).
+    if analysis.cause_reviews:
+        st.markdown("#### Cause par cause")
+        for review in analysis.cause_reviews:
+            st.markdown(f"- **{REVIEW_LABELS[review.status]}** · {review.label} — {review.detail}")
+    elif analysis.causes:
         st.markdown(
             "#### Causes reprises du diagnostic"
             if analysis.kind == "review"
             else "#### Causes probables"
         )
         for cause in analysis.causes:
-            st.markdown(f"- {cause}")
+            st.markdown(
+                f"- {cause.label} _({cause.likelihood})_ — {cause.detail}".removesuffix(" — ")
+            )
+    if analysis.new_causes:
+        st.markdown("#### Nouveaux problèmes")
+        for cause in analysis.new_causes:
+            st.markdown(
+                f"- {cause.label} _({cause.likelihood})_ — {cause.detail}".removesuffix(" — ")
+            )
     if analysis.products:
         st.markdown("#### Produits analysés")
         show_products(analysis.products, folded=folded)

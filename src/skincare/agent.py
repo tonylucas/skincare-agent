@@ -9,24 +9,40 @@ from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
 from skincare.llm import get_llm
-from skincare.models import Adjustment, Analysis, ProductInfo, RoutineVersion
+from skincare.models import (
+    Adjustment,
+    Analysis,
+    Cause,
+    CauseReview,
+    ProductInfo,
+    RoutineVersion,
+)
 from skincare.supa import Database
 
 # One analysis costs one model call per distinct product. Without a ceiling, five
 # analyses a day is not a ceiling on the bill: a week holds as many product rows as
 # someone cares to type.
 MAX_PRODUCTS = 40
+# Past these, the result screen stops being readable and the last items are filler. Asked
+# in the prompts, enforced here: a schema bound would fail the whole analysis instead.
+MAX_CAUSES = 4
+MAX_ADJUSTMENTS = 5
 
 
 class Diagnosis(BaseModel):
-    causes: list[str] = Field(default_factory=list)
+    causes: list[Cause] = Field(default_factory=list)
 
 
 class Recommendation(BaseModel):
     score: float = 0  # the model sometimes answers 7.5; rounded and clamped below
-    headline: str = ""
-    summary: str = ""
+    headline: str = Field("", description="Une seule phrase, 12 mots au plus.")
+    summary: str = Field("", description="3 phrases au plus, en tutoyant.")
     adjustments: list[Adjustment] = Field(default_factory=list)
+
+
+class Review(Recommendation):
+    cause_reviews: list[CauseReview] = Field(default_factory=list)
+    new_causes: list[Cause] = Field(default_factory=list)
 
 
 class _State(TypedDict, total=False):
@@ -36,7 +52,9 @@ class _State(TypedDict, total=False):
     baseline: Analysis | None
     products: list[ProductInfo]
     renames: dict[str, str]
-    causes: list[str]
+    causes: list[Cause]
+    cause_reviews: list[CauseReview]
+    new_causes: list[Cause]
     score: int
     headline: str
     summary: str
@@ -66,6 +84,7 @@ def build_graph(llm, db: Database):
                     product_cache.put(db, info.name, info)
             if info.name != name:
                 renames[name] = info.name
+                info = info.model_copy(update={"entered_name": name})
             infos.append(info)
         return {"products": infos, "renames": renames}
 
@@ -79,24 +98,28 @@ def build_graph(llm, db: Database):
                 "profile": _profile_text(state.get("profile", "")),
             }
         )
-        return {"causes": result.causes}
+        return {"causes": result.causes[:MAX_CAUSES]}
 
     def review(state: _State) -> _State:
         """Judge a routine that has not been followed yet, against what the previous one
         was blamed for. It cannot have caused anything, so nothing is imputed to it."""
         baseline = state["baseline"]
         template = prompts.template("skincare/routine-review")
-        result = (template | llm.with_structured_output(Recommendation)).invoke(
+        result = (template | llm.with_structured_output(Review)).invoke(
             {
                 "routine": state["version"].as_text(),
                 "products": _products_text(state["products"]),
                 "baseline_routine": prompts.quote(baseline.routine_text, prompts.UNTRUSTED_MARKERS),
                 "symptoms": prompts.quote(baseline.symptoms),
                 "profile": _profile_text(state.get("profile", "")),
-                "causes": "\n".join(f"- {c}" for c in baseline.causes) or "Aucune retenue.",
+                "causes": _causes_text(baseline.causes) or "Aucune retenue.",
             }
         )
-        return _verdict(result) | {"causes": baseline.causes}
+        return _verdict(result) | {
+            "causes": baseline.causes,
+            "cause_reviews": result.cause_reviews,
+            "new_causes": result.new_causes[:MAX_CAUSES],
+        }
 
     def recommend(state: _State) -> _State:
         template = prompts.template("skincare/routine-recommendation")
@@ -105,7 +128,7 @@ def build_graph(llm, db: Database):
                 "routine": state["version"].as_text(),
                 "symptoms": prompts.quote(state["symptoms"]),
                 "profile": _profile_text(state.get("profile", "")),
-                "causes": "\n".join(f"- {c}" for c in state["causes"]),
+                "causes": _causes_text(state["causes"]),
             }
         )
         return _verdict(result)
@@ -133,8 +156,14 @@ def _verdict(result: Recommendation) -> dict:
         "score": max(0, min(10, round(result.score))),
         "headline": result.headline,
         "summary": result.summary,
-        "adjustments": result.adjustments,
+        "adjustments": result.adjustments[:MAX_ADJUSTMENTS],
     }
+
+
+def _causes_text(causes: list[Cause]) -> str:
+    return "\n".join(
+        f"- {c.label} ({c.likelihood})" + (f" : {c.detail}" if c.detail else "") for c in causes
+    )
 
 
 def _profile_text(profile: str) -> str:
@@ -218,5 +247,7 @@ def run_analysis(
         summary=state["summary"],
         products=state["products"],
         causes=state["causes"],
+        cause_reviews=state.get("cause_reviews", []),
+        new_causes=state.get("new_causes", []),
         adjustments=state["adjustments"],
     )
