@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 24/09/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 25/09/2026).
 
 ## Contrainte structurante
 
@@ -97,6 +97,13 @@ plutôt que sur une intuition.
       Redirect URL pour le développement).
 - [ ] **Domaine à soi** (facultatif) : `fly certs add` sur un sous-domaine de
       `tony-lucas.com`.
+
+### Résultat structuré
+
+- [ ] **Structurer la réponse de l'agent pour l'écran de résultat des maquettes** : causes
+      avec vraisemblance, ajustements avec priorité, jour et moment typés, nom saisi
+      conservé. Schéma cible, compatibilité des analyses passées et ordre dans
+      [RESULTAT.md](RESULTAT.md). À faire avant les garde-fous.
 
 ### Garde-fous de l'analyse
 
