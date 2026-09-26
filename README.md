@@ -14,7 +14,7 @@ des versions et des analyses reste consultable.
 ## Architecture
 
 - **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
-  voir [FRONT.md](FRONT.md) et la section Front ci-dessous) lit directement dans Supabase, mais **toute
+  voir [docs/FRONT.md](docs/FRONT.md) et la section Front ci-dessous) lit directement dans Supabase, mais **toute
   écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`,
   `POST /chat`), avec le jeton d'accès de la personne en `Authorization: Bearer`. Le
   store étant un seul blob par compte, deux écrivains s'écraseraient ; et l'API borne la
@@ -130,7 +130,7 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 ## Front
 
 Application Expo + NativeWind (TypeScript) dans `front/`, projet npm autonome ; seul
-l'export web sort pour l'instant. Détails et choix dans [FRONT.md](FRONT.md).
+l'export web sort pour l'instant. Détails et choix dans [docs/FRONT.md](docs/FRONT.md).
 
 ```sh
 cd front
@@ -178,7 +178,7 @@ n'a pas été redéployée, la production sert encore l'ancienne image Streamlit
 - Côté Azure, une alerte de budget (Cost Management → Budgets) : c'est elle qui prévient
   qu'il faut tirer le frein d'urgence.
 
-La suite est dans [ROADMAP.md](ROADMAP.md).
+La suite est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Base de données
 

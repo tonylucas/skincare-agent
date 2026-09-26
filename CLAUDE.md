@@ -4,16 +4,17 @@ Suivi de routine de soin versionnée, analysée par un agent IA. Python 3.12 : L
 Azure AI Foundry (agent), Supabase (comptes, données, quotas), Langfuse (traces et
 prompts), FastAPI (`api.py`, toutes les écritures du front). Front Expo + NativeWind +
 TypeScript dans `front/` (expo-router, supabase-js, react-query, openapi-fetch), web
-d'abord : voir `FRONT.md` et la section « Front V2 » de la ROADMAP.
+d'abord : voir `docs/FRONT.md` et la section « Front V2 » de la ROADMAP.
 
 Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 ## Documents de référence
 
-- `ROADMAP.md` : ce qui reste à faire. **À tenir à jour dans le même changement** que le
+- `docs/ROADMAP.md` : ce qui reste à faire. **À tenir à jour dans le même changement** que le
   travail qu'il suit : cocher, corriger, ajouter la dette découverte, dater.
-- `RESULTAT.md` : schéma du résultat structuré. `GUARDRAILS.md` : cas où une analyse ne
-  doit pas aboutir. Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
+- `docs/RESULTAT.md` : schéma du résultat structuré. `docs/GUARDRAILS.md` : cas où une
+  analyse ne doit pas aboutir.
+  Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
 
 ## Commandes
 
