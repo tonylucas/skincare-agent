@@ -121,7 +121,7 @@ plutôt que sur une intuition.
 
 ## Front V2 — Expo + NativeWind (en cours)
 
-Le vrai front remplace Streamlit, d'après la page V2 des
+Le vrai front remplace Streamlit (supprimé du dépôt le 26/09/2026), d'après la page V2 des
 [maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk). Export web d'abord ; le
 code reste compatible natif, pour que l'app mobile ne soit qu'un build (lot 5).
 
@@ -141,22 +141,61 @@ Règles déjà tranchées :
       (migration `server_only_writes`), le serveur écrit avec la clé secrète. Les libellés
       (`when`, `level`, `status_label`) sont sérialisés avec les modèles. Vérifié de bout
       en bout avec un compte temporaire, un vrai jeton et Azure.
-- [ ] **Plan et squelette** : emplacement de l'app Expo dans le dépôt, NativeWind, tokens
-      des maquettes (couleurs clair/sombre, Bricolage Grotesque), client API typé depuis
-      `/openapi.json` plutôt que réécrit.
-- [ ] **Connexion** : inscription avec consentement santé obligatoire, e-mail à confirmer,
-      session supabase-js, déconnexion.
-- [ ] **Écrans**, dans l'ordre du parcours : Routine et Ajout d'un produit, Accueil,
-      Analyse en cours (attente simple), Résultat, Évaluation d'une routine, Chat, Compte
-      (quotas, crédits, export, suppression, mentions légales et confidentialité).
-- [ ] **États** : premier lancement, quota du jour, service saturé ou suspendu, hors
-      ligne, analyse échouée (écrans V1 à reprendre dans le style V2).
-- [ ] **Héberger l'API et le front web** (Fly, comme Streamlit), régler
-      `SKINCARE_CORS_ORIGINS`, puis fermer l'accès Streamlit.
+- [x] **Plan et squelette** (26/09/2026) : plan dans [FRONT.md](FRONT.md), app Expo dans
+      `front/` (projet npm autonome), NativeWind avec les tokens de la maquette V2 en
+      variables clair/sombre, Bricolage Grotesque, onglets Ma peau · Routine · Chat.
+      Types générés par `make types` (OpenAPI de l'API, tables Supabase), client
+      `openapi-fetch`. `models.py` découpé en paquet `models/`, routes de l'API typées.
+      **Streamlit supprimé** (`app.py`, `.streamlit/`, dépendances) : l'image sert
+      désormais l'API seule. La production sur Fly fait encore tourner l'ancienne image
+      Streamlit jusqu'au prochain déploiement de l'API et à l'hébergement du front.
+      Reste : la largeur condensée des titres de la maquette (`font-stretch: 75%`) n'est
+      pas appliquée, largeur normale pour l'instant (voir FRONT.md).
+- [x] **Connexion** (26/09/2026) : inscription avec consentement santé obligatoire,
+      e-mail à confirmer (renvoi du lien après 60 s), connexion, session supabase-js,
+      déconnexion. Erreurs de Supabase Auth traduites en français. Reste : pas de « mot
+      de passe oublié » (absent des maquettes) ; sur natif, rien ne transforme le lien de
+      confirmation en session (le web le fait seul).
+- [ ] **Écrans**, dans l'ordre du parcours :
+  - [x] Routine et Ajout d'un produit (26/09/2026) : « Chaque jour » + « Les jours qui
+        changent », vue d'un jour, historique des versions en lecture, annulation par
+        toast. La base est ce qui figure sur les 7 jours, avec l'état qu'il a la plupart
+        des jours (sinon désactiver le Rétinol un mardi le sortirait de la base). Chaque
+        tap enregistre une version.
+  - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
+        modifiables, relance en évaluation quand la routine a changé.
+  - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois, pas
+        de relance au rechargement de la page.
+  - [x] Résultat et Évaluation d'une routine (26/09/2026).
+  - [x] Chat (26/09/2026) : un fil par version de routine analysée.
+  - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
+        Système / Clair / Sombre, export JSON, suppression, mentions légales et
+        confidentialité. Reste : les champs structurés de la maquette V1 (âge, type de
+        peau, ville, grossesse) n'existent pas côté serveur, le profil reste un texte
+        libre ; « Utiliser un crédit offert » n'a pas d'endpoint.
+  - [ ] Faire relire à Tony les textes écrits sans maquette (titre de connexion, chat
+        vide, suggestions du chat, accueil sans analyse, écrans d'erreur 401 et 422) et
+        la confidentialité réécrite (export, stockage sur l'appareil au lieu du cookie).
+  - [ ] Vérifier chaque écran rendu, avec un compte connecté et de vraies données, contre
+        les maquettes : rien n'a encore été regardé à l'écran.
+- [x] **États** (26/09/2026) : premier lancement, quota du jour, service saturé (503
+      `service_busy`) ou suspendu, session expirée, analyse échouée, hors ligne pendant
+      une analyse. Reste : pas d'écran hors ligne général (seuls l'analyse et les erreurs
+      de chargement le signalent) ; le panneau « Arrêtée à 5 produits sur 8 » attend la
+      progression en direct.
+- [ ] **Héberger l'API et le front web** (Fly), régler `SKINCARE_CORS_ORIGINS`, la
+      *Site URL* et les *Redirect URLs* de Supabase (encore réglées pour Streamlit), puis
+      retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
+      mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
+- [ ] **Avant la mise en ligne** : `make normalize-stores ARGS=--write` réécrit les
+      stores de l'ancienne app dans la forme que le front lit (causes structurées,
+      `when`, `level`). Vérifier le délai d'inactivité du proxy Fly pour `POST /analyses`
+      (jusqu'à 60 s sans octet) ; s'il coupe, garder la connexion vivante ou passer à un
+      identifiant de tâche.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
       sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
       graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
-      l'API et l'UI React ci-dessus ; Streamlit garde son spinner d'ici là.
+      l'API et le front ci-dessus ; l'écran d'attente simple tient lieu d'ici là.
 - [ ] *Plus tard* : refus pour signe médical (étape 4 de [GUARDRAILS.md](GUARDRAILS.md)),
       suggestions de produits à la saisie.
 
@@ -261,9 +300,26 @@ ce qui suit.
       réécrit en entier, sans contrôle de version : l'onglet qui écrit en dernier écrase
       l'autre. `stores.updated_at` existe mais n'est ni lu ni écrit. Le chat a rendu le
       cas nettement plus probable qu'avant.
-- [ ] **Un double clic sur « Lancer l'analyse » consomme deux crédits.** Streamlit
-      interrompt le script en cours dès qu'un widget bouge ; le quota est déjà débité et
-      les appels modèle déjà payés, mais rien n'est enregistré et rien n'est affiché.
+- [ ] **Une analyse interrompue consomme son crédit sans rien afficher.** Le double clic
+      et le rechargement de page ne relancent plus d'analyse (front V2 : une seule à la
+      fois, `?run=` retiré de l'URL), et si la connexion tombe, le front retrouve le
+      résultat enregistré. Mais un proxy qui coupe la requête avant la fin laisse une
+      analyse payée et, selon le moment, pas enregistrée. Parade durable : un identifiant
+      de tâche côté serveur.
+- [ ] **Chaque tap sur la routine crée une version** : sans bouton d'enregistrement,
+      désactiver puis réactiver un produit fait deux versions. Regrouper les taps
+      (délai ou bouton) si l'historique devient illisible.
+- [ ] **Trous des types générés** : `ProductInfo.entered_name` (en `SkipJsonSchema`)
+      manque au schéma OpenAPI, le front le lit par un type local ; `Store.versions`,
+      `analyses` et `conversations` y sont optionnels, d'où un store vide de repli.
+      À déclarer dans le schéma de sortie de l'API.
+- [ ] **Petits manques des composants partagés**, contournés par des copies locales :
+      `Chip` sans icône après le libellé, `Button` sans variante « danger », `Tag` sans
+      variante « seulement ce jour », `Toast` rangé dans `routine/`.
+- [ ] **Dates par `Intl`** (`toLocaleDateString('fr-FR')`) : à vérifier sous Hermes
+      avant le build natif.
+- [ ] `front/AGENTS.md` et `front/CLAUDE.md` viennent du modèle Expo, en anglais : à
+      traduire ou supprimer.
 - [ ] **Le rapprochement de produits charge toute la table** et PostgREST la coupe à
       1 000 lignes : passé ce seuil, un produit pourtant en cache cesse d'être trouvé,
       silencieusement. À basculer côté serveur (`pg_trgm` + une RPC).

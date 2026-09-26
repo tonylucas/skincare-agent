@@ -2,8 +2,9 @@
 
 Suivi de routine de soin versionnée, analysée par un agent IA. Python 3.12 : LangGraph +
 Azure AI Foundry (agent), Supabase (comptes, données, quotas), Langfuse (traces et
-prompts), FastAPI (`api.py`, pour le front), Streamlit (`app.py`, front provisoire).
-Front Expo + NativeWind en cours : voir la section « Front V2 » de la ROADMAP.
+prompts), FastAPI (`api.py`, toutes les écritures du front). Front Expo + NativeWind +
+TypeScript dans `front/` (expo-router, supabase-js, react-query, openapi-fetch), web
+d'abord : voir `FRONT.md` et la section « Front V2 » de la ROADMAP.
 
 Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
@@ -16,8 +17,16 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 ## Commandes
 
-`make test`, `make lint`, `make format`, `make run` (Streamlit), `make api` (FastAPI),
-`make db` (migrations). Toujours via `uv run`.
+`make test`, `make lint`, `make format`, `make api` (FastAPI), `make db` (migrations),
+`make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
+tout changement des modèles, de l'API ou du schéma SQL), `make normalize-stores`
+(réécriture des anciens stores, à blanc sans `ARGS=--write`). Python toujours via
+`uv run`.
+
+Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run typecheck`,
+`npm run lint`, `npm test` (jest-expo), `npm run export:web`. Dépendances Expo ajoutées
+avec `npx expo install`. Rien de web seul sans équivalent natif (pas de `window`,
+`document` ni `localStorage` directs).
 
 ## Commits : Conventional Commits
 
@@ -27,7 +36,7 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
 
 - Types : `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`.
 - Scopes en usage : `agent`, `api`, `ui`, `compte`, `db`, `llm`, `legal`, `deploy`,
-  `roadmap`, `resultat`. En ajouter un seulement s'il reviendra.
+  `roadmap`, `resultat`, `front`. En ajouter un seulement s'il reviendra.
 - Un commit = un sujet : pas de fonctionnalité et de refonte mêlées.
 - Rupture de compatibilité (API, schéma du store) : `!` après le scope et un pied
   `BREAKING CHANGE:`.
@@ -48,7 +57,7 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   gagne. Modifier un prompt, c'est le republier sur Langfuse, sinon l'ancien reste en
   service. Les limites de longueur vont aussi dans la `description` des champs du
   schéma : le modèle les suit mieux que le prompt.
-- **Schéma du résultat** : les modèles de `models.py` sont à la fois le schéma que le
+- **Schéma du résultat** : les modèles de `models/` sont à la fois le schéma que le
   modèle remplit et le format stocké. Les champs remplis par le code sont cachés au
   modèle (`SkipJsonSchema`, `computed_field`) ; un ancien store doit toujours se relire,
   sans migration de données.

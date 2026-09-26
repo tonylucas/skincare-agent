@@ -13,20 +13,21 @@ des versions et des analyses reste consultable.
 
 ## Architecture
 
-- **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français. La session
-  survit à un rafraîchissement par un cookie chiffré qui ne contient que le *refresh
-  token* — le jeton d'accès vit une heure et est reforgé à partir de lui. Ce cookie est
-  écrit en JavaScript, donc il ne peut pas être `HttpOnly` : n'importe quel script de la
-  page peut le lire. C'est le plafond connu de cette approche, `st.session_state` mourant
-  avec l'onglet et Streamlit n'offrant aucun moyen d'écrire un cookie côté serveur.
+- **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
+  voir [FRONT.md](FRONT.md) et la section Front ci-dessous) lit directement dans Supabase, mais **toute
+  écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`,
+  `POST /chat`), avec le jeton d'accès de la personne en `Authorization: Bearer`. Le
+  store étant un seul blob par compte, deux écrivains s'écraseraient ; et l'API borne la
+  taille des textes, qui partent tous dans les prompts. Chaque route a un modèle de
+  réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
 - **Supabase** (Postgres + auth + RLS) comme unique service de données
-  (`supa.py`, schéma dans `supabase/migrations/`). Chaque session détient un client
+  (`supa.py`, schéma dans `supabase/migrations/`). Chaque requête détient un client
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
   RLS, jamais par un filtre applicatif. `supa.Database` est la seule surface d'accès aux
   données — une dizaine d'opérations, ce qui la rend auditable et remplaçable en test.
 - **L'état est un seul blob JSON** (`storage.py`), une ligne par compte : versions,
-  analyses, conversations, symptômes, profil. Pas de schéma normalisé — l'app relit tout
-  à chaque rerun et réécrit tout à chaque changement, des tables par entité
+  analyses, conversations, symptômes, profil. Pas de schéma normalisé — l'API relit tout
+  à chaque requête et réécrit tout à chaque changement, des tables par entité
   n'achèteraient que des migrations.
 - **Quotas quotidiens** vérifiés et incrémentés dans une seule instruction SQL
   (`consume_quota`, `SECURITY DEFINER`) : un contrôle côté application serait contourné
@@ -52,7 +53,7 @@ des versions et des analyses reste consultable.
 - **Agent LangGraph à 3 nœuds** (`agent.py`) : `research` (identifie les produits de
   la version et documente ingrédients/notes/sources) → `diagnose` (croise produits et
   symptômes pour proposer des causes) → `adjust` (propose les modifications de
-  routine). Sortie typée via les modèles Pydantic de `models.py`.
+  routine). Sortie typée via les modèles Pydantic de `models/`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement).
 - **Chat sur une analyse** (`chat.py`) : une conversation par version de routine, persistée
@@ -78,7 +79,10 @@ des versions et des analyses reste consultable.
   et le même marquage `<<< >>>` qui cadre l'injection rend la redaction fiable jusque dans
   le prompt rendu.
 
-`models.py` contient le contrat de données partagé par tous les modules.
+`models/` contient le contrat de données partagé par tous les modules, un fichier par
+sujet (`common.py` : jours et moments, `routine.py`, `analysis.py`, `chat.py`,
+`store.py`) ; `from skincare.models import X` suffit. `make types` en tire les types
+TypeScript du front, via le schéma OpenAPI de l'API.
 
 ## Configuration
 
@@ -90,9 +94,8 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` remplace la clé `anon`, dépréciée fin 2026 : c'est la seule qu'un front puisse détenir |
-| `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (API, Streamlit). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
+| `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (l'API). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
 | `SKINCARE_CORS_ORIGINS` | Origines autorisées à appeler l'API, séparées par des virgules (défaut : `http://localhost:8081`, Expo web) |
-| `SKINCARE_COOKIE_SECRET` | Chiffre le cookie de session. Doit rester stable, sinon tout le monde est déconnecté. Vide : la session ne survit pas à un rafraîchissement |
 | `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
@@ -105,18 +108,41 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 | Commande | Effet |
 | --- | --- |
 | `make install` | `uv sync` — installe les dépendances |
-| `make run` | Lance l'application Streamlit |
 | `make api` | Lance l'API FastAPI (`uvicorn`, rechargement à chaud), documentation sur `/docs` |
 | `make test` | `pytest` |
 | `make lint` | `ruff check .` |
 | `make format` | `ruff format .` |
 | `make db` | `supabase db push` — applique les migrations au projet lié |
+| `make types` | Régénère les types TypeScript du front : `front/src/api/schema.d.ts` depuis le schéma OpenAPI (sans serveur lancé), `front/src/lib/database.types.ts` depuis le projet Supabase lié |
+
+## Front
+
+Application Expo + NativeWind (TypeScript) dans `front/`, projet npm autonome ; seul
+l'export web sort pour l'instant. Détails et choix dans [FRONT.md](FRONT.md).
+
+```sh
+cd front
+cp .env.example .env   # puis renseigner les trois variables
+npm install
+npm run web            # Expo web sur http://localhost:8081, l'API doit tourner (make api)
+```
+
+| Variable (`front/.env`) | Rôle |
+| --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Projet Supabase, clé publishable seulement : tout ce qui est `EXPO_PUBLIC_` finit dans le bundle |
+| `EXPO_PUBLIC_API_URL` | Adresse de l'API (défaut du modèle : `http://localhost:8000`) |
+
+Autres scripts : `npm run typecheck`, `npm run lint`, `npm test`, `npm run export:web`.
+Après un changement des modèles, de l'API ou du schéma SQL, `make types` (à la racine)
+régénère les types du front.
 
 ## Déploiement
 
 Fly.io, application `skincare-agent`, une machine à Paris (`cdg`), toujours allumée :
-**https://skincare-agent.fly.dev**. La base est chez Supabase, rien n'est stocké sur la
-machine.
+**https://skincare-agent.fly.dev**. L'image sert l'API FastAPI (`uvicorn`, port 8000,
+contrôle de santé `GET /health`). La base est chez Supabase, rien n'est stocké sur la
+machine. L'hébergement du front web viendra ensuite (voir la ROADMAP). Tant qu'elle
+n'a pas été redéployée, la production sert encore l'ancienne image Streamlit.
 
 | Commande | Effet |
 | --- | --- |
@@ -126,14 +152,15 @@ machine.
 | `fly secrets list -a skincare-agent` | Noms des secrets (jamais leurs valeurs) |
 
 - **Les secrets ne sont jamais dans l'image** : `.dockerignore` exclut `.env`, et les
-  clés sont posées avec `fly secrets`. Le `SKINCARE_COOKIE_SECRET` de production est
-  distinct de celui du poste de développement.
-- **Une seule machine**, parce que Streamlit garde les sessions en mémoire. En ajouter
-  une double la facture sans rien apporter à ce volume.
-- **512 Mo** : l'app pèse 220 Mo une fois tout importé, mesuré dans l'image.
-- Côté Supabase, la *Site URL* doit être `https://skincare-agent.fly.dev`, sinon le lien
-  de confirmation renvoie vers le poste local. `http://localhost:8501` reste dans les
-  *Redirect URLs* pour le développement.
+  clés sont posées avec `fly secrets`.
+- **Une seule machine** : en ajouter une double la facture sans rien apporter à ce
+  volume. L'API ne garde rien en mémoire entre deux requêtes, en ajouter une plus tard ne
+  demandera rien d'autre.
+- **512 Mo** : l'image avec Streamlit pesait 220 Mo une fois tout importé ; l'API seule
+  pèse moins.
+- Côté Supabase, la *Site URL* doit être l'adresse du front web une fois hébergé, sinon
+  le lien de confirmation renvoie vers le poste local. `http://localhost:8081` (Expo web)
+  va dans les *Redirect URLs* pour le développement.
 - Côté Azure, une alerte de budget (Cost Management → Budgets) : c'est elle qui prévient
   qu'il faut tirer le frein d'urgence.
 
@@ -194,8 +221,6 @@ Le modèle de l'e-mail de confirmation est versionné dans
 
 ## Limites connues
 
-- **Aucun export.** Les données sont dans Supabase ; il n'y a pas encore de bouton pour
-  les récupérer (la suppression, elle, existe).
 - **Un mauvais alias produit contamine tout le monde.** Le cache est mutualisé et les
   tables n'autorisent pas la réécriture : corriger demande une intervention en base.
 - **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
