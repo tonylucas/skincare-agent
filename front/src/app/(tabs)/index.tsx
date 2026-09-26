@@ -14,6 +14,7 @@ import { HomeEmpty } from "@/components/home/HomeEmpty";
 import { HomeFooter } from "@/components/home/HomeFooter";
 import { LatestAnalysis } from "@/components/home/LatestAnalysis";
 import { ObservedRow } from "@/components/home/ObservedRow";
+import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
 import {
   firstAdjustment,
   hasActiveProduct,
@@ -129,6 +130,7 @@ export default function Home() {
       footer={footer}
       contentClassName={latest ? "gap-4 pt-1" : "gap-5 pt-9"}
     >
+      <UnsavedRoutine />
       {latest ? (
         <>
           <LatestAnalysis analysis={latest.analysis} onOpen={openAnalysis} />

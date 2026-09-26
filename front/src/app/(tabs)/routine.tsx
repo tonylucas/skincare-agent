@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { DaySelector, type DayChoice } from "@/components/DaySelector";
@@ -11,7 +11,7 @@ import { DayLegend } from "@/components/routine/DayLegend";
 import { FirstLaunch } from "@/components/routine/FirstLaunch";
 import { MomentBand } from "@/components/routine/MomentBand";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
-import { Toast } from "@/components/routine/Toast";
+import { SaveBar } from "@/components/routine/SaveBar";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
@@ -19,17 +19,13 @@ import { DAYS } from "@/lib/days";
 import { capitalize } from "@/lib/format";
 import {
   MOMENTS, baseOf, changedDays, dayTags, isEmptyWeek, removeItem, savedAgo, setActive,
-  type DayTag, type Moment, type Week,
+  type DayTag, type Moment,
 } from "@/lib/routine";
 
-type Undoable = { message: string; previous: Week };
-
 export default function Routine() {
-  const { store, latest, week, save, error, reset } = useRoutineWeek();
+  const { store, latest, week, dirty, edit, save, discard, saving, error } = useRoutineWeek();
   const [choice, setChoice] = useState<DayChoice>("all");
-  const [toast, setToast] = useState<Undoable | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const dismiss = useCallback(() => setToast(null), []);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
   const { history } = useLocalSearchParams<{ history?: string }>();
   const closeHistory = () => {
@@ -44,24 +40,19 @@ export default function Routine() {
       </View>
     );
   }
-  if (!store.error && isEmptyWeek(week)) return <FirstLaunch />;
+  // A draft emptied by hand keeps the editor, so it can still be saved or cancelled.
+  if (!store.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
 
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
-  const apply = (next: Week, message: string) => {
-    reset();
-    save(next);
-    setToast({ message, previous: week });
-  };
   const add = (moment: Moment) =>
     router.push({ pathname: "/add-product", params: { moment, ...(day ? { day: day.day } : {}) } });
 
   const tagsOf = (moment: Moment): DayTag[] =>
     day ? dayTags(week, moment, day.day) : baseOf(week, moment).map((item) => ({ ...item, only: false }));
   const onTag = (moment: Moment, tag: DayTag) => {
-    if (!day) return apply(removeItem(week, moment, tag.name, "all"), `${tag.name} retiré de la routine`);
-    if (tag.only) return apply(removeItem(week, moment, tag.name, day.day), `${tag.name} retiré le ${day.name}`);
-    const state = tag.active ? "désactivé" : "réactivé";
-    apply(setActive(week, moment, tag.name, !tag.active, day.day), `${tag.name} ${state} le ${day.name}`);
+    if (!day) return edit(removeItem(week, moment, tag.name, "all"));
+    if (tag.only) return edit(removeItem(week, moment, tag.name, day.day));
+    edit(setActive(week, moment, tag.name, !tag.active, day.day));
   };
   const tagLabel = (tag: DayTag) => {
     if (!day) return `${tag.name}. Toucher pour le retirer de la routine`;
@@ -78,7 +69,9 @@ export default function Routine() {
         >
           <View>
             <Text variant="title">{day ? capitalize(day.name) : "Ma routine"}</Text>
-            {!day && latest ? (
+            {dirty ? (
+              <Text variant="cap">Modifications non enregistrées</Text>
+            ) : !day && latest ? (
               <Text variant="cap">{`V${latest.version}, enregistrée ${savedAgo(latest.created_at)}`}</Text>
             ) : null}
           </View>
@@ -88,19 +81,7 @@ export default function Routine() {
       footerClassName="pb-0"
       footer={
         <>
-          {error ? (
-            <Toast message={error.message} onDismiss={reset} />
-          ) : toast ? (
-            <Toast
-              message={toast.message}
-              action="Annuler"
-              onAction={() => {
-                save(toast.previous);
-                setToast(null);
-              }}
-              onDismiss={dismiss}
-            />
-          ) : null}
+          {dirty ? <SaveBar onCancel={discard} onSave={save} saving={saving} error={error} /> : null}
           <DaySelector value={choice} onChange={setChoice} changed={changedDays(week)} />
         </>
       }

@@ -3,7 +3,7 @@ import type { Day } from "@/api/types";
 import { DAYS } from "./days";
 import {
   MOMENTS, addItem, baseOf, changedDays, dayTags, describeException, exceptionOf, rebuildWeek, removeItem,
-  savedAgo, setActive, toWeek, type Moment, type Week,
+  sameWeek, savedAgo, setActive, toWeek, type Moment, type Week,
 } from "./routine";
 
 const on = (name: string) => ({ name, active: true });
@@ -68,6 +68,19 @@ describe("routine derivation", () => {
 
   it("fills missing days", () => {
     expect(toWeek({ monday: { morning: [on("A")] } }).sunday).toEqual({ morning: [], evening: [] });
+  });
+});
+
+describe("sameWeek", () => {
+  const week = mockupWeek();
+  it("compares the full week, active flags and order included", () => {
+    expect(sameWeek(week, toWeek(JSON.parse(JSON.stringify(week))))).toBe(true);
+    expect(sameWeek(week, removeItem(addItem(week, "morning", "Sérum", "all"), "morning", "Sérum", "all"))).toBe(true);
+    expect(sameWeek(week, setActive(week, "evening", "Rétinol 0,2 %", true, "tuesday"))).toBe(false);
+    const swapped = toWeek(week);
+    swapped.monday.morning.reverse();
+    expect(sameWeek(week, swapped)).toBe(false);
+    expect(sameWeek(week, addItem(week, "morning", "Sérum", "sunday"))).toBe(false);
   });
 });
 

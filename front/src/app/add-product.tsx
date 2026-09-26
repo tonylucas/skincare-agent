@@ -7,7 +7,6 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Icon } from "@/components/Icon";
 import { IconButton } from "@/components/IconButton";
-import { Note } from "@/components/Note";
 import { PlateRow } from "@/components/PlateRow";
 import { ChoiceGroup } from "@/components/routine/ChoiceGroup";
 import { Sheet } from "@/components/Sheet";
@@ -28,22 +27,21 @@ export default function AddProduct() {
   const params = useLocalSearchParams<{ moment?: Moment; day?: Day }>();
   const fromDay = DAYS.find((d) => d.day === params.day);
   const other = fromDay ?? today();
-  const { store, week, save, error, reset } = useRoutineWeek();
+  const { store, week, edit } = useRoutineWeek();
   const [name, setName] = useState("");
   const [moments, setMoments] = useState<Moment[]>([params.moment === "evening" ? "evening" : "morning"]);
   const [scope, setScope] = useState<Scope>(fromDay?.day ?? "all");
 
   const where = WHERE[moments.length === 2 ? "both" : moments[0]];
   const label = name.trim();
-  // Never save over a routine that has not loaded: it would erase it.
+  // Never build on a routine that has not loaded: saving it would erase the stored one.
   const ready = !!store.data && !!label;
 
   const submit = () => {
     if (!ready) return;
-    reset();
-    const next = moments.reduce((w, m) => addItem(w, m, label, scope), week);
-    // Back to the routine, which shows the new tag.
-    save(next, { onSuccess: () => router.back() });
+    // Into the draft only: the routine shows the new tag, saved on "Enregistrer".
+    edit(moments.reduce((w, m) => addItem(w, m, label, scope), week));
+    router.back();
   };
   const toggleMoment = (m: Moment) =>
     setMoments((current) =>
@@ -74,7 +72,6 @@ export default function AddProduct() {
           />
         </View>
       ) : null}
-      {error ? <Note>{error.message}</Note> : null}
       <ChoiceGroup
         label="Quand"
         choices={MOMENTS.map((m) => ({

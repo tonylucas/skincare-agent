@@ -26,6 +26,16 @@ export function toWeek(days: Record<string, DayRoutine> | undefined): Week {
   ) as Week;
 }
 
+/**
+ * Same week, as the API compares before storing a version: all 7 days, both moments,
+ * each product's name, active flag and position.
+ */
+export function sameWeek(a: Week, b: Week): boolean {
+  const key = (week: Week) =>
+    JSON.stringify(WEEK.map((day) => MOMENTS.map((m) => week[day][m].map((i) => [i.name, i.active]))));
+  return key(a) === key(b);
+}
+
 export function isEmptyWeek(week: Week): boolean {
   return WEEK.every((day) => MOMENTS.every((m) => week[day][m].length === 0));
 }

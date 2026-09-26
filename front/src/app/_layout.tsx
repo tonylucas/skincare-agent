@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useThemePreference } from "@/hooks/useThemePreference";
 import { queryClient } from "@/lib/queryClient";
+import { RoutineDraftProvider } from "@/lib/routineDraft";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -53,8 +54,9 @@ function RootStack() {
   const { scheme } = useThemePreference();
   if (loading) return null;
 
+  // Keyed by account: an unsaved routine never carries over to another session.
   return (
-    <>
+    <RoutineDraftProvider key={session?.user.id ?? "signed-out"}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!session}>
@@ -67,6 +69,6 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
-    </>
+    </RoutineDraftProvider>
   );
 }
