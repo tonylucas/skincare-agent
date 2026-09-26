@@ -1,4 +1,4 @@
-.PHONY: install api test lint format db types normalize-stores deploy
+.PHONY: install api test lint format db types deploy
 
 install:
 	uv sync
@@ -24,11 +24,6 @@ types:
 	uv run python -c 'import json; from skincare.api import app; print(json.dumps(app.openapi()))' > front/openapi.json
 	cd front && npx openapi-typescript openapi.json -o src/api/schema.d.ts && rm openapi.json
 	supabase gen types typescript --linked --schema public > front/src/lib/database.types.ts
-
-# Once before the Expo front goes live: rewrites legacy store blobs in the current shape.
-# Dry run by default; `make normalize-stores ARGS=--write` applies it.
-normalize-stores:
-	uv run python -m skincare.normalize_stores $(ARGS)
 
 # One machine: a second one doubles the bill without adding anything a single user
 # notices at this traffic.

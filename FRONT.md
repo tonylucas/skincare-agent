@@ -56,10 +56,9 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
   avec `openapi-typescript`, et `front/src/lib/database.types.ts` avec
   `supabase gen types`. Les deux fichiers générés sont commités.
 - `stores.data` (jsonb) est typé avec `components["schemas"]["Store"]` : il est écrit
-  par `model_dump(mode="json")`, donc a la même forme que `GET /store` — à condition
-  d'avoir été réécrit par les modèles actuels. Les lignes écrites par l'ancienne app
-  gardent des formes héritées (causes en texte, `target` libre, pas de `level`) :
-  `make normalize-stores ARGS=--write`, une fois, avant la mise en ligne du front.
+  par `model_dump(mode="json")`, donc a la même forme que `GET /store`. Les stores
+  écrits par l'ancienne app ont été remis dans ce format le 26/09/2026 ; l'API écrit
+  toujours le format courant.
 - Les messages `detail` de l'API sont déjà en français et s'affichent tels quels.
   Les deux 503 se distinguent par `code` : `service_busy` (plafond global du jour
   atteint) contre service suspendu (`SKINCARE_PAUSED`).

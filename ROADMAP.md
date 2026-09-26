@@ -187,9 +187,7 @@ Règles déjà tranchées :
       *Site URL* et les *Redirect URLs* de Supabase (encore réglées pour Streamlit), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
-- [ ] **Avant la mise en ligne** : `make normalize-stores ARGS=--write` réécrit les
-      stores de l'ancienne app dans la forme que le front lit (causes structurées,
-      `when`, `level`). Vérifier le délai d'inactivité du proxy Fly pour `POST /analyses`
+- [ ] **Avant la mise en ligne** : vérifier le délai d'inactivité du proxy Fly pour `POST /analyses`
       (jusqu'à 60 s sans octet) ; s'il coupe, garder la connexion vivante ou passer à un
       identifiant de tâche.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches

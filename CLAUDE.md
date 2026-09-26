@@ -19,8 +19,7 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 `make test`, `make lint`, `make format`, `make api` (FastAPI), `make db` (migrations),
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
-tout changement des modèles, de l'API ou du schéma SQL), `make normalize-stores`
-(réécriture des anciens stores, à blanc sans `ARGS=--write`). Python toujours via
+tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
 `uv run`.
 
 Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run typecheck`,
