@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 25/09/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 26/09/2026).
 
 ## Contrainte structurante
 
@@ -188,6 +188,20 @@ de prompt qui l'a produite. Il manque le signal.
       « Sign in with Apple » si une connexion tierce est proposée.
 - [ ] Ne **pas** emballer la PWA dans une coquille web : Apple rejette les wrappers au
       titre de la fonctionnalité minimale. La route du store, c'est une vraie UI native.
+
+## Fonctionnalités à venir, pas encore planifiées
+
+- [ ] **Page « Mes produits »** : tous les produits de la personne, qu'elle gère à un seul
+      endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans
+      les mettre dans une routine (le flacon en réserve, le produit mis de côté).
+      Aujourd'hui un produit n'existe qu'à l'intérieur d'une version de routine : il faut
+      une liste propre au compte dans le store (`Store.products`), alimentée
+      automatiquement par la routine, et dans laquelle l'ajout à la routine vient piocher
+      (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
+      de « Mes produits ».
+- [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
+      page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
+      mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).
 
 ---
 
