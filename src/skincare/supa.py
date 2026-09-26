@@ -14,24 +14,18 @@ a front holding the user's JWT could otherwise write any size of text into it an
 the API's limits (the bill follows). Both go through the secret key
 (`SUPABASE_SECRET_KEY`), which bypasses RLS: the store write filters on the `user_id`
 that Supabase auth returned, never on a value the caller sends. That key exists
-server-side only (API, Streamlit), never in a front.
+server-side only (the API), never in a front.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-from datetime import UTC, datetime
 
 from dotenv import load_dotenv
 from supabase import Client, create_client
 
 logger = logging.getLogger(__name__)
-
-
-def configured() -> bool:
-    load_dotenv()
-    return bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_PUBLISHABLE_KEY"))
 
 
 def paused() -> bool:
@@ -60,7 +54,7 @@ _secret_missing_logged = False
 
 
 def _secret_client() -> Client | None:
-    """The RLS-bypassing client, for the shared product cache only. None when unset."""
+    """The RLS-bypassing client, for the server's writes only. None when unset."""
     global _secret, _secret_missing_logged
     if _secret is None:
         load_dotenv()
@@ -92,50 +86,13 @@ def from_access_token(token: str) -> Database:
     """A user's session for an HTTP API that receives their access token (JWT).
 
     The token is checked by Supabase auth (raises if invalid or expired), then carried
-    by every PostgREST request, table() and rpc() alike, so RLS applies as for sign_in.
+    by every PostgREST request, table() and rpc() alike, so RLS applies to every read.
     """
     client = _client()
     response = client.auth.get_user(token)
     if response is None:
         raise ValueError("Missing access token.")
     client.postgrest.auth(token)
-    return Database(client, response.user.id)
-
-
-def sign_in(email: str, password: str) -> Database:
-    client = _client()
-    response = client.auth.sign_in_with_password({"email": email, "password": password})
-    return Database(client, response.user.id)
-
-
-def restore(refresh_token: str) -> Database:
-    """Rebuild a session from a refresh token kept in the browser.
-
-    The access token is never stored: it lives an hour and is re-minted here. A refresh
-    token that Supabase has revoked or rotated away simply raises, and the caller falls
-    back to the login screen.
-    """
-    client = _client()
-    response = client.auth.refresh_session(refresh_token)
-    return Database(client, response.user.id)
-
-
-def sign_up(email: str, password: str) -> Database | None:
-    """Create the account. Returns None when the project requires an email confirmation.
-
-    Only called once the health-data consent box is ticked, so the account carries the
-    date of that consent: it is what shows, later, that the processing had a basis.
-    """
-    client = _client()
-    response = client.auth.sign_up(
-        {
-            "email": email,
-            "password": password,
-            "options": {"data": {"health_data_consent_at": datetime.now(UTC).isoformat()}},
-        }
-    )
-    if response.session is None:
-        return None
     return Database(client, response.user.id)
 
 
@@ -146,20 +103,14 @@ class Database:
         self.client = client
         self.user_id = user_id
 
-    @property
-    def refresh_token(self) -> str:
-        """The only credential worth keeping in the browser, and the least dangerous."""
-        session = self.client.auth.get_session()
-        return session.refresh_token if session else ""
-
     # -- the store, one JSON blob per user ---------------------------------------
     def read_store(self) -> dict | None:
         rows = self.client.table("stores").select("data").execute().data
         return rows[0]["data"] if rows else None
 
     def write_store(self, data: dict) -> None:
-        # user_id comes from Supabase auth (sign-in, refresh or access token), never from
-        # the request: with RLS bypassed, it is the boundary.
+        # user_id comes from Supabase auth (the checked access token), never from the
+        # request: with RLS bypassed, it is the boundary.
         client = _secret_client()
         if client is None:
             raise RuntimeError("SUPABASE_SECRET_KEY manquante : impossible d'enregistrer.")
@@ -198,7 +149,7 @@ class Database:
     def add_alias(self, key: str, canonical: str) -> None:
         _fill_cache("product_aliases", {"normalized": key, "canonical": canonical})
 
-    # -- quotas and account ------------------------------------------------------
+    # -- quotas ------------------------------------------------------------------
     def consume(self, kind: str) -> str:
         """Book one analysis or one chat message: "ok", "user" or "global".
 
@@ -215,19 +166,3 @@ class Database:
         """
         rows = self.client.table("quota_limits").select("kind, per_user").execute().data
         return {row["kind"]: row["per_user"] for row in rows}
-
-    def credits(self) -> dict[str, int]:
-        """Extra units granted to this account, spent once the day's quota is used up."""
-        rows = self.client.table("quota_credits").select("kind, remaining").execute().data
-        return {row["kind"]: row["remaining"] for row in rows}
-
-    def usage_today(self) -> dict:
-        # "today" is a Postgres date literal, resolved server-side like the `current_date`
-        # used by consume_quota — computing the date here would use the wrong clock.
-        rows = self.client.table("usage").select("*").eq("day", "today").execute().data
-        return rows[0] if rows else {"analyses": 0, "chat_messages": 0}
-
-    def delete_account(self) -> None:
-        """Erase the account and, by cascade, everything attached to it."""
-        self.client.rpc("delete_account", {}).execute()
-        self.client.auth.sign_out()

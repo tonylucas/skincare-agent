@@ -13,9 +13,8 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
    consommé, pas d'appel au modèle, réponse instantanée.
 2. **Le serveur**, avant de débiter le quota, **refait les contrôles qui engagent le coût
    ou la loi** (vide, longueur, âge écrit en clair). Un contrôle du front améliore
-   l'expérience, il ne protège rien : il se contourne. Aujourd'hui front et serveur sont
-   le même processus Streamlit ; la distinction comptera le jour où l'UI passera sur une
-   API (lot 5).
+   l'expérience, il ne protège rien : il se contourne. Front (Expo) et serveur (l'API)
+   sont séparés : c'est à l'API de refaire ces contrôles.
 3. **Le modèle**, pendant l'appel qu'il fait déjà : la recherche produit interroge le
    modèle pour chaque produit, un champ `categorie` suffit à classer chacun sans appel de
    plus. Les refus de contenu (signe médical, mineur, hors sujet) sortent de l'analyse

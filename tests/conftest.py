@@ -17,9 +17,6 @@ class FakeDatabase:
         self.service_exhausted = False  # stands for the service-wide daily ceiling
         self.ceilings = {"analyses": 5, "chat_messages": 30}
         self.granted = {"analyses": 0, "chat_messages": 0}
-        self.deleted = False
-
-    refresh_token = "jeton-de-test"
 
     def read_store(self) -> dict | None:
         return self.store
@@ -62,26 +59,10 @@ class FakeDatabase:
     def limits(self) -> dict[str, int]:
         return dict(self.ceilings)
 
-    def credits(self) -> dict[str, int]:
-        return {kind: n for kind, n in self.granted.items() if n}
-
-    def usage_today(self) -> dict:
-        return dict(self.used)
-
-    def delete_account(self) -> None:
-        self.deleted = True
-
 
 @pytest.fixture
 def db() -> FakeDatabase:
     return FakeDatabase()
-
-
-@pytest.fixture(autouse=True)
-def no_browser_cookie(monkeypatch):
-    """Without a secret the app keeps no cookie, which is what the tests want: the fake
-    database is injected straight into the session."""
-    monkeypatch.setenv("SKINCARE_COOKIE_SECRET", "")
 
 
 @pytest.fixture(autouse=True)

@@ -9,10 +9,10 @@ primary_region = "cdg"
   # the machine in seconds, without a rebuild. That is what makes the kill switch usable.
 
 [http_service]
-  internal_port = 8501
+  internal_port = 8000
   force_https = true
   # Always on: a stopped machine means a cold start of several seconds on the first
-  # visit, and Streamlit keeps each session in the process's memory anyway.
+  # request, and an analysis already makes the person wait up to a minute.
   auto_stop_machines = "off"
   auto_start_machines = true
   min_machines_running = 1
@@ -22,10 +22,10 @@ primary_region = "cdg"
     interval = "30s"
     timeout = "5s"
     method = "GET"
-    path = "/_stcore/health"
+    path = "/health"
 
 [[vm]]
   size = "shared-cpu-1x"
-  # Measured in the image: 220 MB once Streamlit, LangChain, LangGraph, pandas and the
-  # SDKs are all imported. Sessions add little on top.
+  # Measured at 220 MB when the image still carried Streamlit and pandas on top of
+  # LangChain, LangGraph and the SDKs; the API alone needs less.
   memory = "512mb"
