@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      analysis_jobs: {
+        Row: {
+          analysis_created_at: string | null
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          kind: string
+          routine_version: number
+          status: string
+          user_id: string
+        }
+        Insert: {
+          analysis_created_at?: string | null
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          kind: string
+          routine_version: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          analysis_created_at?: string | null
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          routine_version?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       product_aliases: {
         Row: {
           canonical: string

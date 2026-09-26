@@ -1,11 +1,13 @@
 """The HTTP API on a fake database and a fake model: no network, no Supabase, no Azure."""
 
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, supa
+from skincare import api, jobs, supa
 from skincare.llm import get_llm
 from skincare.models import DayRoutine, RoutineItem, Store
 from skincare.storage import load_store, save_store
@@ -98,19 +100,60 @@ def test_context_is_capped(client, db):
     assert load_store(db).symptoms == "rougeurs"
 
 
-def test_analysis_is_saved_with_the_renamed_products(client, db):
+def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, db):
     seed(db, "Cleanser")
     response = client.post("/analyses", json={"kind": "symptoms"})
 
-    assert response.status_code == 200
-    assert response.json()["score"] == 6
+    # The TestClient runs the background task before returning: the job is already done.
+    assert response.status_code == 202
+    job = response.json()
+    assert (job["status"], job["kind"], job["routine_version"]) == ("running", "symptoms", 1)
     store = load_store(db)
     assert len(store.analyses) == 1
-    # The response models change the schema, never the payload the front already reads.
-    assert response.json() == store.analyses[0].model_dump(mode="json")
+    assert store.analyses[0].score == 6
+    assert db.jobs[0]["status"] == "done"
+    assert db.jobs[0]["analysis_created_at"] == store.analyses[0].created_at
+    assert db.jobs[0]["finished_at"] is not None
     assert client.get("/store").json() == store.model_dump(mode="json")
     assert store.versions[0].products() == ["renseigne"]
     assert db.used["analyses"] == 1
+
+
+def test_one_running_analysis_per_account_costs_no_second_credit(client, db):
+    seed(db, "Cleanser")
+    db.start_job("symptoms", 1)
+
+    response = client.post("/analyses", json={"kind": "symptoms"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Une analyse est déjà en cours."
+    assert db.used["analyses"] == 0
+    assert len(db.jobs) == 1
+
+
+def test_a_stale_running_job_is_reclaimed(client, db):
+    seed(db, "Cleanser")
+    db.start_job("symptoms", 1)
+    db.jobs[0]["created_at"] -= timedelta(minutes=11)
+
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert [j["status"] for j in db.jobs] == ["failed", "done"]
+    assert db.jobs[0]["error"] == jobs.INTERRUPTED
+
+
+def test_startup_fails_the_jobs_a_restart_killed(monkeypatch):
+    calls = []
+    monkeypatch.setattr(supa, "interrupt_running_jobs", calls.append)
+    with TestClient(api.app):
+        pass
+    assert calls == [jobs.INTERRUPTED]
+
+    def down(error):
+        raise RuntimeError("Supabase injoignable")
+
+    monkeypatch.setattr(supa, "interrupt_running_jobs", down)
+    with TestClient(api.app) as client:  # the API still starts
+        assert client.get("/health").status_code == 200
 
 
 def test_analysis_keeps_what_was_edited_during_the_run(client, db, llm):
@@ -123,7 +166,7 @@ def test_analysis_keeps_what_was_edited_during_the_run(client, db, llm):
         save_store(db, store)
 
     llm.during = edit
-    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 200
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
 
     store = load_store(db)
     assert store.symptoms == "modifié pendant l'analyse"
@@ -137,6 +180,7 @@ def test_nothing_to_analyse_costs_no_quota(client, db, kind):
         seed(db, "Cleanser")  # a routine, but no symptom analysis to review it against
     assert client.post("/analyses", json={"kind": kind}).status_code == 422
     assert db.used["analyses"] == 0
+    assert db.jobs == []
 
 
 def test_quota_and_kill_switch(client, db, monkeypatch):
@@ -145,6 +189,9 @@ def test_quota_and_kill_switch(client, db, monkeypatch):
     response = client.post("/analyses", json={"kind": "symptoms"})
     assert response.status_code == 429
     assert "Limite de 5 analyses" in response.json()["detail"]
+    # The job was opened before the quota said no: closed at once, so it blocks nothing.
+    assert db.jobs[-1]["status"] == "failed"
+    assert db.jobs[-1]["error"] == response.json()["detail"]
 
     db.used["analyses"], db.service_exhausted = 0, True
     response = client.post("/analyses", json={"kind": "symptoms"})
@@ -163,9 +210,9 @@ def test_agent_failure_does_not_leak(client, db, llm):
         raise RuntimeError("https://secret-endpoint.azure.com down")
 
     llm.during = boom
-    response = client.post("/analyses", json={"kind": "symptoms"})
-    assert response.status_code == 502
-    assert "secret-endpoint" not in response.text
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert db.jobs[0]["status"] == "failed"
+    assert db.jobs[0]["error"] == jobs.FAILED
     assert load_store(db).analyses == []
 
 
@@ -188,4 +235,4 @@ def test_the_schema_carries_the_computed_labels():
     assert "when" in schemas["Adjustment"]["properties"]
     assert "level" in schemas["Analysis"]["properties"]
     assert "status_label" in schemas["CauseReview"]["properties"]
-    assert {"Store", "RoutineOut", "ChatOut"} <= schemas.keys()
+    assert {"Store", "RoutineOut", "ChatOut", "AnalysisJob"} <= schemas.keys()

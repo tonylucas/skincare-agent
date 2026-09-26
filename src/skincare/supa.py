@@ -14,16 +14,19 @@ a front holding the user's JWT could otherwise write any size of text into it an
 the API's limits (the bill follows). Both go through the secret key
 (`SUPABASE_SECRET_KEY`), which bypasses RLS: the store write filters on the `user_id`
 that Supabase auth returned, never on a value the caller sends. That key exists
-server-side only (the API), never in a front.
+server-side only (the API), never in a front. The analysis jobs follow the same rule,
+and so does a background analysis's reading (`Database.detached`), which is why the
+store read filters on `user_id` too.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+from datetime import UTC, datetime
 
 from dotenv import load_dotenv
-from supabase import Client, create_client
+from supabase import Client, PostgrestAPIError, create_client
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +73,30 @@ def _secret_client() -> Client | None:
     return _secret
 
 
+def _writer() -> Client:
+    client = _secret_client()
+    if client is None:
+        raise RuntimeError("SUPABASE_SECRET_KEY manquante : impossible d'enregistrer.")
+    return client
+
+
+def interrupt_running_jobs(error: str) -> None:
+    """Fail every job still marked running, for every account: called at startup.
+
+    A restart kills the background tasks, so any running row is an orphan that would keep
+    its owner blocked by the one-running-job index.
+    """
+    # ponytail: right while the API runs on a single machine (fly.toml); with several,
+    # one machine's startup would fail the others' live jobs: move to a real queue then.
+    _writer().table("analysis_jobs").update(
+        {"status": "failed", "error": error, "finished_at": _now()}
+    ).eq("status", "running").execute()
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
 def _fill_cache(table: str, row: dict) -> None:
     # The cache is an optimisation: a failed write must never break the analysis.
     try:
@@ -104,19 +131,67 @@ class Database:
         self.user_id = user_id
 
     # -- the store, one JSON blob per user ---------------------------------------
+    def detached(self) -> Database:
+        """The same user, read through the secret key instead of their JWT.
+
+        For work that outlives the request (a background analysis): the access token may
+        expire mid-run. Only reads that filter on `user_id` explicitly are safe on it.
+        """
+        return Database(_writer(), self.user_id)
+
     def read_store(self) -> dict | None:
-        rows = self.client.table("stores").select("data").execute().data
+        # Redundant under RLS, but the only boundary on a detached() session.
+        rows = self.client.table("stores").select("data").eq("user_id", self.user_id).execute().data
         return rows[0]["data"] if rows else None
 
     def write_store(self, data: dict) -> None:
         # user_id comes from Supabase auth (the checked access token), never from the
         # request: with RLS bypassed, it is the boundary.
-        client = _secret_client()
-        if client is None:
-            raise RuntimeError("SUPABASE_SECRET_KEY manquante : impossible d'enregistrer.")
-        client.table("stores").upsert(
+        _writer().table("stores").upsert(
             {"user_id": self.user_id, "data": data}, on_conflict="user_id"
         ).execute()
+
+    # -- analysis jobs, written with the secret key like the store ----------------
+    def start_job(self, kind: str, routine_version: int) -> dict | None:
+        """Insert a running job, or None when this account already has one running."""
+        try:
+            rows = (
+                _writer()
+                .table("analysis_jobs")
+                .insert({"user_id": self.user_id, "kind": kind, "routine_version": routine_version})
+                .execute()
+                .data
+            )
+        except PostgrestAPIError as error:
+            if error.code == "23505":  # unique_violation: the one-running-job index
+                return None
+            raise
+        return rows[0]
+
+    def finish_job(self, job_id: str, analysis_created_at: datetime) -> None:
+        self._end_job(job_id, status="done", analysis_created_at=analysis_created_at.isoformat())
+
+    def fail_job(self, job_id: str, error: str) -> None:
+        self._end_job(job_id, status="failed", error=error)
+
+    def _end_job(self, job_id: str, **fields) -> None:
+        _writer().table("analysis_jobs").update({**fields, "finished_at": _now()}).eq(
+            "id", job_id
+        ).eq("user_id", self.user_id).execute()
+
+    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+        """Fail this account's running jobs started before `before`; True if any was."""
+        rows = (
+            _writer()
+            .table("analysis_jobs")
+            .update({"status": "failed", "error": error, "finished_at": _now()})
+            .eq("user_id", self.user_id)
+            .eq("status", "running")
+            .lt("created_at", before.isoformat())
+            .execute()
+            .data
+        )
+        return bool(rows)
 
     # -- product research cache, shared by every user ----------------------------
     def product(self, key: str) -> dict | None:

@@ -3,6 +3,9 @@ object replaces Supabase entirely — no network, no local Postgres, no service 
 
 from __future__ import annotations
 
+import uuid
+from datetime import UTC, datetime
+
 import pytest
 
 
@@ -17,12 +20,49 @@ class FakeDatabase:
         self.service_exhausted = False  # stands for the service-wide daily ceiling
         self.ceilings = {"analyses": 5, "chat_messages": 30}
         self.granted = {"analyses": 0, "chat_messages": 0}
+        self.jobs: list[dict] = []
+
+    def detached(self) -> FakeDatabase:
+        return self
 
     def read_store(self) -> dict | None:
         return self.store
 
     def write_store(self, data: dict) -> None:
         self.store = data
+
+    def start_job(self, kind: str, routine_version: int) -> dict | None:
+        """Same refusal as the partial unique index: one running job per account."""
+        if any(job["status"] == "running" for job in self.jobs):
+            return None
+        job = {
+            "id": str(uuid.uuid4()),
+            "kind": kind,
+            "status": "running",
+            "routine_version": routine_version,
+            "error": None,
+            "analysis_created_at": None,
+            "created_at": datetime.now(UTC),
+            "finished_at": None,
+        }
+        self.jobs.append(job)
+        return dict(job)
+
+    def _end_job(self, job_id: str, **fields) -> None:
+        job = next(job for job in self.jobs if job["id"] == job_id)
+        job.update(fields, finished_at=datetime.now(UTC))
+
+    def finish_job(self, job_id: str, analysis_created_at: datetime) -> None:
+        self._end_job(job_id, status="done", analysis_created_at=analysis_created_at)
+
+    def fail_job(self, job_id: str, error: str) -> None:
+        self._end_job(job_id, status="failed", error=error)
+
+    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+        stale = [j for j in self.jobs if j["status"] == "running" and j["created_at"] < before]
+        for job in stale:
+            self._end_job(job["id"], status="failed", error=error)
+        return bool(stale)
 
     def product(self, key: str) -> dict | None:
         row = self.products.get(key)

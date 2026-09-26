@@ -188,9 +188,8 @@ Règles déjà tranchées :
       *Site URL* et les *Redirect URLs* de Supabase (encore réglées pour Streamlit), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
-- [ ] **Avant la mise en ligne** : vérifier le délai d'inactivité du proxy Fly pour `POST /analyses`
-      (jusqu'à 60 s sans octet) ; s'il coupe, garder la connexion vivante ou passer à un
-      identifiant de tâche.
+- [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
+      la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
       sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
       graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
@@ -287,10 +286,9 @@ ce qui suit.
       déposer une fiche fausse sous le nom d'un vrai produit, lue par tous. Bornée par le
       cadrage `[[[ ]]]` et la consigne, pas impossible. Parade : ne mettre en cache que
       sous le nom saisi, ou relire les fiches avant de les partager.
-- [ ] **Jeton expiré pendant une longue analyse** : l'API valide le jeton à l'arrivée, puis
-      enregistre une minute plus tard avec le même. Un front qui enverrait un jeton sur le
-      point d'expirer perdrait l'analyse, crédit débité. supabase-js rafraîchit assez tôt
-      pour que ça ne se produise pas en usage normal.
+- [x] **Jeton expiré pendant une longue analyse** (26/09/2026) : l'analyse tourne en tâche
+      de fond et lit puis écrit avec la clé secrète, filtrée sur l'utilisateur vérifié à
+      l'arrivée (`Database.detached`) ; le jeton ne sert plus qu'à la requête initiale.
 
 - [ ] **Le nœud `research` est séquentiel** : un appel modèle par produit, l'un après
       l'autre, d'où une analyse d'environ une minute. Le paralléliser est le gain le plus
@@ -299,12 +297,13 @@ ce qui suit.
       réécrit en entier, sans contrôle de version : l'onglet qui écrit en dernier écrase
       l'autre. `stores.updated_at` existe mais n'est ni lu ni écrit. Le chat a rendu le
       cas nettement plus probable qu'avant.
-- [ ] **Une analyse interrompue consomme son crédit sans rien afficher.** Le double clic
-      et le rechargement de page ne relancent plus d'analyse (front V2 : une seule à la
-      fois, `?run=` retiré de l'URL), et si la connexion tombe, le front retrouve le
-      résultat enregistré. Mais un proxy qui coupe la requête avant la fin laisse une
-      analyse payée et, selon le moment, pas enregistrée. Parade durable : un identifiant
-      de tâche côté serveur.
+- [ ] **Une analyse échouée ou interrompue consomme son crédit.** Côté serveur, c'est
+      désormais une tâche (26/09/2026, table `analysis_jobs`) :
+      `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
+      `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
+      crédit débité). Un redémarrage clôt les tâches orphelines au démarrage (une seule
+      machine ; une vraie file s'il y en a plusieurs). Reste : le front qui lit la table,
+      et rembourser le crédit d'une analyse échouée.
 - [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.

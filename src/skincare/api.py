@@ -6,10 +6,11 @@ one JSON blob per user, and two writers would overwrite each other's changes.
 
 import logging
 import os
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
@@ -19,9 +20,10 @@ from skincare import chat, supa
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
-from skincare.agent import run_analysis
+from skincare import jobs
+from skincare.jobs import AnalysisJob
 from skincare.llm import get_llm
-from skincare.models import DAYS, Analysis, Day, DayRoutine, Store
+from skincare.models import DAYS, Day, DayRoutine, Store
 from skincare.storage import UnreadableStore, load_store, save_store
 from skincare.supa import Database
 
@@ -32,7 +34,20 @@ MAX_TEXT = 2000
 MAX_NAME = 120
 MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per analysis
 
-app = FastAPI(title="Skincare API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # A restart killed whatever ran in the background: close those jobs, or their owners
+    # stay blocked by the one-running-analysis index.
+    try:
+        supa.interrupt_running_jobs(jobs.INTERRUPTED)
+    except Exception:
+        # Never block the startup on it: the stale check in jobs.start is the fallback.
+        logger.exception("Impossible de clore les analyses interrompues.")
+    yield
+
+
+app = FastAPI(title="Skincare API", lifespan=lifespan)
 
 
 @app.exception_handler(UnreadableStore)
@@ -174,8 +189,9 @@ def save_context(body: ContextIn, db: DB) -> None:
     save_store(db, store)
 
 
-@app.post("/analyses")
-def analyse(body: AnalysisIn, db: DB, llm: LLM) -> Analysis:
+@app.post("/analyses", status_code=202)
+def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
+    """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
     store = load_store(db)
@@ -190,27 +206,20 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM) -> Analysis:
             "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
             "routine est censée te sortir.",
         )
+    # The job before the quota: the database refuses a second running one, so a double
+    # click or a second tab spends no credit.
+    job = jobs.start(db, body.kind, current.version)
+    if job is None:
+        raise HTTPException(409, "Une analyse est déjà en cours.")
     # Booked before the model is called: the quota caps the bill, so the attempt spends it.
-    book(db, "analyses")
     try:
-        analysis = run_analysis(
-            db, current, store.symptoms, store.profile, baseline=baseline, llm=llm
-        )
-    except Exception:
-        logger.exception("L'analyse a échoué.")
-        raise HTTPException(502, "L'analyse a échoué. Réessaie dans un instant.") from None
-    # The run takes up to a minute: saving `store` would erase whatever was written
-    # meanwhile. So reload, and replay the product renames onto the same version.
-    # ponytail: last write wins in the few ms between reload and save; a compare-and-swap
-    # on a revision column if two devices ever collide there.
-    fresh = load_store(db)
-    target = fresh.get_version(current.version)
-    for product in analysis.products:
-        if product.entered_name and target is not None:
-            target.rename(product.entered_name, product.name)
-    fresh.analyses.append(analysis)
-    save_store(db, fresh)
-    return analysis
+        book(db, "analyses")
+    except Exception as refusal:
+        # Closed at once, or the account stays blocked until the stale check frees it.
+        db.fail_job(job.id, getattr(refusal, "detail", jobs.FAILED))
+        raise
+    background.add_task(jobs.run, db, job.id, current, store.symptoms, store.profile, baseline, llm)
+    return job
 
 
 @app.post("/chat")
