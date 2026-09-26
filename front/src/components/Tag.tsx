@@ -42,11 +42,13 @@ export function Tag({ label, variant = "normal", onPress, accessibilityLabel }: 
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={`min-h-11 flex-row items-center gap-1.5 rounded-[22px] px-3.5 active:opacity-70 ${box}`}
+      className={`min-h-11 max-w-full flex-row items-center gap-1.5 rounded-[22px] px-3.5 active:opacity-70 ${box}`}
     >
       {variant === "add" ? <Icon name="plus" size={18} className={iconColor} /> : null}
+      {/* Canonical product names run long: one line, cut at the end; the label keeps it whole. */}
       <Text
-        className={`text-[15px] leading-5 ${variant === "add" ? "font-sans-semibold" : "font-sans-medium"} ${text}`}
+        numberOfLines={1}
+        className={`shrink text-[15px] leading-5 ${variant === "add" ? "font-sans-semibold" : "font-sans-medium"} ${text}`}
       >
         {label}
       </Text>
