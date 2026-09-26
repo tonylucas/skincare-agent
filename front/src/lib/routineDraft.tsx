@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
-import type { Week } from "./routine";
+import type { Draft } from "./routine";
 
-type DraftState = { draft: Week | null; setDraft: Dispatch<SetStateAction<Week | null>> };
+type DraftState = { draft: Draft | null; setDraft: Dispatch<SetStateAction<Draft | null>> };
 
 const DraftContext = createContext<DraftState>({ draft: null, setDraft: () => {} });
 
@@ -11,7 +11,7 @@ const DraftContext = createContext<DraftState>({ draft: null, setDraft: () => {}
  * and kept across tab switches. `null` means no pending change.
  */
 export function RoutineDraftProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState<Week | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   return <DraftContext.Provider value={{ draft, setDraft }}>{children}</DraftContext.Provider>;
 }
 

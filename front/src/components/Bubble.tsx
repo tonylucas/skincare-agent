@@ -9,8 +9,9 @@ export function Bubble({ from, children }: BubbleProps) {
   const me = from === "me";
   return (
     <View
-      accessible
-      accessibilityLabel={`${me ? "Toi" : "Réponse"} : ${children}`}
+      // Only my bubble is one element: the answer exposes its text and links, not raw Markdown.
+      accessible={me}
+      accessibilityLabel={me ? `Toi : ${children}` : undefined}
       className={`max-w-[300px] rounded-[20px] px-4 py-3 ${
         me ? "self-end rounded-br-md bg-ink" : "self-start rounded-bl-md bg-surface"
       }`}

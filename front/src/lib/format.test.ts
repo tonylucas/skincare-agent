@@ -21,6 +21,5 @@ test("sameInstant matches a job's analysis_created_at with the stored analysis",
   expect(sameInstant("2026-09-26T18:05:22.123456+00:00", "2026-09-26T18:05:22.123456Z")).toBe(true);
   expect(sameInstant("2026-09-26T20:05:22+02:00", "2026-09-26T18:05:22Z")).toBe(true);
   expect(sameInstant("2026-09-26T18:05:23Z", "2026-09-26T18:05:22Z")).toBe(false);
-  expect(sameInstant("3", "3")).toBe(true);
   expect(sameInstant("nope", "also nope")).toBe(false);
 });

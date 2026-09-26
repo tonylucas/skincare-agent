@@ -3,11 +3,11 @@ import { View } from "react-native";
 
 import { Note } from "@/components/Note";
 import { TextLink } from "@/components/TextLink";
-import { useRoutineWeek } from "@/hooks/useRoutineWeek";
+import { useRoutineDraft } from "@/hooks/useRoutineDraft";
 
 /** Ma peau, while the routine has unsaved changes: the analysis reads the saved version. */
 export function UnsavedRoutine() {
-  const { dirty } = useRoutineWeek();
+  const { dirty } = useRoutineDraft();
   if (!dirty) return null;
   return (
     <View>

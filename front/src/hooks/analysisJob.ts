@@ -8,6 +8,18 @@ import { supabase } from "@/lib/supabase";
 // PostgREST "table not in the schema cache" / Postgres "undefined table": the
 // analysis_jobs migration is not pushed yet, so there is simply no job.
 const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
+// The API's jobs.STALE_AFTER: a job running longer is an orphan, reclaimed by the next start.
+const STALE_AFTER_MS = 10 * 60_000;
+
+/**
+ * The status the app acts on: an orphaned running job counts as failed, so Ma peau offers
+ * a new start (whose POST reclaims it) instead of waiting forever.
+ */
+export function jobStatus(job: AnalysisJob | null | undefined, now = Date.now()): AnalysisJob["status"] | null {
+  if (!job) return null;
+  if (job.status === "running" && now - Date.parse(job.created_at) > STALE_AFTER_MS) return "failed";
+  return job.status;
+}
 
 /** The account's latest analysis job (RLS returns only this user's rows), or null. */
 export async function fetchLatestJob(queryClient: QueryClient): Promise<AnalysisJob | null> {
@@ -37,6 +49,6 @@ export function useLatestJob() {
     queryKey: queryKeys.latestJob,
     queryFn: () => fetchLatestJob(queryClient),
     // ponytail: polling, not Realtime; switch if the 2 s reads ever matter.
-    refetchInterval: (query) => (query.state.data?.status === "running" ? 2000 : false),
+    refetchInterval: (query) => (jobStatus(query.state.data) === "running" ? 2000 : false),
   });
 }

@@ -3,7 +3,7 @@ import type { Day } from "@/api/types";
 import { DAYS } from "./days";
 import {
   MOMENTS, addItem, baseOf, changedDays, dayTags, describeException, exceptionOf, rebuildWeek, removeItem,
-  sameWeek, savedAgo, setActive, toWeek, type Moment, type Week,
+  sameWeek, savedAgo, setActive, settleDraft, toWeek, type Moment, type Week,
 } from "./routine";
 
 const on = (name: string) => ({ name, active: true });
@@ -91,4 +91,24 @@ describe("savedAgo", () => {
     expect(savedAgo("2026-09-26T09:00:00Z", now)).toBe("il y a 3 h");
     expect(savedAgo("2026-09-24T12:00:00Z", now)).toBe("il y a 2 jours");
   });
+});
+
+test("a draft follows the renames an analysis replays on its version", () => {
+  const base = mockupWeek();
+  const week = addItem(base, "morning", "Sérum", "all");
+  const renamed = toWeek(
+    JSON.parse(JSON.stringify(base).replaceAll("Rétinol 0,2 %", "The Ordinary Retinol 0.2% in Squalane")),
+  );
+  const settled = settleDraft({ base, week }, renamed);
+  expect(settled?.base).toBe(renamed);
+  expect(sameWeek(settled!.week, addItem(renamed, "morning", "Sérum", "all"))).toBe(true);
+});
+
+test("a draft equal to the stored week is dropped, another change keeps it on its base", () => {
+  const base = mockupWeek();
+  const week = addItem(base, "morning", "Sérum", "all");
+  const draft = { base, week };
+  expect(settleDraft(draft, base)).toBe(draft);
+  expect(settleDraft(draft, week)).toBeNull();
+  expect(settleDraft(draft, removeItem(base, "evening", "Rétinol 0,2 %", "all"))).toBe(draft);
 });

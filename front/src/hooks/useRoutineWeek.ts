@@ -4,10 +4,9 @@ import { api } from "@/api/client";
 import { unwrap } from "@/api/errors";
 import type { Store } from "@/api/types";
 import { queryKeys } from "@/lib/queryKeys";
-import { sameWeek, toWeek, type Week } from "@/lib/routine";
-import { useDraftState } from "@/lib/routineDraft";
+import { sameWeek, type Week } from "@/lib/routine";
 
-import { useStore } from "./useStore";
+import { useRoutineDraft } from "./useRoutineDraft";
 
 /**
  * The routine shown for editing: the unsaved draft, or else the latest stored version.
@@ -15,14 +14,9 @@ import { useStore } from "./useStore";
  * days) and `discard` drops it.
  */
 export function useRoutineWeek() {
-  const store = useStore();
   const queryClient = useQueryClient();
-  const { draft, setDraft } = useDraftState();
-  const latest = store.data?.versions?.at(-1);
-  const stored = toWeek(latest?.days);
-  // Compared to the version as it is now: a rename on that same version leaves no draft.
-  const dirty = draft !== null && !sameWeek(draft, stored);
-  const week = dirty ? draft : stored;
+  const { store, latest, stored, draft, setDraft, dirty, stale } = useRoutineDraft();
+  const week = dirty ? draft!.week : stored;
 
   const mutation = useMutation({
     mutationFn: (days: Week) => unwrap(api.PUT("/routine", { body: { days } })),
@@ -35,8 +29,8 @@ export function useRoutineWeek() {
         );
       }
       await queryClient.invalidateQueries({ queryKey: queryKeys.store });
-      // Edits made while the save was in flight stay pending.
-      setDraft((current) => (current === days ? null : current));
+      // Edits made while the save was in flight stay pending, on top of the saved week.
+      setDraft((current) => (!current || current.week === days ? null : { base: days, week: current.week }));
     },
   });
 
@@ -45,14 +39,19 @@ export function useRoutineWeek() {
     latest,
     week,
     dirty,
+    stale,
     // An edit back to the stored week leaves no draft, so later versions show through.
-    edit: (next: Week) => setDraft(sameWeek(next, stored) ? null : next),
+    // The last save error belongs to that attempt, not to the next edits.
+    edit: (next: Week) => {
+      if (mutation.isError) mutation.reset();
+      setDraft(sameWeek(next, stored) ? null : { base: draft?.base ?? stored, week: next });
+    },
     discard: () => {
       mutation.reset();
       setDraft(null);
     },
     save: () => {
-      if (dirty && draft) mutation.mutate(draft);
+      if (dirty && draft) mutation.mutate(draft.week);
     },
     saving: mutation.isPending,
     error: mutation.error,

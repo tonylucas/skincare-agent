@@ -12,18 +12,18 @@ import { ContextSheet } from "@/components/home/ContextSheet";
 import { FirstAdjustment } from "@/components/home/FirstAdjustment";
 import { HomeEmpty } from "@/components/home/HomeEmpty";
 import { HomeFooter } from "@/components/home/HomeFooter";
+import { FailedAnalysis } from "@/components/home/FailedAnalysis";
 import { LatestAnalysis } from "@/components/home/LatestAnalysis";
 import { ObservedRow } from "@/components/home/ObservedRow";
-import { FailedAnalysis } from "@/components/home/FailedAnalysis";
 import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
+import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
+import { jobHref, useLaunchAnalysis, type AnalysisKind } from "@/hooks/analysisRun";
 import {
   firstAdjustment,
   hasActiveProduct,
   hasReviewBaseline,
   latestAnalysis,
 } from "@/hooks/homeSummary";
-import { useLatestJob } from "@/hooks/analysisJob";
-import { jobHref, useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useStore } from "@/hooks/useStore";
 import { formatToday } from "@/lib/format";
 
@@ -35,6 +35,7 @@ export default function Home() {
   const { data: store, isPending, error, refetch } = useStore();
   const [sheet, setSheet] = useState<{ hint?: string } | null>(null);
   const { data: job } = useLatestJob();
+  const status = jobStatus(job);
   const { launch } = useLaunchAnalysis();
 
   const header = (
@@ -95,9 +96,9 @@ export default function Home() {
   const openAnalysis = () =>
     router.push({
       pathname: "/analysis",
-      params: { at: latest?.analysis.created_at ?? String(latest?.index) },
+      params: { at: latest?.analysis.created_at },
     });
-  const run = (kind: "symptoms" | "review") => {
+  const run = (kind: AnalysisKind) => {
     if (kind === "symptoms" && !hasSymptoms)
       return setSheet({ hint: FILL_FIRST });
     launch(kind);
@@ -110,7 +111,7 @@ export default function Home() {
         canAnalyse={canAnalyse}
         onReview={() => run("review")}
         onSymptoms={() => run("symptoms")}
-        running={job?.status === "running"}
+        running={status === "running"}
         onResume={() => job && router.push(jobHref(job))}
       />
     ) : (
@@ -133,7 +134,7 @@ export default function Home() {
       contentClassName={latest ? "gap-4 pt-1" : "gap-5 pt-9"}
     >
       <UnsavedRoutine />
-      {job?.status === "failed" ? (
+      {job && status === "failed" ? (
         <FailedAnalysis error={job.error} onRetry={() => run(job.kind)} />
       ) : null}
       {latest ? (

@@ -10,7 +10,7 @@ export function SaveBar({ onCancel, onSave, saving, error }: SaveBarProps) {
   return (
     <>
       <ErrorText error={error} />
-      <View className="flex-row gap-2 pb-1.5">
+      <View className="flex-row gap-2">
         <View className="flex-1">
           <Button label="Annuler" variant="soft" onPress={onCancel} disabled={saving} />
         </View>

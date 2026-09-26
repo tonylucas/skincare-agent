@@ -36,6 +36,47 @@ export function sameWeek(a: Week, b: Week): boolean {
   return key(a) === key(b);
 }
 
+/**
+ * Old name to new name when `to` is `from` with only product names changed (an analysis
+ * replays its renames in place on the version), else null.
+ */
+export function renamesBetween(from: Week, to: Week): Map<string, string> | null {
+  const names = new Map<string, string>();
+  for (const day of WEEK) {
+    for (const m of MOMENTS) {
+      const a = from[day][m];
+      const b = to[day][m];
+      if (a.length !== b.length) return null;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i].active !== b[i].active) return null;
+        if (a[i].name !== b[i].name) names.set(a[i].name, b[i].name);
+      }
+    }
+  }
+  return names;
+}
+
+/** The unsaved edit and the stored week it started from. */
+export type Draft = { base: Week; week: Week };
+
+/**
+ * The draft once the stored week changed under it: renames are replayed onto it, and a
+ * draft that now equals the stored week is dropped. Any other change keeps the draft on
+ * its old base (the screen then asks to check it). Same object when nothing changes.
+ */
+export function settleDraft(draft: Draft | null, stored: Week): Draft | null {
+  if (!draft) return null;
+  if (sameWeek(draft.week, stored)) return null;
+  if (sameWeek(draft.base, stored)) return draft;
+  const names = renamesBetween(draft.base, stored);
+  if (!names) return draft;
+  const week = toWeek(undefined);
+  for (const day of WEEK) {
+    for (const m of MOMENTS) week[day][m] = draft.week[day][m].map((i) => ({ ...i, name: names.get(i.name) ?? i.name }));
+  }
+  return sameWeek(week, stored) ? null : { base: stored, week };
+}
+
 export function isEmptyWeek(week: Week): boolean {
   return WEEK.every((day) => MOMENTS.every((m) => week[day][m].length === 0));
 }

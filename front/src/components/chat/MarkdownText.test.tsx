@@ -12,3 +12,10 @@ test("renders Markdown and only opens http(s) links", async () => {
   expect(open).toHaveBeenCalledWith("https://incidecoder.com");
   expect(screen.getByText("piège").props.onPress).toBeUndefined();
 });
+
+test("links are upright, and an unsafe link with formatting reads as plain text", async () => {
+  await render(<MarkdownText>{"[INCI](https://incidecoder.com) et [**clique**](javascript:alert(1))"}</MarkdownText>);
+  expect(screen.getByText("INCI")).toHaveStyle({ fontStyle: "normal", textDecorationLine: "underline" });
+  expect(screen.getByText("clique")).not.toHaveStyle({ textDecorationLine: "underline" });
+  expect(screen.getByText("clique").props.onPress).toBeUndefined();
+});

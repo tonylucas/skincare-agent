@@ -23,7 +23,7 @@ import {
 } from "@/lib/routine";
 
 export default function Routine() {
-  const { store, latest, week, dirty, edit, save, discard, saving, error } = useRoutineWeek();
+  const { store, latest, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
@@ -87,6 +87,7 @@ export default function Routine() {
       }
     >
       {store.error ? <Note>{store.error.message}</Note> : null}
+      {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
       {day ? (
         <Text variant="cap">{`Ta base, plus ce qui change ce jour-là. Touche un produit pour le désactiver le ${day.name}.`}</Text>
       ) : null}

@@ -8,7 +8,7 @@ import { queryKeys } from "@/lib/queryKeys";
 
 import { fetchLatestJob } from "./analysisJob";
 
-export type AnalysisKind = "symptoms" | "review";
+export type AnalysisKind = AnalysisJob["kind"];
 
 const START_KEY = ["analysis", "start"] as const;
 
@@ -18,7 +18,8 @@ export const jobHref = (job: AnalysisJob) =>
 
 /**
  * POST /analyses: answers 202 with the job at once, the run goes on server-side. A 409
- * (one already running) resolves to that running job, so the caller just opens it.
+ * (one already running) resolves to that job, so the caller just opens it; it may have
+ * finished meanwhile, and its screen then shows the result.
  */
 export function useStartAnalysis() {
   const queryClient = useQueryClient();
@@ -29,8 +30,8 @@ export function useStartAnalysis() {
         return await unwrap(api.POST("/analyses", { body: { kind } }));
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 409) throw error;
-        const running = await fetchLatestJob(queryClient);
-        if (running?.status === "running") return running;
+        const latest = await fetchLatestJob(queryClient);
+        if (latest?.status === "running" || latest?.status === "done") return latest;
         throw error;
       }
     },
@@ -39,6 +40,12 @@ export function useStartAnalysis() {
     // A quota was maybe spent: the Compte page rereads it.
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.quotas }),
   });
+}
+
+/** The waiting and error screens' caption: what is analysed, on which routine version. */
+export function runMeta(kind: AnalysisKind, version: number | undefined): string {
+  const v = version ? ` V${version}` : "";
+  return kind === "review" ? `Évaluation de ta routine${v}` : `Analyse de tes symptômes, routine${v}`;
 }
 
 /** The last refused start (quota, pause, offline…), for /analysis without a job; null after a reload. */
