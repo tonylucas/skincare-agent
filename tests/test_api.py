@@ -106,6 +106,9 @@ def test_analysis_is_saved_with_the_renamed_products(client, db):
     assert response.json()["score"] == 6
     store = load_store(db)
     assert len(store.analyses) == 1
+    # The response models change the schema, never the payload the front already reads.
+    assert response.json() == store.analyses[0].model_dump(mode="json")
+    assert client.get("/store").json() == store.model_dump(mode="json")
     assert store.versions[0].products() == ["renseigne"]
     assert db.used["analyses"] == 1
 
@@ -144,7 +147,9 @@ def test_quota_and_kill_switch(client, db, monkeypatch):
     assert "Limite de 5 analyses" in response.json()["detail"]
 
     db.used["analyses"], db.service_exhausted = 0, True
-    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
+    response = client.post("/analyses", json={"kind": "symptoms"})
+    assert response.status_code == 503
+    assert response.json()["code"] == "service_busy"
 
     monkeypatch.setenv("SKINCARE_PAUSED", "1")
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
@@ -174,3 +179,13 @@ def test_chat_answers_and_spends_quota(client, db):
     assert [m.role for m in load_store(db).messages_for(1)] == ["user", "assistant"]
     db.used["chat_messages"] = 30
     assert client.post("/chat", json=question).status_code == 429
+
+
+def test_the_schema_carries_the_computed_labels():
+    """The front's types are generated from it: without them it would re-derive labels."""
+    schemas = api.app.openapi()["components"]["schemas"]
+
+    assert "when" in schemas["Adjustment"]["properties"]
+    assert "level" in schemas["Analysis"]["properties"]
+    assert "status_label" in schemas["CauseReview"]["properties"]
+    assert {"Store", "RoutineOut", "ChatOut"} <= schemas.keys()

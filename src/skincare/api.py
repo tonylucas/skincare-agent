@@ -16,11 +16,12 @@ from pydantic import BaseModel, Field, field_validator
 
 from skincare import chat, supa
 
-# Before the agent imports the Langfuse SDK: see the same line in app.py.
+# Before the agent imports the Langfuse SDK: its client is a singleton built from the
+# environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare.agent import run_analysis
 from skincare.llm import get_llm
-from skincare.models import DAYS, Day, DayRoutine
+from skincare.models import DAYS, Analysis, Day, DayRoutine, Store
 from skincare.storage import UnreadableStore, load_store, save_store
 from skincare.supa import Database
 
@@ -40,6 +41,21 @@ def unreadable_store(request, error):
     return JSONResponse(
         status_code=500,
         content={"detail": "Tes données n'ont pas pu être relues. Rien n'a été modifié."},
+    )
+
+
+class CodedError(HTTPException):
+    """An HTTPException whose body also carries a `code`, for statuses with several causes."""
+
+    def __init__(self, status_code: int, detail: str, code: str):
+        super().__init__(status_code, detail)
+        self.code = code
+
+
+@app.exception_handler(CodedError)
+def coded_error(request, error: CodedError):
+    return JSONResponse(
+        status_code=error.status_code, content={"detail": error.detail, "code": error.code}
     )
 
 
@@ -74,7 +90,10 @@ def book(db: Database, kind: str) -> None:
     """Spend one unit of quota, or refuse the request with the reason the app shows."""
     reason = db.consume(kind)
     if reason == "global":
-        raise HTTPException(503, "Le service gratuit a atteint sa limite du jour. Reviens demain.")
+        # 503 like the kill switch; the code lets the front tell a busy day from a pause.
+        raise CodedError(
+            503, "Le service gratuit a atteint sa limite du jour. Reviens demain.", "service_busy"
+        )
     if reason != "ok":
         noun = "analyses" if kind == "analyses" else "messages"
         raise HTTPException(
@@ -116,26 +135,36 @@ class ChatIn(BaseModel):
     question: str = Field(min_length=1, max_length=MAX_TEXT)
 
 
+# Response models: they put every shape the front reads into the OpenAPI schema, from
+# which its TypeScript types are generated (`make types`).
+class RoutineOut(BaseModel):
+    version: int | None
+
+
+class ChatOut(BaseModel):
+    reply: str
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
 
 
 @app.get("/store")
-def read_store(db: DB) -> dict:
-    return load_store(db).model_dump(mode="json")
+def read_store(db: DB) -> Store:
+    return load_store(db)
 
 
 @app.put("/routine")
-def save_routine(body: RoutineIn, db: DB) -> dict:
+def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the latest one."""
     store = load_store(db)
     # All seven days, in order: a partial week would never compare equal to the last one.
     version = store.save_version({day: body.days.get(day, DayRoutine()) for day in DAYS})
     if version is None:
-        return {"version": None}
+        return RoutineOut(version=None)
     save_store(db, store)
-    return {"version": version.version}
+    return RoutineOut(version=version.version)
 
 
 @app.put("/context", status_code=204)
@@ -146,7 +175,7 @@ def save_context(body: ContextIn, db: DB) -> None:
 
 
 @app.post("/analyses")
-def analyse(body: AnalysisIn, db: DB, llm: LLM) -> dict:
+def analyse(body: AnalysisIn, db: DB, llm: LLM) -> Analysis:
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
     store = load_store(db)
@@ -181,11 +210,11 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM) -> dict:
             target.rename(product.entered_name, product.name)
     fresh.analyses.append(analysis)
     save_store(db, fresh)
-    return analysis.model_dump(mode="json")
+    return analysis
 
 
 @app.post("/chat")
-def ask(body: ChatIn, db: DB, llm: LLM) -> dict:
+def ask(body: ChatIn, db: DB, llm: LLM) -> ChatOut:
     if supa.paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
     store = load_store(db)
@@ -214,4 +243,4 @@ def ask(body: ChatIn, db: DB, llm: LLM) -> dict:
     fresh.add_message(version.version, "user", body.question)
     fresh.add_message(version.version, "assistant", reply)
     save_store(db, fresh)
-    return {"reply": reply}
+    return ChatOut(reply=reply)
