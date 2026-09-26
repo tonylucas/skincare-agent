@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
   public: {
     Tables: {
       analyses: {
@@ -18,7 +23,7 @@ export type Database = {
           kind: string
           level: string | null
           profile: string
-          result: NonNullable<Json>
+          result: Json
           routine_text: string
           routine_version: number
           score: number
@@ -34,7 +39,7 @@ export type Database = {
           kind: string
           level?: string | null
           profile?: string
-          result?: NonNullable<Json>
+          result?: Json
           routine_text?: string
           routine_version: number
           score?: number
@@ -50,7 +55,7 @@ export type Database = {
           kind?: string
           level?: string | null
           profile?: string
-          result?: NonNullable<Json>
+          result?: Json
           routine_text?: string
           routine_version?: number
           score?: number
@@ -182,19 +187,19 @@ export type Database = {
       products: {
         Row: {
           created_at: string
-          info: NonNullable<Json>
+          info: Json
           name: string
           normalized: string
         }
         Insert: {
           created_at?: string
-          info: NonNullable<Json>
+          info: Json
           name: string
           normalized: string
         }
         Update: {
           created_at?: string
-          info?: NonNullable<Json>
+          info?: Json
           name?: string
           normalized?: string
         }
@@ -372,7 +377,7 @@ export type Database = {
     }
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
-      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
+      delete_account: { Args: never; Returns: undefined }
       save_routine_version: {
         Args: { p_items: Json; p_user_id: string }
         Returns: number
@@ -422,7 +427,8 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -446,7 +452,8 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -470,7 +477,8 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
