@@ -21,8 +21,10 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 - **La routine reste stockée sur 7 jours** ; « chaque jour + exceptions » se déduit à
   l'affichage (`lib/routine.ts`, testé). Base = les produits présents les 7 jours, avec
   l'état qu'ils ont la plupart des jours : un Rétinol désactivé le mardi reste dans
-  « Chaque jour » et le mardi affiche « sans Rétinol ». Chaque modification renvoie les 7
-  jours par `PUT /routine`, donc crée une version.
+  « Chaque jour » et le mardi affiche « sans Rétinol ». Les modifications restent un
+  brouillon (`lib/routineDraft.tsx`, partagé par l'onglet Routine et l'ajout, gardé d'un
+  onglet à l'autre) ; seul « Enregistrer » renvoie les 7 jours par `PUT /routine` et crée
+  une version, « Annuler » jette le brouillon.
 - **Une analyse est un appel bloquant de 20 à 60 s** : un écran d'attente simple. La
   progression en direct (CopilotKit / AG-UI), le refus pour signe médical et les
   suggestions de produits viendront plus tard.

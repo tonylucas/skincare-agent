@@ -158,10 +158,11 @@ Règles déjà tranchées :
       confirmation en session (le web le fait seul).
 - [ ] **Écrans**, dans l'ordre du parcours :
   - [x] Routine et Ajout d'un produit (26/09/2026) : « Chaque jour » + « Les jours qui
-        changent », vue d'un jour, historique des versions en lecture, annulation par
-        toast. La base est ce qui figure sur les 7 jours, avec l'état qu'il a la plupart
-        des jours (sinon désactiver le Rétinol un mardi le sortirait de la base). Chaque
-        tap enregistre une version.
+        changent », vue d'un jour, historique des versions en lecture. La base est ce qui
+        figure sur les 7 jours, avec l'état qu'il a la plupart des jours (sinon désactiver
+        le Rétinol un mardi le sortirait de la base). Les taps et ajouts modifient un
+        brouillon ; « Enregistrer » crée la version, « Annuler » le jette. Ma peau signale
+        un brouillon non enregistré.
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé.
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois, pas
@@ -304,16 +305,16 @@ ce qui suit.
       résultat enregistré. Mais un proxy qui coupe la requête avant la fin laisse une
       analyse payée et, selon le moment, pas enregistrée. Parade durable : un identifiant
       de tâche côté serveur.
-- [ ] **Chaque tap sur la routine crée une version** : sans bouton d'enregistrement,
-      désactiver puis réactiver un produit fait deux versions. Regrouper les taps
-      (délai ou bouton) si l'historique devient illisible.
+- [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
+      boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
+      brouillon vit en mémoire : un rechargement de la page le perd.
 - [ ] **Trous des types générés** : `ProductInfo.entered_name` (en `SkipJsonSchema`)
       manque au schéma OpenAPI, le front le lit par un type local ; `Store.versions`,
       `analyses` et `conversations` y sont optionnels, d'où un store vide de repli.
       À déclarer dans le schéma de sortie de l'API.
 - [ ] **Petits manques des composants partagés**, contournés par des copies locales :
       `Chip` sans icône après le libellé, `Button` sans variante « danger », `Tag` sans
-      variante « seulement ce jour », `Toast` rangé dans `routine/`.
+      variante « seulement ce jour ».
 - [ ] **Dates par `Intl`** (`toLocaleDateString('fr-FR')`) : à vérifier sous Hermes
       avant le build natif.
 - [ ] `front/AGENTS.md` et `front/CLAUDE.md` viennent du modèle Expo, en anglais : à
