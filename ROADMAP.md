@@ -173,10 +173,16 @@ de prompt qui l'a produite. Il manque le signal.
 
 ## Lot 5 — Mobile, seulement si la traction le justifie
 
-- [ ] **Extraire l'API** (FastAPI par-dessus les modules existants). `app.py` est le seul
-      fichier à jeter : `models`, `agent`, `prompts`, `chat`, `product_cache`, `llm` et
-      `tracing` ne connaissent rien de Streamlit. Utile pour le web comme pour le mobile.
-- [ ] UI React sur cette API, puis Expo si le mobile se justifie.
+- [x] **Extraire l'API** (FastAPI, `api.py`, 26/09/2026) : `GET /store`, `PUT /routine`,
+      `PUT /context`, `POST /analyses`, `POST /chat`. Le front lit Supabase en direct,
+      toute écriture passe par l'API ; les comptes connectés n'ont plus que la lecture
+      (migration `server_only_writes`), le serveur écrit avec la clé secrète. Les libellés
+      (`when`, `level`, `status_label`) sont sérialisés avec les modèles. Vérifié de bout
+      en bout avec un compte temporaire, un vrai jeton et Azure.
+- [ ] **Front Expo + NativeWind** d'après les maquettes V2, export web d'abord, le code
+      reste compatible natif.
+- [ ] **Héberger l'API** (Fly, comme Streamlit) et fermer l'accès Streamlit une fois le
+      front en place.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
       sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
       graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
@@ -206,6 +212,17 @@ de prompt qui l'a produite. Il manque le signal.
 ---
 
 ## Dette technique connue
+
+- [ ] **Fiche produit enregistrée sous le nom choisi par le modèle** : la recherche met
+      en cache la fiche sous le nom saisi *et* sous `info.name`, que le modèle a écrit à
+      partir d'un libellé choisi par l'utilisateur. Une injection réussie pourrait donc
+      déposer une fiche fausse sous le nom d'un vrai produit, lue par tous. Bornée par le
+      cadrage `[[[ ]]]` et la consigne, pas impossible. Parade : ne mettre en cache que
+      sous le nom saisi, ou relire les fiches avant de les partager.
+- [ ] **Jeton expiré pendant une longue analyse** : l'API valide le jeton à l'arrivée, puis
+      enregistre une minute plus tard avec le même. Un front qui enverrait un jeton sur le
+      point d'expirer perdrait l'analyse, crédit débité. supabase-js rafraîchit assez tôt
+      pour que ça ne se produise pas en usage normal.
 
 - [ ] **Le nœud `research` est séquentiel** : un appel modèle par produit, l'un après
       l'autre, d'où une analyse d'environ une minute. Le paralléliser est le gain le plus

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 DAYS: tuple[str, ...] = (
@@ -142,12 +142,26 @@ def _as_cause(value: object) -> object:
     return {"label": value} if isinstance(value, str) else value
 
 
+REVIEW_LABELS: dict[str, str] = {
+    "corrigée": "Corrigée",
+    "partielle": "En partie",
+    "intacte": "Toujours là",
+}
+
+
+# Computed fields below are serialized for the API's front, which must not re-implement
+# display rules. They stay out of the validation schema, hence out of what the model answers.
 class CauseReview(BaseModel):
     """How a new routine answers one cause found on the routine it replaces."""
 
     label: str = Field(description="Le libellé de la cause de départ, recopié tel quel.")
     status: Literal["corrigée", "partielle", "intacte"]
     detail: str = Field("", description="Ce que la nouvelle routine change. " + SHORT_SENTENCE)
+
+    @computed_field
+    @property
+    def status_label(self) -> str:
+        return REVIEW_LABELS[self.status]
 
 
 class Adjustment(BaseModel):
@@ -170,6 +184,7 @@ class Adjustment(BaseModel):
         value = str(value).strip().lower()
         return value if value in ("haute", "moyenne", "basse") else "moyenne"
 
+    @computed_field
     @property
     def when(self) -> str:
         """ "Mardi soir", "Tous les matins"... for display and for the chat context."""
@@ -221,6 +236,16 @@ class Analysis(BaseModel):
     @classmethod
     def _structured_causes(cls, value: object) -> object:
         return [_as_cause(item) for item in value] if isinstance(value, list) else value
+
+    @computed_field
+    @property
+    def level(self) -> str | None:
+        """None when there is no verdict: nothing analysed, or recorded before the score."""
+        if not self.products or (not self.score and not self.headline):
+            return None
+        if self.score < SCORE_ALERT:
+            return "À revoir"
+        return "Saine" if self.score >= SCORE_GOOD else "À ajuster"
 
 
 class ChatMessage(BaseModel):

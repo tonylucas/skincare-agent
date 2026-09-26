@@ -1,0 +1,217 @@
+"""HTTP API for the React/Expo front. Messages meant for the person stay in French.
+
+The front reads straight from Supabase, but every write comes through here: the store is
+one JSON blob per user, and two writers would overwrite each other's changes.
+"""
+
+import logging
+import os
+from typing import Annotated, Literal
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+
+from skincare import chat, supa
+
+# Before the agent imports the Langfuse SDK: see the same line in app.py.
+load_dotenv()
+from skincare.agent import run_analysis
+from skincare.llm import get_llm
+from skincare.models import DAYS, Day, DayRoutine
+from skincare.storage import UnreadableStore, load_store, save_store
+from skincare.supa import Database
+
+logger = logging.getLogger(__name__)
+
+# Free text ends up in every prompt: the cap is on the bill as much as on abuse.
+MAX_TEXT = 2000
+MAX_NAME = 120
+MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per analysis
+
+app = FastAPI(title="Skincare API")
+
+
+@app.exception_handler(UnreadableStore)
+def unreadable_store(request, error):
+    logger.error("Données du compte illisibles.", exc_info=error)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Tes données n'ont pas pu être relues. Rien n'a été modifié."},
+    )
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in os.environ.get("SKINCARE_CORS_ORIGINS", "http://localhost:8081").split(",")
+    ],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_db(authorization: Annotated[str, Header()] = "") -> Database:
+    """The Supabase client of the caller, carrying their JWT so RLS partitions the data."""
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(401, "Connexion requise.")
+    try:
+        return supa.from_access_token(token)
+    except Exception:
+        logger.info("Jeton d'accès refusé.", exc_info=True)
+        raise HTTPException(401, "Session expirée, reconnecte-toi.") from None
+
+
+DB = Annotated[Database, Depends(get_db)]
+LLM = Annotated[object, Depends(get_llm)]
+
+
+def book(db: Database, kind: str) -> None:
+    """Spend one unit of quota, or refuse the request with the reason the app shows."""
+    reason = db.consume(kind)
+    if reason == "global":
+        raise HTTPException(503, "Le service gratuit a atteint sa limite du jour. Reviens demain.")
+    if reason != "ok":
+        noun = "analyses" if kind == "analyses" else "messages"
+        raise HTTPException(
+            429, f"Limite de {db.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain."
+        )
+
+
+class RoutineIn(BaseModel):
+    days: dict[Day, DayRoutine]
+
+    @field_validator("days")
+    @classmethod
+    def _bounded(cls, days: dict[str, DayRoutine]) -> dict[str, DayRoutine]:
+        # The routine text goes into every prompt, like the free text: same reason to cap.
+        for routine in days.values():
+            for moment in ("morning", "evening"):
+                items = [i for i in routine.items(moment) if i.name.strip()]
+                if len(items) > MAX_ITEMS or any(len(i.name) > MAX_NAME for i in items):
+                    raise ValueError(
+                        f"{MAX_ITEMS} produits par moment et {MAX_NAME} caractères par nom au plus."
+                    )
+                for item in items:
+                    item.name = item.name.strip()
+                setattr(routine, moment, items)
+        return days
+
+
+class ContextIn(BaseModel):
+    symptoms: str = Field("", max_length=MAX_TEXT)
+    profile: str = Field("", max_length=MAX_TEXT)
+
+
+class AnalysisIn(BaseModel):
+    kind: Literal["symptoms", "review"]
+
+
+class ChatIn(BaseModel):
+    routine_version: int
+    question: str = Field(min_length=1, max_length=MAX_TEXT)
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+@app.get("/store")
+def read_store(db: DB) -> dict:
+    return load_store(db).model_dump(mode="json")
+
+
+@app.put("/routine")
+def save_routine(body: RoutineIn, db: DB) -> dict:
+    """A new version, or `version: null` when the week is identical to the latest one."""
+    store = load_store(db)
+    # All seven days, in order: a partial week would never compare equal to the last one.
+    version = store.save_version({day: body.days.get(day, DayRoutine()) for day in DAYS})
+    if version is None:
+        return {"version": None}
+    save_store(db, store)
+    return {"version": version.version}
+
+
+@app.put("/context", status_code=204)
+def save_context(body: ContextIn, db: DB) -> None:
+    store = load_store(db)
+    store.symptoms, store.profile = body.symptoms, body.profile
+    save_store(db, store)
+
+
+@app.post("/analyses")
+def analyse(body: AnalysisIn, db: DB, llm: LLM) -> dict:
+    if supa.paused():
+        raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
+    store = load_store(db)
+    current = store.current()
+    # Checked before the quota: the app charges a credit for an analysis of nothing.
+    if not current.products():
+        raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
+    baseline = store.last_symptom_analysis() if body.kind == "review" else None
+    if body.kind == "review" and baseline is None:
+        raise HTTPException(
+            422,
+            "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
+            "routine est censée te sortir.",
+        )
+    # Booked before the model is called: the quota caps the bill, so the attempt spends it.
+    book(db, "analyses")
+    try:
+        analysis = run_analysis(
+            db, current, store.symptoms, store.profile, baseline=baseline, llm=llm
+        )
+    except Exception:
+        logger.exception("L'analyse a échoué.")
+        raise HTTPException(502, "L'analyse a échoué. Réessaie dans un instant.") from None
+    # The run takes up to a minute: saving `store` would erase whatever was written
+    # meanwhile. So reload, and replay the product renames onto the same version.
+    # ponytail: last write wins in the few ms between reload and save; a compare-and-swap
+    # on a revision column if two devices ever collide there.
+    fresh = load_store(db)
+    target = fresh.get_version(current.version)
+    for product in analysis.products:
+        if product.entered_name and target is not None:
+            target.rename(product.entered_name, product.name)
+    fresh.analyses.append(analysis)
+    save_store(db, fresh)
+    return analysis.model_dump(mode="json")
+
+
+@app.post("/chat")
+def ask(body: ChatIn, db: DB, llm: LLM) -> dict:
+    if supa.paused():
+        raise HTTPException(503, "Le chat est momentanément suspendu.")
+    store = load_store(db)
+    version = store.get_version(body.routine_version)
+    if version is None:
+        raise HTTPException(404, "Version introuvable.")
+    analyses = store.analyses_for(version.version)
+    if not analyses:
+        raise HTTPException(
+            422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
+        )
+    latest = max(analyses, key=lambda a: a.created_at)
+    book(db, "chat_messages")
+    try:
+        reply = chat.answer(
+            body.question,
+            store.messages_for(version.version),
+            chat.build_context(version, latest),
+            llm=llm,
+        )
+    except Exception:
+        logger.exception("La réponse du chat a échoué.")
+        raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
+    # Reloaded for the same reason as an analysis: the store may have moved meanwhile.
+    fresh = load_store(db)
+    fresh.add_message(version.version, "user", body.question)
+    fresh.add_message(version.version, "assistant", reply)
+    save_store(db, fresh)
+    return {"reply": reply}

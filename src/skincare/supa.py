@@ -7,15 +7,26 @@ security — an application-side filter is a bug waiting to happen, not a bounda
 The `Database` object is deliberately a thin, closed set of operations rather than a
 raw client passed around: it is what the tests replace, and it keeps the SQL surface
 small enough to audit.
+
+Writes are the exception: users only read. The product research cache is shared by every
+account, so no user may write it; and the store is written by the server only, because
+a front holding the user's JWT could otherwise write any size of text into it and bypass
+the API's limits (the bill follows). Both go through the secret key
+(`SUPABASE_SECRET_KEY`), which bypasses RLS: the store write filters on the `user_id`
+that Supabase auth returned, never on a value the caller sends. That key exists
+server-side only (API, Streamlit), never in a front.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import UTC, datetime
 
 from dotenv import load_dotenv
 from supabase import Client, create_client
+
+logger = logging.getLogger(__name__)
 
 
 def configured() -> bool:
@@ -42,6 +53,53 @@ def _client() -> Client:
             "dans le fichier .env."
         )
     return create_client(url, key)
+
+
+_secret: Client | None = None
+_secret_missing_logged = False
+
+
+def _secret_client() -> Client | None:
+    """The RLS-bypassing client, for the shared product cache only. None when unset."""
+    global _secret, _secret_missing_logged
+    if _secret is None:
+        load_dotenv()
+        url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SECRET_KEY")
+        if not url or not key:
+            if not _secret_missing_logged:
+                logger.warning(
+                    "SUPABASE_SECRET_KEY absente : le cache des produits ne se remplit pas."
+                )
+                _secret_missing_logged = True
+            return None
+        _secret = create_client(url, key)
+    return _secret
+
+
+def _fill_cache(table: str, row: dict) -> None:
+    # The cache is an optimisation: a failed write must never break the analysis.
+    try:
+        client = _secret_client()
+        if client is not None:
+            client.table(table).upsert(
+                row, on_conflict="normalized", ignore_duplicates=True
+            ).execute()
+    except Exception:
+        logger.warning("Écriture du cache des produits impossible.", exc_info=True)
+
+
+def from_access_token(token: str) -> Database:
+    """A user's session for an HTTP API that receives their access token (JWT).
+
+    The token is checked by Supabase auth (raises if invalid or expired), then carried
+    by every PostgREST request, table() and rpc() alike, so RLS applies as for sign_in.
+    """
+    client = _client()
+    response = client.auth.get_user(token)
+    if response is None:
+        raise ValueError("Missing access token.")
+    client.postgrest.auth(token)
+    return Database(client, response.user.id)
 
 
 def sign_in(email: str, password: str) -> Database:
@@ -100,7 +158,12 @@ class Database:
         return rows[0]["data"] if rows else None
 
     def write_store(self, data: dict) -> None:
-        self.client.table("stores").upsert(
+        # user_id comes from Supabase auth (sign-in, refresh or access token), never from
+        # the request: with RLS bypassed, it is the boundary.
+        client = _secret_client()
+        if client is None:
+            raise RuntimeError("SUPABASE_SECRET_KEY manquante : impossible d'enregistrer.")
+        client.table("stores").upsert(
             {"user_id": self.user_id, "data": data}, on_conflict="user_id"
         ).execute()
 
@@ -118,13 +181,9 @@ class Database:
         return [(row["normalized"], row["name"]) for row in rows]
 
     def add_product(self, key: str, name: str, info: dict) -> None:
-        # The table has no update policy: whoever researched it first wins, and a second
-        # write of the same product is a no-op rather than an error.
-        self.client.table("products").upsert(
-            {"normalized": key, "name": name, "info": info},
-            on_conflict="normalized",
-            ignore_duplicates=True,
-        ).execute()
+        # Whoever researched it first wins: a second write of the same product is a
+        # no-op rather than an error.
+        _fill_cache("products", {"normalized": key, "name": name, "info": info})
 
     def alias(self, key: str) -> str | None:
         rows = (
@@ -137,11 +196,7 @@ class Database:
         return rows[0]["canonical"] if rows else None
 
     def add_alias(self, key: str, canonical: str) -> None:
-        self.client.table("product_aliases").upsert(
-            {"normalized": key, "canonical": canonical},
-            on_conflict="normalized",
-            ignore_duplicates=True,
-        ).execute()
+        _fill_cache("product_aliases", {"normalized": key, "canonical": canonical})
 
     # -- quotas and account ------------------------------------------------------
     def consume(self, kind: str) -> str:

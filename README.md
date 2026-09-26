@@ -89,7 +89,9 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/models`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
-| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` suffit : la RLS fait le cloisonnement. Elle remplace la clé `anon`, dépréciée fin 2026. Ne jamais mettre de clé `secret` |
+| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` remplace la clé `anon`, dépréciée fin 2026 : c'est la seule qu'un front puisse détenir |
+| `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (API, Streamlit). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
+| `SKINCARE_CORS_ORIGINS` | Origines autorisées à appeler l'API, séparées par des virgules (défaut : `http://localhost:8081`, Expo web) |
 | `SKINCARE_COOKIE_SECRET` | Chiffre le cookie de session. Doit rester stable, sinon tout le monde est déconnecté. Vide : la session ne survit pas à un rafraîchissement |
 | `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
@@ -104,6 +106,7 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 | --- | --- |
 | `make install` | `uv sync` — installe les dépendances |
 | `make run` | Lance l'application Streamlit |
+| `make api` | Lance l'API FastAPI (`uvicorn`, rechargement à chaud), documentation sur `/docs` |
 | `make test` | `pytest` |
 | `make lint` | `ruff check .` |
 | `make format` | `ruff format .` |
@@ -141,12 +144,16 @@ La suite est dans [ROADMAP.md](ROADMAP.md).
 Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
 (`supabase link` au préalable). Les politiques RLS sont la frontière de sécurité :
 
-- `stores`, `usage` : lisibles et modifiables par leur seul propriétaire ;
-- `products`, `product_aliases` : lisibles et insérables par tout compte connecté, jamais
-  modifiables ni supprimables ;
+- `stores`, `usage` : lisibles par leur seul propriétaire, **jamais modifiables par un
+  compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
+  écrirait n'importe quelle taille de texte, que chaque analyse enverrait au modèle.
+  Le serveur écrit donc avec la clé secrète, en filtrant sur l'identifiant renvoyé par
+  Supabase Auth, jamais sur une valeur envoyée par l'appelant ;
+- `products`, `product_aliases` : lisibles par tout compte connecté, écrits par le
+  serveur seul (une fiche plantée par un compte serait lue par tous) ;
 - `consume_quota(kind)` et `delete_account()` : deux fonctions `SECURITY DEFINER`, la
-  seconde permettant à quelqu'un d'effacer son compte sans qu'aucune clé « secret »
-  n'existe côté application. `supabase db advisors` les signale comme exécutables par les
+  seconde permettant à quelqu'un d'effacer son compte depuis un front, sans passer par
+  le serveur. `supabase db advisors` les signale comme exécutables par les
   comptes connectés : c'est voulu, c'est leur raison d'être. Chacune vérifie `auth.uid()`
   dans son corps, tourne avec `search_path = ''`, et n'est exécutable ni par `anon` ni par
   `public`. Ce sont les deux seules fonctions de ce type, et il ne faut pas en ajouter

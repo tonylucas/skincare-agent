@@ -5,6 +5,7 @@ description = "Suivi de routine skincare versionnee, analysee par un agent IA"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.141.1",
     "langchain-azure-ai>=1.2.10",
     "langfuse>=4.15.4",
     "langgraph>=1.2.11",
@@ -14,6 +15,7 @@ dependencies = [
     "streamlit>=1.64.0",
     "streamlit-cookies-manager-v2>=0.3.1",
     "supabase>=2.31.0",
+    "uvicorn>=0.53.0",
 ]
 
 [build-system]
@@ -36,6 +38,7 @@ known-third-party = ["supabase"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "pytest>=9.1.1",
     "ruff>=0.16.8",
     "watchdog>=6.0.0",

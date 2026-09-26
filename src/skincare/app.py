@@ -32,7 +32,7 @@ from skincare.models import (
     RoutineVersion,
     Store,
 )
-from skincare.storage import load_store, save_store
+from skincare.storage import UnreadableStore, load_store, save_store
 from skincare.supa import Database
 
 logger = logging.getLogger(__name__)
@@ -106,7 +106,6 @@ def show_week(version: RoutineVersion) -> None:
 
 
 PRIORITY_RANK = {"haute": 0, "moyenne": 1, "basse": 2}
-REVIEW_LABELS = {"corrigée": "Corrigée", "partielle": "En partie", "intacte": "Toujours là"}
 PRIORITY_LABELS = {"haute": "🔴 Haute", "moyenne": "🟠 Moyenne", "basse": "🟢 Basse"}
 
 
@@ -169,7 +168,7 @@ def show_analysis(analysis: Analysis, *, folded: bool = True) -> None:
     if analysis.cause_reviews:
         st.markdown("#### Cause par cause")
         for review in analysis.cause_reviews:
-            st.markdown(f"- **{REVIEW_LABELS[review.status]}** · {review.label} — {review.detail}")
+            st.markdown(f"- **{review.status_label}** · {review.label} — {review.detail}")
     elif analysis.causes:
         st.markdown(
             "#### Causes reprises du diagnostic"
@@ -545,6 +544,13 @@ def main() -> None:
 
     try:
         store = load_store(db)
+    except UnreadableStore:
+        logger.exception("Données du compte illisibles.")
+        st.error(
+            f"Tes données n'ont pas pu être relues. Rien n'a été modifié : écris à {CONTACT} "
+            "pour qu'on les récupère."
+        )
+        st.stop()
     except Exception:  # noqa: BLE001 - expired JWT, network, revoked account: same exit
         # This runs before the tabs exist, so a traceback here would leave no way to log
         # out and no way back: every rerun would reproduce it.

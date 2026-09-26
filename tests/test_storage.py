@@ -1,6 +1,8 @@
-"""The store is one JSON blob per user: it must round-trip and never lock anyone out."""
+"""The store is one JSON blob per user: it must round-trip, and an unreadable row survives."""
 
 from __future__ import annotations
+
+import pytest
 
 from skincare import storage
 from skincare.models import DayRoutine, RoutineItem, Store
@@ -30,8 +32,9 @@ def test_saving_twice_replaces_the_single_row(db):
     assert storage.load_store(db).symptoms == "après"
 
 
-def test_an_unreadable_row_starts_fresh_and_is_left_in_place_for_recovery(db):
+def test_an_unreadable_row_is_refused_so_no_save_can_erase_it(db):
     db.store = {"versions": "pas une liste"}
 
-    assert storage.load_store(db) == Store()
+    with pytest.raises(storage.UnreadableStore):
+        storage.load_store(db)
     assert db.store == {"versions": "pas une liste"}

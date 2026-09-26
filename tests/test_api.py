@@ -1,0 +1,176 @@
+"""The HTTP API on a fake database and a fake model: no network, no Supabase, no Azure."""
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+from test_agent import FakeLLM as AgentLLM
+
+from skincare import api, supa
+from skincare.llm import get_llm
+from skincare.models import DayRoutine, RoutineItem, Store
+from skincare.storage import load_store, save_store
+
+
+class FakeLLM(AgentLLM):
+    """The agent's fake, plus a chat answer and a hook run during the analysis."""
+
+    during = None
+
+    def _answer(self, schema, prompt):
+        if self.during:
+            self.during()
+            self.during = None
+        return super()._answer(schema, prompt)
+
+    def invoke(self, messages, config=None):
+        return AIMessage("Espace le rétinol.")
+
+
+@pytest.fixture
+def llm():
+    return FakeLLM()
+
+
+@pytest.fixture
+def client(db, llm, monkeypatch):
+    monkeypatch.setenv("SKINCARE_PAUSED", "")  # empty, not absent: see tracing_off
+    api.app.dependency_overrides = {api.get_db: lambda: db, get_llm: lambda: llm}
+    yield TestClient(api.app)
+    api.app.dependency_overrides = {}
+
+
+def seed(db, *names: str) -> None:
+    store = Store(symptoms="rougeurs")
+    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name=n) for n in names])})
+    save_store(db, store)
+
+
+def test_a_request_needs_a_valid_token(db, monkeypatch):
+    client = TestClient(api.app)
+    assert client.get("/store").status_code == 401
+    assert client.get("/store", headers={"Authorization": "Basic x"}).status_code == 401
+
+    def from_access_token(token):
+        if token != "bon":
+            raise ValueError("invalid JWT")
+        return db
+
+    monkeypatch.setattr(supa, "from_access_token", from_access_token, raising=False)
+    assert client.get("/store", headers={"Authorization": "Bearer faux"}).status_code == 401
+    assert client.get("/store", headers={"Authorization": "Bearer bon"}).status_code == 200
+
+
+def test_routine_save_and_store_read(client):
+    week = {"monday": {"morning": [{"name": "Cleanser"}]}}
+    assert client.put("/routine", json={"days": week}).json() == {"version": 1}
+    assert client.put("/routine", json={"days": week}).json() == {"version": None}
+    assert client.put("/routine", json={"days": {"lundi": {}}}).status_code == 422
+
+    store = client.get("/store").json()
+    assert [v["version"] for v in store["versions"]] == [1]
+    assert len(store["versions"][0]["days"]) == 7
+
+
+def test_routine_is_bounded_and_blank_names_dropped(client, db):
+    too_many = {"monday": {"morning": [{"name": f"p{i}"} for i in range(41)]}}
+    too_long = {"monday": {"morning": [{"name": "x" * 121}]}}
+    assert client.put("/routine", json={"days": too_many}).status_code == 422
+    assert client.put("/routine", json={"days": too_long}).status_code == 422
+
+    week = {"monday": {"morning": [{"name": "  Cleanser "}, {"name": "  "}]}}
+    assert client.put("/routine", json={"days": week}).json() == {"version": 1}
+    assert load_store(db).current().days["monday"].active_names("morning") == ["Cleanser"]
+
+
+def test_an_unreadable_store_is_never_overwritten(client, db):
+    db.store = {"versions": "pas une liste"}
+
+    response = client.put("/context", json={"symptoms": "rougeurs"})
+
+    assert response.status_code == 500
+    assert "Rien n'a été modifié" in response.json()["detail"]
+    assert db.store == {"versions": "pas une liste"}
+
+
+def test_context_is_capped(client, db):
+    assert client.put("/context", json={"symptoms": "x" * 2001}).status_code == 422
+    assert client.put("/context", json={"symptoms": "rougeurs"}).status_code == 204
+    assert load_store(db).symptoms == "rougeurs"
+
+
+def test_analysis_is_saved_with_the_renamed_products(client, db):
+    seed(db, "Cleanser")
+    response = client.post("/analyses", json={"kind": "symptoms"})
+
+    assert response.status_code == 200
+    assert response.json()["score"] == 6
+    store = load_store(db)
+    assert len(store.analyses) == 1
+    assert store.versions[0].products() == ["renseigne"]
+    assert db.used["analyses"] == 1
+
+
+def test_analysis_keeps_what_was_edited_during_the_run(client, db, llm):
+    seed(db, "Cleanser")
+
+    def edit():
+        store = load_store(db)
+        store.symptoms = "modifié pendant l'analyse"
+        store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Toner")])})
+        save_store(db, store)
+
+    llm.during = edit
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 200
+
+    store = load_store(db)
+    assert store.symptoms == "modifié pendant l'analyse"
+    assert [v.products() for v in store.versions] == [["renseigne"], ["Toner"]]
+    assert store.analyses[0].routine_version == 1
+
+
+@pytest.mark.parametrize("kind", ["symptoms", "review"])
+def test_nothing_to_analyse_costs_no_quota(client, db, kind):
+    if kind == "review":
+        seed(db, "Cleanser")  # a routine, but no symptom analysis to review it against
+    assert client.post("/analyses", json={"kind": kind}).status_code == 422
+    assert db.used["analyses"] == 0
+
+
+def test_quota_and_kill_switch(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    db.used["analyses"] = 5
+    response = client.post("/analyses", json={"kind": "symptoms"})
+    assert response.status_code == 429
+    assert "Limite de 5 analyses" in response.json()["detail"]
+
+    db.used["analyses"], db.service_exhausted = 0, True
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
+
+    monkeypatch.setenv("SKINCARE_PAUSED", "1")
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
+    assert client.post("/chat", json={"routine_version": 1, "question": "?"}).status_code == 503
+
+
+def test_agent_failure_does_not_leak(client, db, llm):
+    seed(db, "Cleanser")
+
+    def boom():
+        raise RuntimeError("https://secret-endpoint.azure.com down")
+
+    llm.during = boom
+    response = client.post("/analyses", json={"kind": "symptoms"})
+    assert response.status_code == 502
+    assert "secret-endpoint" not in response.text
+    assert load_store(db).analyses == []
+
+
+def test_chat_answers_and_spends_quota(client, db):
+    seed(db, "Cleanser")
+    question = {"routine_version": 1, "question": "Et le rétinol ?"}
+    assert client.post("/chat", json=question).status_code == 422  # no analysis yet
+    client.post("/analyses", json={"kind": "symptoms"})
+
+    assert client.post("/chat", json=question).json() == {"reply": "Espace le rétinol."}
+    assert [m.role for m in load_store(db).messages_for(1)] == ["user", "assistant"]
+    db.used["chat_messages"] = 30
+    assert client.post("/chat", json=question).status_code == 429
