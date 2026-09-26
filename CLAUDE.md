@@ -1,0 +1,59 @@
+# skincare-agent
+
+Suivi de routine de soin versionnée, analysée par un agent IA. Python 3.12 : LangGraph +
+Azure AI Foundry (agent), Supabase (comptes, données, quotas), Langfuse (traces et
+prompts), FastAPI (`api.py`, pour le front), Streamlit (`app.py`, front provisoire).
+Front Expo + NativeWind en cours : voir la section « Front V2 » de la ROADMAP.
+
+Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
+
+## Documents de référence
+
+- `ROADMAP.md` : ce qui reste à faire. **À tenir à jour dans le même changement** que le
+  travail qu'il suit : cocher, corriger, ajouter la dette découverte, dater.
+- `RESULTAT.md` : schéma du résultat structuré. `GUARDRAILS.md` : cas où une analyse ne
+  doit pas aboutir. Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
+
+## Commandes
+
+`make test`, `make lint`, `make format`, `make run` (Streamlit), `make api` (FastAPI),
+`make db` (migrations). Toujours via `uv run`.
+
+## Commits : Conventional Commits
+
+`type(scope): description`, description en français, courte, à l'impératif ou nominale,
+sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n'est pas
+évident.
+
+- Types : `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`.
+- Scopes en usage : `agent`, `api`, `ui`, `compte`, `db`, `llm`, `legal`, `deploy`,
+  `roadmap`, `resultat`. En ajouter un seulement s'il reviendra.
+- Un commit = un sujet : pas de fonctionnalité et de refonte mêlées.
+- Rupture de compatibilité (API, schéma du store) : `!` après le scope et un pied
+  `BREAKING CHANGE:`.
+
+## Règles du projet
+
+- **Secrets** : `.env` n'est jamais commité ni copié dans une image, et aucune clé
+  n'apparaît dans une réponse, un log, une trace ou le store. Ne jamais afficher l'objet
+  modèle LangChain (sa sérialisation expose la clé).
+- **Supabase** : les comptes connectés ne font que lire ; le serveur écrit avec
+  `SUPABASE_SECRET_KEY`, qui n'existe que côté serveur, jamais dans un front. La RLS
+  reste la frontière : pas de filtre `user_id` côté application pour la sécurité.
+  Nouvelle migration avec `supabase migration new`, poussée avec
+  `supabase db push --yes </dev/null`, vérifiée en direct (`supabase db query --linked`
+  dans `begin … rollback`) puis `supabase db advisors --linked`. **Jamais
+  `supabase config push`** : `supabase/config.toml` ne reflète pas le projet distant.
+- **Prompts** : le texte de `prompts.py` sert de repli, la version Langfuse `production`
+  gagne. Modifier un prompt, c'est le republier sur Langfuse, sinon l'ancien reste en
+  service. Les limites de longueur vont aussi dans la `description` des champs du
+  schéma : le modèle les suit mieux que le prompt.
+- **Schéma du résultat** : les modèles de `models.py` sont à la fois le schéma que le
+  modèle remplit et le format stocké. Les champs remplis par le code sont cachés au
+  modèle (`SkipJsonSchema`, `computed_field`) ; un ancien store doit toujours se relire,
+  sans migration de données.
+- **Tests** : sans réseau. `FakeDatabase` (`tests/conftest.py`) remplace Supabase, un
+  faux modèle remplace Azure. Vérifier un changement de prompt ou de schéma par un appel
+  réel au modèle avant de le dire fini.
+- **Posture non médicale** : jamais de diagnostic, de pathologie ni de médicament ; le
+  texte saisi par la personne est toujours encadré (`<<< >>>`, `[[[ ]]]`).
