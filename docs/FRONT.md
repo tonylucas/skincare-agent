@@ -10,8 +10,9 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   reste compatible natif : aucune API web sans équivalent natif.
 - **Aucun secret dans le front** : supabase-js avec `EXPO_PUBLIC_SUPABASE_URL` et la clé
   publishable.
-- **Lectures en direct dans Supabase** (`stores` : un blob JSON par compte ; `products`,
-  `quota_limits`, `quota_credits`, `usage`). Les comptes connectés n'ont que la lecture.
+- **Lectures en direct dans Supabase**, une requête par ressource (`profiles`,
+  `routine_versions` avec `routine_items`, `analyses`, `chat_messages`, `analysis_jobs`,
+  `products`, `quota_limits`, `quota_credits`, `usage`). Les comptes connectés n'ont que la lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
   `PUT /routine`, `PUT /context`, `POST /analyses`, `POST /chat`. Suppression de compte :
   `rpc('delete_account')`.
@@ -65,16 +66,20 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
 
 ## Client API typé
 
-- Les routes FastAPI déclarent leur modèle de réponse (`Store`, `Analysis`…) : sans
+- Les routes FastAPI déclarent leur modèle de réponse (`Store` pour l'export,
+  `AnalysisJob`…) : sans
   cela, `/openapi.json` ne décrit rien. Les champs calculés (`when`, `level`,
   `status_label`) figurent dans le schéma de sérialisation.
 - `make types` exporte `app.openapi()` sans serveur, génère `front/src/api/schema.d.ts`
   avec `openapi-typescript`, et `front/src/lib/database.types.ts` avec
   `supabase gen types`. Les deux fichiers générés sont commités.
-- `stores.data` (jsonb) est typé avec `components["schemas"]["Store"]` : il est écrit
-  par `model_dump(mode="json")`, donc a la même forme que `GET /store`. Les stores
-  écrits par l'ancienne app ont été remis dans ce format le 26/09/2026 ; l'API écrit
-  toujours le format courant.
+- Les lignes lues dans Supabase sont converties vers les modèles de l'API
+  (`lib/rows.ts`, testé) : une version et ses étiquettes deviennent un
+  `RoutineVersion`, une ligne d'`analyses` et son `result` un `Analysis` (plus son `id`).
+  Les écrans gardent donc une seule forme de données. Hooks : `useProfile`,
+  `useRoutineVersions`, `useAnalyses` (sans les fiches produits), `useAnalysis(id)`
+  (entière, jamais relue : une analyse ne change pas), `useChatMessages(version)`. Cache
+  par ressource, détail dans [STOCKAGE.md](STOCKAGE.md).
 - Les messages `detail` de l'API sont déjà en français et s'affichent tels quels.
   Les deux 503 se distinguent par `code` : `service_busy` (plafond global du jour
   atteint) contre service suspendu (`SKINCARE_PAUSED`).
@@ -113,7 +118,7 @@ front/
   src/api/                  schema.d.ts généré, client, erreurs, types dérivés
   src/lib/                  supabase (+ database.types.ts généré), session, routine
                             (base + exceptions), thème, formats de date
-  src/hooks/                lectures (store, quotas) et mutations
+  src/hooks/                lectures (une par ressource, quotas) et mutations
 ```
 
 Fichiers courts, un composant par fichier. `privacy` et `legal` restent hors de la

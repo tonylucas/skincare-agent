@@ -1,5 +1,23 @@
 # Sortir du blob `stores.data`
 
+**Mis en œuvre le 26/09/2026 : option A** (migration `store_tables`, `repository.py`,
+hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en le faisant :
+
+- **Les versions ont pour clé `(user_id, number)`**, le numéro affiché (« V7 »), plutôt
+  qu'un identifiant technique : analyses, messages et tâches y pointent par des clés
+  étrangères composées, sans recherche intermédiaire, et une analyse ne peut pas pointer
+  vers la version d'un autre compte.
+- **« Semaine identique à la précédente » se vérifie en Python** avant l'appel à
+  `save_routine_version`, qui ne fait que numéroter et insérer en une transaction.
+- **Le front lit toutes les versions en une requête** (Routine et historique) et les
+  analyses sans leurs fiches produits (Ma peau, Chat, Évaluation), l'analyse entière
+  seulement sur l'écran Résultat. Pas de vue `home_summary` : trois petites requêtes
+  parallèles suffisent.
+- Les anciennes données et leurs validateurs de compatibilité sont partis ; la priorité
+  inconnue reste ramenée à « moyenne », parce qu'elle protège aussi la sortie du modèle.
+
+Le reste du document est le plan tel qu'il a été choisi.
+
 Plan de migration du stockage des données de chaque compte : aujourd'hui une ligne
 `stores` par compte, tout dans une colonne `data jsonb`. Ce que le front lit écran par
 écran, plusieurs options, une recommandation, le cache côté front. Écrit le 26/09/2026. Suivi dans [ROADMAP.md](ROADMAP.md).

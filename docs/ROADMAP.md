@@ -127,7 +127,7 @@ code reste compatible natif, pour que l'app mobile ne soit qu'un build (lot 5).
 
 Règles déjà tranchées :
 - **Aucun secret dans le front** : supabase-js avec l'URL et la clé publishable.
-- **Lectures en direct dans Supabase** (`stores`, `products`, quotas), **écritures
+- **Lectures en direct dans Supabase** (une table par ressource, `products`, quotas), **écritures
   toujours par l'API** avec le jeton de la personne. Les comptes connectés n'ont que la
   lecture.
 - **Les libellés viennent des données** (`when`, `level`, `status_label`), jamais
@@ -272,8 +272,9 @@ ce qui suit.
 - [ ] **Page « Mes produits »** : tous les produits de la personne, qu'elle gère à un seul
       endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans
       les mettre dans une routine (le flacon en réserve, le produit mis de côté).
-      Aujourd'hui un produit n'existe qu'à l'intérieur d'une version de routine : il faut
-      une liste propre au compte dans le store (`Store.products`), alimentée
+      Aujourd'hui un produit n'existe qu'à l'intérieur d'une version de routine
+      (`routine_items`, qui suffit à amorcer la liste) : il faut une table propre au
+      compte (`user_products`), alimentée
       automatiquement par la routine, et dans laquelle l'ajout à la routine vient piocher
       (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
       de « Mes produits ».
@@ -285,12 +286,14 @@ ce qui suit.
 
 ## Dette technique connue
 
-- [ ] **Sortir du blob `stores.data`** : une ligne JSON par compte, relue et réécrite en
-      entier à chaque changement. Options (tables par agrégat, tout normalisé, blob
-      soigné), requêtes du front écran par écran, comparaison et cache react-query dans [STOCKAGE.md](STOCKAGE.md) ;
-      recommandation : une table par agrégat, le résultat d'analyse en `jsonb`. Pas de reprise :
-      les données actuelles (un seul compte) sont supprimées. Règle aussi « Deux onglets
-      ouverts » et rend la purge de l'historique possible.
+- [x] **Sortir du blob `stores.data`** (26/09/2026, option A de [STOCKAGE.md](STOCKAGE.md)) :
+      `profiles`, `routine_versions` + `routine_items`, `analyses` (résultat en `jsonb`),
+      `chat_messages` ; `stores` supprimée sans reprise (un seul compte). Le front lit une
+      ressource par requête, avec un cache react-query par ressource. Vérifié sur un
+      Supabase local (migration, RLS, advisors, API et écrans avec un compte de test).
+- [ ] **Pousser la migration `store_tables`** (`make db`, puis `make types`) et déployer
+      l'API dans la foulée : la migration supprime `stores` et vide `analysis_jobs`, et
+      l'API précédente ne sait lire que le blob.
 - [ ] **Fiche produit enregistrée sous le nom choisi par le modèle** : la recherche met
       en cache la fiche sous le nom saisi *et* sous `info.name`, que le modèle a écrit à
       partir d'un libellé choisi par l'utilisateur. Une injection réussie pourrait donc
@@ -304,10 +307,9 @@ ce qui suit.
 - [ ] **Le nœud `research` est séquentiel** : un appel modèle par produit, l'un après
       l'autre, d'où une analyse d'environ une minute. Le paralléliser est le gain le plus
       immédiat.
-- [ ] **Deux onglets ouverts, une écriture perdue.** Le store est relu en entier et
-      réécrit en entier, sans contrôle de version : l'onglet qui écrit en dernier écrase
-      l'autre. `stores.updated_at` existe mais n'est ni lu ni écrit. Le chat a rendu le
-      cas nettement plus probable qu'avant.
+- [x] **Deux onglets ouverts, une écriture perdue** (26/09/2026) : réglé par les tables,
+      chaque ajout est une insertion. Reste un cas bénin : deux enregistrements identiques
+      simultanés de la routine font deux versions identiques.
 - [ ] **Une analyse échouée ou interrompue consomme son crédit.** Côté serveur, c'est
       désormais une tâche (26/09/2026, table `analysis_jobs`) :
       `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
@@ -328,9 +330,9 @@ ce qui suit.
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.
 - [ ] **Trous des types générés** : `ProductInfo.entered_name` (en `SkipJsonSchema`)
-      manque au schéma OpenAPI, le front le lit par un type local ; `Store.versions`,
-      `analyses` et `conversations` y sont optionnels, d'où un store vide de repli.
-      À déclarer dans le schéma de sortie de l'API.
+      manque au schéma OpenAPI, le front le lit par un type local ; la colonne `result`
+      d'`analyses` est un `Json` pour Supabase, que `lib/rows.ts` convertit sans
+      vérification. À déclarer dans le schéma de sortie de l'API.
 - [ ] **Petits manques des composants partagés**, contournés par des copies locales :
       `Chip` sans icône après le libellé, `Button` sans variante « danger », `Tag` sans
       variante « seulement ce jour ».
@@ -344,9 +346,12 @@ ce qui suit.
 - [ ] **`config.toml` n'est pas aligné sur le projet distant** : un `supabase config
       push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
       en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
-- [ ] **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent, et
-      tout est relu et réécrit à chaque changement. `analysis_jobs` aussi, d'une ligne par
-      analyse lancée (seule la plus récente sert au front).
+- [ ] **Rien ne purge l'historique.** Versions, analyses, messages et `analysis_jobs`
+      s'accumulent. Ce n'est plus relu en entier à chaque écran, et une purge par
+      ancienneté est désormais une simple requête planifiée : reste à fixer la durée de
+      conservation (la politique de confidentialité en annonce une). Le front charge encore
+      toutes les versions avec leurs étiquettes et tous les messages d'une version
+      (commentaires `ponytail:`), à paginer si ça grossit.
 - [ ] **Le cache produits est global** en multi-utilisateur — c'est le meilleur levier
       de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
       partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À

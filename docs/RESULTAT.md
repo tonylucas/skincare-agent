@@ -71,6 +71,9 @@ Règles de cohérence ajoutées au prompt, en plus de celle qui existe déjà (u
 
 ## Analyses déjà enregistrées
 
+*Depuis le 26/09/2026, les données sont en tables et l'ancien blob a été supprimé : ces
+règles de compatibilité et leurs validateurs ont disparu avec lui ([STOCKAGE.md](STOCKAGE.md)).*
+
 Elles doivent continuer à s'afficher, sans migration de données : le store est un blob
 JSON par compte.
 

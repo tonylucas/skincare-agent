@@ -16,14 +16,14 @@ des versions et des analyses reste consultable.
 - **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
   voir [docs/FRONT.md](docs/FRONT.md) et la section Front ci-dessous) lit directement dans Supabase, mais **toute
   écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`,
-  `POST /chat`), avec le jeton d'accès de la personne en `Authorization: Bearer`. Le
-  store étant un seul blob par compte, deux écrivains s'écraseraient ; et l'API borne la
-  taille des textes, qui partent tous dans les prompts. Chaque route a un modèle de
+  `POST /chat`), avec le jeton d'accès de la personne en `Authorization: Bearer`. L'API
+  borne la taille des textes, qui partent tous dans les prompts, et débite les quotas.
+  `GET /export` rassemble tout le compte en un document (portabilité RGPD). Chaque route a un modèle de
   réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
 - **Une analyse est une tâche** (`jobs.py`) : `POST /analyses` vérifie la demande,
   inscrit une ligne `analysis_jobs`, débite le quota, puis répond **202** avec cette
   ligne ; l'analyse tourne en tâche de fond (`BackgroundTasks`) et passe la ligne à
-  `done` (avec `analysis_created_at`, qui retrouve l'analyse dans le store) ou `failed`
+  `done` (avec `analysis_id`, la ligne de l'analyse enregistrée) ou `failed`
   (avec un message en français). Une analyse dure une minute : tenue dans la requête,
   elle se perdait au rechargement et dépassait le délai d'inactivité d'un proxy. Une
   deuxième analyse en cours est refusée (409, sans crédit débité). La tâche de fond lit
@@ -37,10 +37,13 @@ des versions et des analyses reste consultable.
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
   RLS, jamais par un filtre applicatif. `supa.Database` est la seule surface d'accès aux
   données — une dizaine d'opérations, ce qui la rend auditable et remplaçable en test.
-- **L'état est un seul blob JSON** (`storage.py`), une ligne par compte : versions,
-  analyses, conversations, symptômes, profil. Pas de schéma normalisé — l'API relit tout
-  à chaque requête et réécrit tout à chaque changement, des tables par entité
-  n'achèteraient que des migrations.
+- **Une table par agrégat** (`repository.py`, choix et alternatives dans
+  [docs/STOCKAGE.md](docs/STOCKAGE.md)) : `profiles` (symptômes et profil),
+  `routine_versions` et `routine_items` (une ligne par étiquette), `analyses` (colonnes
+  pour ce qu'on filtre ou trie, le reste du résultat en `jsonb`, validé par Pydantic),
+  `chat_messages`. Chaque ajout est une insertion : plus d'écriture perdue entre deux
+  onglets ou pendant une analyse. Une version se numérote par compte (`V7`) ; la fonction
+  SQL `save_routine_version` l'enregistre avec ses étiquettes en une transaction.
 - **Quotas quotidiens** vérifiés et incrémentés dans une seule instruction SQL
   (`consume_quota`, `SECURITY DEFINER`) : un contrôle côté application serait contourné
   par un second onglet, et un plafond passé en argument par le client n'est pas un
@@ -93,7 +96,7 @@ des versions et des analyses reste consultable.
 
 `models/` contient le contrat de données partagé par tous les modules, un fichier par
 sujet (`common.py` : jours et moments, `routine.py`, `analysis.py`, `chat.py`,
-`store.py`) ; `from skincare.models import X` suffit. `make types` en tire les types
+`store.py`, le format de l'export) ; `from skincare.models import X` suffit. `make types` en tire les types
 TypeScript du front, via le schéma OpenAPI de l'API.
 
 ## Configuration
@@ -185,8 +188,8 @@ La suite est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
 (`supabase link` au préalable). Les politiques RLS sont la frontière de sécurité :
 
-- `stores`, `usage` : lisibles par leur seul propriétaire, **jamais modifiables par un
-  compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
+- `profiles`, `routine_versions`, `routine_items`, `analyses`, `chat_messages`, `usage` :
+  lisibles par leur seul propriétaire, **jamais modifiables par un compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
   écrirait n'importe quelle taille de texte, que chaque analyse enverrait au modèle.
   Le serveur écrit donc avec la clé secrète, en filtrant sur l'identifiant renvoyé par
   Supabase Auth, jamais sur une valeur envoyée par l'appelant ;
@@ -238,6 +241,26 @@ désactiverait la confirmation par e-mail et remettrait la Site URL sur `127.0.0
 Le modèle de l'e-mail de confirmation est versionné dans
 `supabase/templates/confirmation.html`, à coller dans Authentication → Emails → Templates
 → Confirm signup.
+
+### Base locale
+
+Une migration s'essaie d'abord sur un Supabase local (Docker), jamais sur le projet
+distant :
+
+| Commande | Effet |
+| --- | --- |
+| `supabase start` / `supabase stop` | Démarre / arrête la pile locale |
+| `supabase db reset --local` | Rejoue toutes les migrations sur une base vide |
+| `supabase db advisors --local` | Contrôles de sécurité et de performance |
+| `supabase gen types typescript --local --schema public` | Types des tables, avant le push |
+| `supabase status -o env` | URL et clés locales |
+
+Base : `postgresql://postgres:postgres@127.0.0.1:54322/postgres`, API sur
+`http://127.0.0.1:54321`, Studio sur `http://127.0.0.1:54323` (identifiants par défaut
+de Supabase local, pas des secrets). Pour faire tourner l'API et le front dessus, passer
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY` (et leurs
+équivalents `EXPO_PUBLIC_*`) en variables d'environnement : elles priment sur les `.env`.
+L'analyse et le chat appellent toujours Azure.
 
 ## Limites connues
 
