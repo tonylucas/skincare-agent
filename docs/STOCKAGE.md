@@ -1,8 +1,8 @@
 # Sortir du blob `stores.data`
 
 Plan de migration du stockage des données de chaque compte : aujourd'hui une ligne
-`stores` par compte, tout dans une colonne `data jsonb`. Plusieurs options, une
-recommandation. Écrit le 26/09/2026. Suivi dans [ROADMAP.md](ROADMAP.md).
+`stores` par compte, tout dans une colonne `data jsonb`. Ce que le front lit écran par
+écran, plusieurs options, une recommandation, le cache côté front. Écrit le 26/09/2026. Suivi dans [ROADMAP.md](ROADMAP.md).
 
 ## Ce qu'il y a aujourd'hui
 
@@ -52,8 +52,44 @@ par écran, un export RGPD trivial. Ça convenait à un fichier SQLite mono-util
   Postgres (plus simple à faire évoluer).
 - **Une analyse est un instantané immuable** : elle garde sa routine, ses symptômes,
   son profil et ses fiches telles qu'elles étaient.
+- **Les libellés restent calculés par le serveur** (`level`, `when`, `status_label`) et
+  écrits avec la donnée, comme aujourd'hui dans le blob : le front ne les recalcule
+  jamais.
 - **Les contrats d'écriture de l'API ne changent pas** (`PUT /routine`, `PUT /context`,
   `POST /analyses`, `POST /chat`) : seul le stockage derrière change.
+
+## Ce que le front lit, écran par écran
+
+Le besoin ne dépend pas de l'option : c'est ce que chaque écran affiche. Aujourd'hui,
+tout sort d'une seule requête (`stores?select=data`, le blob entier) filtrée en
+TypeScript ; `analysis_jobs` et les quotas sont déjà des tables à part.
+
+| Écran | Ce qu'il affiche | Données nécessaires |
+| --- | --- | --- |
+| **Ma peau** | dernière analyse (phrase-titre, note, niveau), ajustement prioritaire, « ce que tu observes », bouton Analyser / Évaluer, analyse en cours | la dernière analyse (sans les fiches produits), les symptômes, le numéro de la version courante et s'il reste un produit actif, la dernière tâche |
+| **Routine** | la semaine en « chaque jour + exceptions », « V7, enregistrée il y a 2 min » | la dernière version et ses étiquettes |
+| **Historique des versions** | la liste des versions | numéro et date de chaque version |
+| **Ajout d'un produit** | la saisie | rien (le brouillon est en mémoire) ; plus tard, les suggestions du cache `products` |
+| **Analyse en cours** | l'attente, puis le résultat | une tâche (`analysis_jobs`), toutes les 2 s tant qu'elle tourne |
+| **Résultat** | l'analyse complète | une analyse, résultat et fiches produits compris |
+| **Évaluation** | la revue et les causes de départ | une analyse et l'analyse des symptômes qu'elle évalue |
+| **Chat** | le choix de l'analyse, les messages | la liste légère des analyses (date, version), les messages d'une version |
+| **Compte** | quotas, profil, nombre de versions, export | `quota_limits`, `usage`, `quota_credits`, le profil, un compte des versions, tout le compte pour l'export |
+
+Ce que ça donne en requêtes PostgREST (supabase-js), par option :
+
+| Écran | A / A′ | B | C |
+| --- | --- | --- | --- |
+| Ma peau | 3 à 4 en parallèle : `analyses` (dernière, colonnes + `result->adjustments`), `profiles`, `routine_versions` (dernière, numéro), `analysis_jobs` ; ou une vue `home_summary` en 1 | idem, l'ajustement prioritaire par `adjustments` imbriqué (`order`, `limit 1`) | le blob entier |
+| Routine | 1 : `routine_versions?select=number,created_at,routine_items(*)&order=number.desc&limit=1` (A′ : `days` au lieu des lignes) | idem A | le blob entier |
+| Historique | 1 : `routine_versions?select=number,created_at` | idem | le blob entier |
+| Résultat | 1 : `analyses?id=eq.…` (ligne + `result`) | 1 avec 4 tables imbriquées | le blob entier |
+| Évaluation | 2 : l'analyse, puis son analyse de départ (ou 1 avec l'embarquement sur `baseline`) | idem, en plus lourd | le blob entier |
+| Chat | 2 : `analyses?select=id,created_at,routine_version_id` et `chat_messages?routine_version_id=eq.…&order=created_at` (paginé) | idem A | le blob entier + `chat_messages` |
+| Compte | quotas (3, inchangé), `profiles`, `routine_versions?select=count` ; export par `GET /export` | idem | le blob entier |
+
+En clair : avec A, chaque écran lit ce qu'il affiche, en une à quatre petites requêtes
+parallèles ; Ma peau est le seul écran assez composite pour mériter une vue SQL.
 
 ## Option A — Une table par agrégat, le résultat d'analyse en `jsonb` (recommandée)
 
@@ -144,37 +180,67 @@ intermédiaire si l'option A doit attendre, pas une cible.
 | Requêtes lot 2 / « Mes produits » | routine oui, résultat en `jsonb` | non | tout | non |
 | Évolution du schéma du résultat | un champ Pydantic | idem | une migration | un champ Pydantic |
 | Tables / fonctions SQL | 5 / 1 | 4 / 0 | 9 / 2 | 1 / 0 |
-| Effort | ~3 à 4 jours | ~3 jours | ~6 à 8 jours | ~1 jour |
+| Effort | ~2 à 3 jours | ~2 jours | ~5 à 7 jours | ~1 jour |
 
-## Migration des données
+## Pas de reprise des données
 
-Un seul compte à ce jour, donc pas de double écriture ni de bascule progressive :
+Un seul compte, celui du propriétaire : les données actuelles ne se migrent pas, elles
+se suppriment. Ce qui simplifie tout :
 
-1. **Migration SQL** : les nouvelles tables, RLS, index, la fonction de version.
-   Poussée comme d'habitude (`supabase migration new`, `make db`, vérification en
-   `begin … rollback`, `supabase db advisors --linked`), puis `make types`.
-2. **Reprise** : un script Python ponctuel relit chaque `stores.data` avec les modèles
-   actuels (dont les validateurs de compatibilité), écrit les lignes, puis compare
-   ligne à ligne. À blanc par défaut, supprimé une fois passé (comme le script de
-   remise en forme du 26/09/2026).
-3. **Bascule** : API et front lisent et écrivent les nouvelles tables dans la même
-   PR. `stores` est renommée `stores_legacy` et passe en lecture seule pour le service,
-   comme filet de secours.
-4. **Nettoyage**, après quelques semaines sans incident : suppression de
-   `stores_legacy`, des validateurs de compatibilité (`_as_items`, `_as_cause`,
-   `target`, la priorité inconnue) devenus inutiles, et de `analysis_created_at`.
+1. **Une migration SQL** : les nouvelles tables, RLS, index, la fonction de version ;
+   `drop table public.stores` ; vidage de `analysis_jobs` (ses lignes pointent vers des
+   analyses du blob). Poussée comme d'habitude (`supabase migration new`, `make db`,
+   vérification en `begin … rollback`, `supabase db advisors --linked`), puis
+   `make types`.
+2. **La bascule dans la même PR** : API et front lisent et écrivent les nouvelles
+   tables.
+3. **Le code de compatibilité part tout de suite** : les validateurs des anciens formats
+   (`_as_items`, `_as_cause`, `target`, la priorité inconnue) et
+   `analysis_created_at` n'ont plus rien à relire.
 
-Retour arrière avant l'étape 4 : `stores_legacy` intact, revenir au commit précédent.
+Pas de script de reprise, pas de `stores_legacy`, pas de retour arrière des données :
+on repart d'un compte vide. À refaire si un deuxième compte existe avant la bascule.
+
+## Cache côté front (react-query)
+
+Il est déjà en place : toutes les lectures passent par `@tanstack/react-query`
+(`staleTime` 30 s, une relance en lecture, aucune en écriture), chaque écriture
+invalide ce qu'elle change, et la tâche d'analyse est relue toutes les 2 s tant
+qu'elle tourne. Sa limite vient du blob : une seule clé (`store`), donc chaque
+écriture, même un message de chat, fait retélécharger tout le compte.
+
+Avec l'option A, le cache devient fin :
+
+| Clé | Données | Fraîcheur | Invalidée par |
+| --- | --- | --- | --- |
+| `['profile']` | symptômes, profil | 30 s | `PUT /context` (mise à jour directe du cache avec la valeur envoyée) |
+| `['routine', 'latest']`, `['routine', 'versions']` | dernière version, historique | 30 s | `PUT /routine` ; fin d'analyse (renommages) |
+| `['analyses', 'latest']`, `['analyses', 'list']` | Ma peau, choix du chat | 30 s | fin d'analyse |
+| `['analysis', id]` | une analyse complète | **infinie** : une analyse ne change jamais | jamais |
+| `['chat', versionId]` | messages d'une version | 30 s | `POST /chat` (ajout optimiste de la question, puis de la réponse) |
+| `['job', 'latest']` | dernière tâche | relue toutes les 2 s tant qu'elle tourne | lancement d'une analyse |
+| `['quotas']` | quotas du jour | à chaque ouverture de Compte | — |
+
+- Une analyse ouverte depuis Ma peau s'affiche aussitôt si la liste l'a déjà amenée
+  (`initialData` depuis `['analyses', 'latest']`), et se précharge au survol ou à
+  l'appui (`prefetchQuery`).
+- **Cache persistant** (`@tanstack/react-query-persist-client` +
+  `@tanstack/query-async-storage-persister`, sur AsyncStorage) : l'app s'ouvrirait
+  sur les dernières données, même hors ligne (état « hors ligne » des maquettes). Mais
+  ce sont des données de santé gardées en clair sur l'appareil (localStorage sur le
+  web) : à vider à la déconnexion, à mentionner dans la politique de confidentialité.
+  Recommandation : pas maintenant, avec l'écran hors ligne.
+- Supabase Realtime pourrait remplacer le polling de la tâche ; pas nécessaire.
 
 ## Ce que ça touche (option A)
 
-- `supabase/migrations/` : une migration, plus une pour le nettoyage de l'étape 4.
+- `supabase/migrations/` : une migration (nouvelles tables, suppression de `stores`).
 - `src/skincare/` : `repository.py` remplace `storage.py` ; `api.py`, `jobs.py`,
   `chat.py` et `agent.py` prennent des objets au lieu du `Store` ;
   `models/store.py` disparaît ou devient le format d'export.
 - `tests/` : `FakeDatabase` rejoue les nouvelles opérations.
-- `front/` : `useStore` remplacé par des hooks par écran, clés de requête revues,
-  export du compte via `GET /export`, `make types`.
+- `front/` : `useStore` remplacé par des hooks par écran, clés de requête par
+  ressource (voir le cache), export du compte via `GET /export`, `make types`.
 - Docs : README (architecture, base de données), CLAUDE.md (règle du schéma du
   résultat), ROADMAP (dettes réglées : écritures perdues, historique jamais purgé
   devient possible à purger).
