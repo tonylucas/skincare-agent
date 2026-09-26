@@ -1,0 +1,26 @@
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
+
+import type { Store } from "@/api/types";
+
+/** GDPR portability: the whole store as JSON, downloaded on web, shared on native. */
+export async function exportStore(store: Store): Promise<void> {
+  const json = JSON.stringify(store, null, 2);
+  const name = `skincare-${new Date().toISOString().slice(0, 10)}.json`;
+  if (Platform.OS === "web") {
+    // No native equivalent needed here: this branch only runs in a browser.
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+  const file = new File(Paths.cache, name);
+  if (file.exists) file.delete();
+  file.create();
+  file.write(json);
+  await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Exporter mes données" });
+}

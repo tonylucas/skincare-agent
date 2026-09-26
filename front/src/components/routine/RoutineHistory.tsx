@@ -1,0 +1,36 @@
+import { Modal, ScrollView } from "react-native";
+
+import type { RoutineVersion } from "@/api/types";
+import { Plate } from "@/components/Plate";
+import { PlateRow } from "@/components/PlateRow";
+import { Sheet } from "@/components/Sheet";
+import { savedAgo, toWeek } from "@/lib/routine";
+
+type RoutineHistoryProps = { versions: RoutineVersion[]; visible: boolean; onClose: () => void };
+
+const countProducts = (version: RoutineVersion) =>
+  new Set(Object.values(toWeek(version.days)).flatMap((d) => [...d.morning, ...d.evening].map((i) => i.name))).size;
+
+/** "Historique des versions": read-only, newest first. */
+export function RoutineHistory({ versions, visible, onClose }: RoutineHistoryProps) {
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
+      <Sheet title="Historique des versions" onClose={onClose}>
+        <ScrollView className="max-h-[420px]">
+          <Plate>
+            {[...versions].reverse().map((version) => {
+              const count = countProducts(version);
+              return (
+                <PlateRow
+                  key={version.version}
+                  title={`V${version.version}`}
+                  caption={`Enregistrée ${savedAgo(version.created_at)} · ${count} produit${count > 1 ? "s" : ""}`}
+                />
+              );
+            })}
+          </Plate>
+        </ScrollView>
+      </Sheet>
+    </Modal>
+  );
+}

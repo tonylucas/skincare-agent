@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Skincare",
+    "slug": "skincare",
+    "scheme": "skincare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#EEF1ED",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "favicon": "./assets/favicon.png", "output": "single", "bundler": "metro", "lang": "fr" },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#EEF1ED",
+          "dark": { "backgroundColor": "#0E1613" }
+        }
+      ],
+      "expo-font",
+      "expo-sharing"
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

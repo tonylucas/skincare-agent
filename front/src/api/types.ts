@@ -1,0 +1,18 @@
+// Aliases of the generated schema: regenerate schema.d.ts, never edit these by hand.
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type Store = Schemas["Store"];
+export type Analysis = Schemas["Analysis"];
+export type Adjustment = Schemas["Adjustment"];
+export type Cause = Schemas["Cause"];
+export type CauseReview = Schemas["CauseReview"];
+export type RoutineVersion = Schemas["RoutineVersion"];
+export type DayRoutine = Schemas["DayRoutine"];
+export type RoutineItem = Schemas["RoutineItem"];
+export type ProductInfo = Schemas["ProductInfo"];
+export type ChatMessage = Schemas["ChatMessage"];
+export type Conversation = Schemas["Conversation"];
+export type Priority = Adjustment["priority"];
+export type Day = NonNullable<Adjustment["days"]>[number];
