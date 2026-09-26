@@ -175,9 +175,10 @@ class Database:
         self._end_job(job_id, status="failed", error=error)
 
     def _end_job(self, job_id: str, **fields) -> None:
+        # Only a running job: a late end never overwrites one the sweep or stale check closed.
         _writer().table("analysis_jobs").update({**fields, "finished_at": _now()}).eq(
             "id", job_id
-        ).eq("user_id", self.user_id).execute()
+        ).eq("user_id", self.user_id).eq("status", "running").execute()
 
     def fail_stale_jobs(self, before: datetime, error: str) -> bool:
         """Fail this account's running jobs started before `before`; True if any was."""

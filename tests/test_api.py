@@ -144,6 +144,12 @@ def test_a_stale_running_job_is_reclaimed(client, db):
 def test_startup_fails_the_jobs_a_restart_killed(monkeypatch):
     calls = []
     monkeypatch.setattr(supa, "interrupt_running_jobs", calls.append)
+    monkeypatch.delenv("FLY_MACHINE_ID", raising=False)
+    with TestClient(api.app):  # a local API shares the production database: no sweep
+        pass
+    assert calls == []
+
+    monkeypatch.setenv("FLY_MACHINE_ID", "machine")
     with TestClient(api.app):
         pass
     assert calls == [jobs.INTERRUPTED]
@@ -201,6 +207,34 @@ def test_quota_and_kill_switch(client, db, monkeypatch):
     monkeypatch.setenv("SKINCARE_PAUSED", "1")
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
     assert client.post("/chat", json={"routine_version": 1, "question": "?"}).status_code == 503
+
+
+def test_quota_refusal_survives_a_failed_job_update(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    db.used["analyses"] = 5
+
+    def down(job_id, error):
+        raise RuntimeError("Supabase injoignable")
+
+    monkeypatch.setattr(db, "fail_job", down)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 429
+
+
+def test_a_saved_analysis_is_never_marked_failed(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    finish = db.finish_job
+    calls = []
+
+    def flaky(job_id, created_at):
+        calls.append(job_id)
+        if len(calls) == 1:
+            raise RuntimeError("PostgREST blip")
+        finish(job_id, created_at)
+
+    monkeypatch.setattr(db, "finish_job", flaky)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert db.jobs[0]["status"] == "done"
+    assert len(load_store(db).analyses) == 1
 
 
 def test_agent_failure_does_not_leak(client, db, llm):

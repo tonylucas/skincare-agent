@@ -50,7 +50,8 @@ class FakeDatabase:
 
     def _end_job(self, job_id: str, **fields) -> None:
         job = next(job for job in self.jobs if job["id"] == job_id)
-        job.update(fields, finished_at=datetime.now(UTC))
+        if job["status"] == "running":  # same guard as the real update
+            job.update(fields, finished_at=datetime.now(UTC))
 
     def finish_job(self, job_id: str, analysis_created_at: datetime) -> None:
         self._end_job(job_id, status="done", analysis_created_at=analysis_created_at)

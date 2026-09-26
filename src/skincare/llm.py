@@ -22,4 +22,7 @@ def get_llm() -> AzureAIChatCompletionsModel:
         endpoint=endpoint,
         credential=api_key,
         model=os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6-luna"),
+        # Per request, well under jobs.STALE_AFTER: a hung call fails the run instead of
+        # leaving its job running (the OpenAI client's default is 600 s).
+        timeout=120,
     )

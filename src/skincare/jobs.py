@@ -18,8 +18,8 @@ from skincare.supa import Database
 
 logger = logging.getLogger(__name__)
 
-FAILED = "L'analyse a échoué. Réessaie dans un instant."
-INTERRUPTED = "L'analyse a été interrompue. Réessaie."
+FAILED = "L’analyse a échoué. Réessaie dans un instant."
+INTERRUPTED = "L’analyse a été interrompue. Réessaie."
 # Well past the longest run (about a minute): a job older than this is an orphan.
 STALE_AFTER = timedelta(minutes=10)
 
@@ -56,6 +56,7 @@ def run(
     llm,
 ) -> None:
     """The analysis itself, after the response: saves it and closes the job either way."""
+    saved = None
     try:
         # The secret key rather than the caller's JWT, which may expire during the run.
         db = db.detached()
@@ -72,11 +73,17 @@ def run(
                 target.rename(product.entered_name, product.name)
         fresh.analyses.append(analysis)
         save_store(db, fresh)
-        db.finish_job(job_id, analysis.created_at)
+        saved = analysis.created_at
+        db.finish_job(job_id, saved)
     except Exception:
         logger.exception("L'analyse a échoué.")
         try:
-            db.fail_job(job_id, FAILED)
+            # Once saved, the analysis exists: failing the job would make the person pay a
+            # second credit for it. Finishing is retried once instead.
+            if saved:
+                db.finish_job(job_id, saved)
+            else:
+                db.fail_job(job_id, FAILED)
         except Exception:
             # Left running: the startup sweep or the stale check will close it.
             logger.exception("Impossible de marquer l'analyse en échec.")

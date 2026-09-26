@@ -38,12 +38,15 @@ MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per an
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # A restart killed whatever ran in the background: close those jobs, or their owners
-    # stay blocked by the one-running-analysis index.
-    try:
-        supa.interrupt_running_jobs(jobs.INTERRUPTED)
-    except Exception:
-        # Never block the startup on it: the stale check in jobs.start is the fallback.
-        logger.exception("Impossible de clore les analyses interrompues.")
+    # stay blocked by the one-running-analysis index. Only on Fly (which sets
+    # FLY_MACHINE_ID): a local API shares the production database, and its sweep would
+    # fail the live runs of every account.
+    if os.getenv("FLY_MACHINE_ID"):
+        try:
+            supa.interrupt_running_jobs(jobs.INTERRUPTED)
+        except Exception:
+            # Never block the startup on it: the stale check in jobs.start is the fallback.
+            logger.exception("Impossible de clore les analyses interrompues.")
     yield
 
 
@@ -216,7 +219,11 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
         book(db, "analyses")
     except Exception as refusal:
         # Closed at once, or the account stays blocked until the stale check frees it.
-        db.fail_job(job.id, getattr(refusal, "detail", jobs.FAILED))
+        try:
+            db.fail_job(job.id, getattr(refusal, "detail", jobs.FAILED))
+        except Exception:
+            # The refusal is what the person needs to see; the stale check frees the job.
+            logger.exception("Impossible de marquer l'analyse en échec.")
         raise
     background.add_task(jobs.run, db, job.id, current, store.symptoms, store.profile, baseline, llm)
     return job
