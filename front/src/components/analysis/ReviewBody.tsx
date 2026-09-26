@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 
-import type { Analysis } from "@/api/types";
+import type { StoredAnalysis } from "@/api/types";
 import { Fine } from "@/components/Fine";
-import { useStore } from "@/hooks/useStore";
+import { useAnalyses } from "@/hooks/useAnalyses";
 
 import { AdjustmentList } from "./AdjustmentList";
 import { BaselineLink } from "./BaselineLink";
@@ -10,14 +10,14 @@ import { CauseList } from "./CauseList";
 import { CauseReviewList } from "./CauseReviewList";
 
 /** V2-Revue below the verdict: cause by cause, what it adds, what is left to change. */
-export function ReviewBody({ analysis }: { analysis: Analysis }) {
-  const { data: store } = useStore();
+export function ReviewBody({ analysis }: { analysis: StoredAnalysis }) {
+  const { data: analyses } = useAnalyses();
   const newCauses = analysis.new_causes ?? [];
   // The symptoms analysis this review answers: the latest one on its baseline version.
-  const baseline = (store?.analyses ?? [])
+  const baseline = (analyses ?? [])
     .filter(
       (a) =>
-        (a.kind ?? "symptoms") === "symptoms" &&
+        a.kind === "symptoms" &&
         a.routine_version === analysis.baseline_version &&
         (a.created_at ?? "") < (analysis.created_at ?? ""),
     )
@@ -36,13 +36,13 @@ export function ReviewBody({ analysis }: { analysis: Analysis }) {
         title="Ce qu’il reste à changer"
         adjustments={analysis.adjustments ?? []}
       />
-      {baseline?.created_at ? (
+      {baseline ? (
         <BaselineLink
           baseline={baseline}
           onPress={() =>
             router.push({
               pathname: "/analysis",
-              params: { at: baseline.created_at },
+              params: { id: baseline.id },
             })
           }
         />

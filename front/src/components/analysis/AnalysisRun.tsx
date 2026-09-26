@@ -8,22 +8,21 @@ import { Screen } from "@/components/Screen";
 import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
 import { runMeta, useLaunchAnalysis } from "@/hooks/analysisRun";
 import { reviewBaseline } from "@/hooks/homeSummary";
-import { useStore } from "@/hooks/useStore";
+import { useAnalyses } from "@/hooks/useAnalyses";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 /** A run followed through its job: state comes from the database, so a reload resumes it. */
 export function AnalysisRun({ id }: { id: string }) {
   const latest = useLatestJob();
-  const { data: store } = useStore();
+  const analyses = useAnalyses();
   const { launch } = useLaunchAnalysis(router.replace);
   const job = latest.data?.id === id ? latest.data : null;
   const status = jobStatus(job);
-  const done = job?.status === "done" ? job.analysis_created_at : null;
+  const done = job?.status === "done" ? job.analysis_id : null;
 
   useEffect(() => {
-    // The store was reread when the poll saw the run finish (useLatestJob).
-    if (done) router.replace({ pathname: "/analysis", params: { at: done } });
+    if (done) router.replace({ pathname: "/analysis", params: { id: done } });
   }, [done]);
 
   if (latest.isPending || done) {
@@ -44,7 +43,7 @@ export function AnalysisRun({ id }: { id: string }) {
     const error = new Error(job.error ?? "Réessaie dans un instant.");
     return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind)} />;
   }
-  const baseline = job.kind === "review" && store ? reviewBaseline(store) : null;
+  const baseline = job.kind === "review" && analyses.data ? reviewBaseline(analyses.data) : null;
   return (
     <AnalysisWaiting kind={job.kind} meta={meta} baselineDate={baseline?.created_at} onLeave={leave} />
   );

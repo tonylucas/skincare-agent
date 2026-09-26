@@ -21,10 +21,12 @@ import { jobHref, useLaunchAnalysis, type AnalysisKind } from "@/hooks/analysisR
 import {
   firstAdjustment,
   hasActiveProduct,
-  hasReviewBaseline,
   latestAnalysis,
+  reviewBaseline,
 } from "@/hooks/homeSummary";
-import { useStore } from "@/hooks/useStore";
+import { useAnalyses } from "@/hooks/useAnalyses";
+import { useProfile } from "@/hooks/useProfile";
+import { useRoutineVersions } from "@/hooks/useRoutineVersions";
 import { formatToday } from "@/lib/format";
 
 const FILL_FIRST =
@@ -32,7 +34,12 @@ const FILL_FIRST =
 
 /** Ma peau (V2-Accueil): the latest analysis, what to do first, and the next analysis. */
 export default function Home() {
-  const { data: store, isPending, error, refetch } = useStore();
+  // Three small reads in parallel: the analyses (without product sheets), the
+  // profile and the routine versions.
+  const analyses = useAnalyses();
+  const profile = useProfile();
+  const versions = useRoutineVersions();
+  const reads = [analyses, profile, versions];
   const [sheet, setSheet] = useState<{ hint?: string } | null>(null);
   const { data: job } = useLatestJob();
   const status = jobStatus(job);
@@ -52,14 +59,14 @@ export default function Home() {
     </Header>
   );
 
-  if (!store) {
+  if (!analyses.data || !profile.data || !versions.data) {
     return (
       <Screen
         bottomInset={false}
         header={header}
         contentClassName="items-center justify-center gap-4"
       >
-        {isPending ? (
+        {reads.some((r) => r.isPending && !r.error) ? (
           <ActivityIndicator
             accessibilityLabel="Chargement"
             className="text-ink2"
@@ -67,12 +74,12 @@ export default function Home() {
         ) : (
           <>
             <Text tone="ink2" className="text-center">
-              {error?.message}
+              {reads.find((r) => r.error)?.error?.message}
             </Text>
             <Button
               label="Réessayer"
               variant="soft"
-              onPress={() => refetch()}
+              onPress={() => reads.forEach((r) => r.error && r.refetch())}
             />
           </>
         )}
@@ -80,24 +87,23 @@ export default function Home() {
     );
   }
 
-  const latest = latestAnalysis(store.analyses ?? []);
-  const adjustment = firstAdjustment(latest?.analysis.adjustments);
-  const canAnalyse = hasActiveProduct(store);
-  const hasSymptoms = !!store.symptoms.trim();
-  const currentVersion = store.versions?.at(-1)?.version ?? null;
+  const { symptoms, profile: skin } = profile.data;
+  const latest = latestAnalysis(analyses.data);
+  const adjustment = firstAdjustment(latest?.adjustments);
+  const currentVersion = versions.data.at(-1)?.version ?? null;
+  const canAnalyse = hasActiveProduct(versions.data.at(-1));
+  const hasSymptoms = !!symptoms.trim();
   const reviewVersion =
     latest &&
     currentVersion !== null &&
-    currentVersion !== latest.analysis.routine_version &&
-    hasReviewBaseline(store)
+    currentVersion !== latest.routine_version &&
+    reviewBaseline(analyses.data)
       ? currentVersion
       : null;
 
   const openAnalysis = () =>
-    router.push({
-      pathname: "/analysis",
-      params: { at: latest?.analysis.created_at },
-    });
+    latest &&
+    router.push({ pathname: "/analysis", params: { id: latest.id } });
   const run = (kind: AnalysisKind) => {
     if (kind === "symptoms" && !hasSymptoms)
       return setSheet({ hint: FILL_FIRST });
@@ -139,7 +145,7 @@ export default function Home() {
       ) : null}
       {latest ? (
         <>
-          <LatestAnalysis analysis={latest.analysis} onOpen={openAnalysis} />
+          <LatestAnalysis analysis={latest} onOpen={openAnalysis} />
           {adjustment ? (
             <FirstAdjustment adjustment={adjustment} onPress={openAnalysis} />
           ) : null}
@@ -148,14 +154,14 @@ export default function Home() {
         <HomeEmpty hasProducts={canAnalyse} hasSymptoms={hasSymptoms} />
       )}
       {latest || canAnalyse ? (
-        <ObservedRow symptoms={store.symptoms} onEdit={() => setSheet({})} />
+        <ObservedRow symptoms={symptoms} onEdit={() => setSheet({})} />
       ) : null}
       <ContextSheet
         visible={sheet !== null}
         hint={sheet?.hint}
         onClose={() => setSheet(null)}
-        symptoms={store.symptoms}
-        profile={store.profile}
+        symptoms={symptoms}
+        profile={skin}
       />
     </Screen>
   );

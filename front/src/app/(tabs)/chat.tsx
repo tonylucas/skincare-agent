@@ -13,15 +13,16 @@ import { Header } from "@/components/Header";
 import { Note } from "@/components/Note";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { chatThreads, messagesFor, useAskChat } from "@/hooks/chatThread";
-import { useStore } from "@/hooks/useStore";
+import { chatThreads, useAskChat } from "@/hooks/chatThread";
+import { useAnalyses } from "@/hooks/useAnalyses";
+import { useChatMessages } from "@/hooks/useChatMessages";
 
 // ponytail: fixed suggestions for a new thread (the mockup's "Pourquoi les céramides ?" is
 // sample data); generate them with the analysis if wanted.
 const SUGGESTIONS = ["Par où je commence ?", "Et en été ?"];
 
 export default function Chat() {
-  const store = useStore();
+  const analyses = useAnalyses();
   // /chat?version=N (from an analysis) opens that routine version's thread.
   const { version } = useLocalSearchParams<{ version?: string }>();
   const ask = useAskChat();
@@ -35,10 +36,11 @@ export default function Chat() {
   const [draft, setDraft] = useState("");
   const scroll = useRef<ScrollView>(null);
 
-  const threads = store.data ? chatThreads(store.data) : [];
+  const threads = analyses.data ? chatThreads(analyses.data) : [];
   const thread = threads.find((t) => t.version === picked) ?? threads[0];
-  const messages = store.data && thread ? messagesFor(store.data, thread.version) : [];
-  // The question in flight, shown before the store has it.
+  const threadMessages = useChatMessages(thread?.version);
+  const messages = threadMessages.data ?? [];
+  // The question in flight, shown before the cache has it.
   const pending = ask.isPending && ask.variables?.routine_version === thread?.version ? ask.variables : undefined;
 
   const send = (question: string) => {
@@ -72,14 +74,16 @@ export default function Chat() {
         bottomInset={false}
         header={header}
         footer={
-          store.data ? <Button label="Aller à Ma peau" icon="skin" onPress={() => router.navigate("/")} /> : undefined
+          analyses.data ? (
+            <Button label="Aller à Ma peau" icon="skin" onPress={() => router.navigate("/")} />
+          ) : undefined
         }
       >
-        {store.isPending ? (
+        {analyses.isPending ? (
           <ActivityIndicator className="mt-10 text-ink2" accessibilityLabel="Chargement" />
-        ) : store.error ? (
+        ) : analyses.error ? (
           <View className="pt-4">
-            <Note>{store.error.message}</Note>
+            <Note>{analyses.error.message}</Note>
           </View>
         ) : (
           <ChatEmpty />
@@ -110,7 +114,8 @@ export default function Chat() {
         {pending ? <Bubble from="me">{pending.question}</Bubble> : null}
         {pending ? <PendingBubble /> : null}
         {ask.error ? <Note>{ask.error.message}</Note> : null}
-        {ask.isPending || ask.error || messages.length ? null : (
+        {threadMessages.error ? <Note>{threadMessages.error.message}</Note> : null}
+        {ask.isPending || ask.error || threadMessages.isPending || messages.length ? null : (
           <View className="flex-row flex-wrap gap-2 pt-1">
             {SUGGESTIONS.map((question) => (
               <Chip key={question} label={question} onPress={() => send(question)} />

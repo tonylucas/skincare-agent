@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 
-import type { Analysis } from "@/api/types";
+import type { StoredAnalysis } from "@/api/types";
 import { BackLink } from "@/components/BackLink";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
@@ -13,7 +13,7 @@ import { ReviewBody } from "./ReviewBody";
 import { SymptomsBody } from "./SymptomsBody";
 
 /** A stored analysis: V2-Resultat for symptoms, V2-Revue for a review. */
-export function AnalysisResult({ analysis }: { analysis: Analysis }) {
+export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
   const review = analysis.kind === "review";
   const meta = !review
     ? `Analyse de tes symptômes, routine V${analysis.routine_version}`

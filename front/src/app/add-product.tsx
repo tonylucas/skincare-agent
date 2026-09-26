@@ -27,7 +27,7 @@ export default function AddProduct() {
   const params = useLocalSearchParams<{ moment?: Moment; day?: Day }>();
   const fromDay = DAYS.find((d) => d.day === params.day);
   const other = fromDay ?? today();
-  const { store, week, edit } = useRoutineWeek();
+  const { versions, week, edit } = useRoutineWeek();
   const [name, setName] = useState("");
   const [moments, setMoments] = useState<Moment[]>([params.moment === "evening" ? "evening" : "morning"]);
   const [scope, setScope] = useState<Scope>(fromDay?.day ?? "all");
@@ -35,7 +35,7 @@ export default function AddProduct() {
   const where = WHERE[moments.length === 2 ? "both" : moments[0]];
   const label = name.trim();
   // Never build on a routine that has not loaded: saving it would erase the stored one.
-  const ready = !!store.data && !!label;
+  const ready = !!versions.data && !!label;
 
   const submit = () => {
     if (!ready) return;

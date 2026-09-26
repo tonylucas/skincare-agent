@@ -7,15 +7,13 @@ import { AnalysisResult } from "@/components/analysis/AnalysisResult";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { useStore } from "@/hooks/useStore";
-import { sameInstant } from "@/lib/format";
+import { useAnalysis } from "@/hooks/useAnalyses";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-/** A stored analysis, found by its created_at. */
-export function AnalysisStored({ at }: { at: string }) {
-  const { data: store, isPending } = useStore();
-  const analysis = store?.analyses?.find((a) => !!a.created_at && sameInstant(a.created_at, at));
+/** A stored analysis, read by its id. */
+export function AnalysisStored({ id }: { id: string }) {
+  const { data: analysis, isPending, error } = useAnalysis(id);
   if (analysis) return <AnalysisResult analysis={analysis} />;
   return (
     <Screen
@@ -32,10 +30,10 @@ export function AnalysisStored({ at }: { at: string }) {
         </View>
       ) : (
         <>
-          <Text variant="display">Analyse introuvable.</Text>
+          <Text variant="display">{error ? "Analyse indisponible." : "Analyse introuvable."}</Text>
           <Text tone="ink2">
-            Elle ne figure pas dans tes données. Reviens à Ma peau pour
-            retrouver tes analyses.
+            {error?.message ??
+              "Elle ne figure pas dans tes données. Reviens à Ma peau pour retrouver tes analyses."}
           </Text>
         </>
       )}

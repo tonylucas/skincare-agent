@@ -5,9 +5,6 @@ import type { AnalysisJob } from "@/api/types";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
-// PostgREST "table not in the schema cache" / Postgres "undefined table": the
-// analysis_jobs migration is not pushed yet, so there is simply no job.
-const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
 // The API's jobs.STALE_AFTER: a job running longer is an orphan, reclaimed by the next start.
 const STALE_AFTER_MS = 10 * 60_000;
 
@@ -25,19 +22,21 @@ export function jobStatus(job: AnalysisJob | null | undefined, now = Date.now())
 export async function fetchLatestJob(queryClient: QueryClient): Promise<AnalysisJob | null> {
   const { data, error } = await supabase
     .from("analysis_jobs")
-    .select("id, kind, status, routine_version, error, analysis_created_at, created_at, finished_at")
+    .select("id, kind, status, routine_version, error, analysis_id, created_at, finished_at")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error && MISSING_TABLE.has(error.code)) return null;
   if (error) throw new ApiError("L’état de ton analyse n’a pas pu être chargé. Réessaie.", 0);
   // kind and status are plain text in database.types.ts; their checks match the API's enums.
   const job = data as AnalysisJob | null;
   const before = queryClient.getQueryData<AnalysisJob | null>(queryKeys.latestJob);
   // Once, here rather than in each subscriber: a run that just finished has saved a new
-  // analysis. Awaited, so the result screen finds it in the store.
+  // analysis and maybe renamed products of its version. Awaited, so Ma peau shows both.
   if (job?.status === "done" && before?.id === job.id && before.status === "running") {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.store });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.analyses }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.versions }),
+    ]);
   }
   return job;
 }

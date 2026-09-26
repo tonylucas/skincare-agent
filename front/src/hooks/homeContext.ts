@@ -10,7 +10,7 @@ export function useSaveContext() {
   return useMutation({
     mutationFn: (body: { symptoms: string; profile: string }) =>
       unwrap(api.PUT("/context", { body })),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.store }),
+    // What was sent is what is stored: no reread needed.
+    onSuccess: (_, body) => queryClient.setQueryData(queryKeys.profile, body),
   });
 }

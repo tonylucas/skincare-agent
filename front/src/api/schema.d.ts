@@ -21,15 +21,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/store": {
+    "/export": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Read Store */
-        get: operations["read_store_store_get"];
+        /**
+         * Export
+         * @description The whole account in one document (GDPR portability); the screens read Supabase.
+         */
+        get: operations["export_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -156,8 +159,9 @@ export interface components {
             /**
              * Kind
              * @default symptoms
+             * @enum {string}
              */
-            kind: string;
+            kind: "symptoms" | "review";
             /** Baseline Version */
             baseline_version?: number | null;
             /** Routine Version */
@@ -206,7 +210,7 @@ export interface components {
             adjustments?: components["schemas"]["Adjustment"][];
             /**
              * Level
-             * @description None when there is no verdict: nothing analysed, or recorded before the score.
+             * @description None when there is no verdict: nothing was analysed.
              */
             readonly level: string | null;
         };
@@ -236,8 +240,8 @@ export interface components {
             routine_version: number;
             /** Error */
             error: string | null;
-            /** Analysis Created At */
-            analysis_created_at: string | null;
+            /** Analysis Id */
+            analysis_id: string | null;
             /**
              * Created At
              * Format: date-time
@@ -410,7 +414,8 @@ export interface components {
         };
         /**
          * Store
-         * @description Everything persisted, as a single JSON blob.
+         * @description Everything an account holds. Stored table by table (see `repository.py`), only
+         *     assembled for the export.
          */
         Store: {
             /** Versions */
@@ -474,7 +479,7 @@ export interface operations {
             };
         };
     };
-    read_store_store_get: {
+    export_export_get: {
         parameters: {
             query?: never;
             header?: {

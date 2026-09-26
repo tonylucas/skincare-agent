@@ -7,16 +7,77 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
   public: {
     Tables: {
+      analyses: {
+        Row: {
+          baseline_version: number | null
+          created_at: string
+          headline: string
+          id: string
+          kind: string
+          level: string | null
+          profile: string
+          result: NonNullable<Json>
+          routine_text: string
+          routine_version: number
+          score: number
+          summary: string
+          symptoms: string
+          user_id: string
+        }
+        Insert: {
+          baseline_version?: number | null
+          created_at?: string
+          headline?: string
+          id?: string
+          kind: string
+          level?: string | null
+          profile?: string
+          result?: NonNullable<Json>
+          routine_text?: string
+          routine_version: number
+          score?: number
+          summary?: string
+          symptoms?: string
+          user_id: string
+        }
+        Update: {
+          baseline_version?: number | null
+          created_at?: string
+          headline?: string
+          id?: string
+          kind?: string
+          level?: string | null
+          profile?: string
+          result?: NonNullable<Json>
+          routine_text?: string
+          routine_version?: number
+          score?: number
+          summary?: string
+          symptoms?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analyses_user_id_baseline_version_fkey"
+            columns: ["user_id", "baseline_version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "analyses_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+        ]
+      }
       analysis_jobs: {
         Row: {
-          analysis_created_at: string | null
+          analysis_id: string | null
           created_at: string
           error: string | null
           finished_at: string | null
@@ -27,7 +88,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          analysis_created_at?: string | null
+          analysis_id?: string | null
           created_at?: string
           error?: string | null
           finished_at?: string | null
@@ -38,7 +99,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          analysis_created_at?: string | null
+          analysis_id?: string | null
           created_at?: string
           error?: string | null
           finished_at?: string | null
@@ -48,7 +109,57 @@ export type Database = {
           status?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "analysis_jobs_analysis_id_fkey"
+            columns: ["analysis_id"]
+            isOneToOne: false
+            referencedRelation: "analyses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analysis_jobs_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: number
+          role: string
+          routine_version: number
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: never
+          role: string
+          routine_version: number
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: never
+          role?: string
+          routine_version?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+        ]
       }
       product_aliases: {
         Row: {
@@ -71,21 +182,42 @@ export type Database = {
       products: {
         Row: {
           created_at: string
-          info: Json
+          info: NonNullable<Json>
           name: string
           normalized: string
         }
         Insert: {
           created_at?: string
-          info: Json
+          info: NonNullable<Json>
           name: string
           normalized: string
         }
         Update: {
           created_at?: string
-          info?: Json
+          info?: NonNullable<Json>
           name?: string
           normalized?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          profile: string
+          symptoms: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          profile?: string
+          symptoms?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          profile?: string
+          symptoms?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -139,20 +271,58 @@ export type Database = {
         }
         Relationships: []
       }
-      stores: {
+      routine_items: {
         Row: {
-          data: Json
-          updated_at: string
+          active: boolean
+          day: string
+          moment: string
+          name: string
+          position: number
+          user_id: string
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          day: string
+          moment: string
+          name: string
+          position: number
+          user_id: string
+          version: number
+        }
+        Update: {
+          active?: boolean
+          day?: string
+          moment?: string
+          name?: string
+          position?: number
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routine_items_user_id_version_fkey"
+            columns: ["user_id", "version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+        ]
+      }
+      routine_versions: {
+        Row: {
+          created_at: string
+          number: number
           user_id: string
         }
         Insert: {
-          data: Json
-          updated_at?: string
+          created_at?: string
+          number: number
           user_id: string
         }
         Update: {
-          data?: Json
-          updated_at?: string
+          created_at?: string
+          number?: number
           user_id?: string
         }
         Relationships: []
@@ -202,7 +372,11 @@ export type Database = {
     }
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
-      delete_account: { Args: never; Returns: undefined }
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
+      save_routine_version: {
+        Args: { p_items: Json; p_user_id: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
@@ -248,8 +422,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -273,8 +446,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -298,8 +470,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }

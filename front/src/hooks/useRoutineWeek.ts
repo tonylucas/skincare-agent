@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import { unwrap } from "@/api/errors";
-import type { Store } from "@/api/types";
+import type { RoutineVersion } from "@/api/types";
 import { queryKeys } from "@/lib/queryKeys";
 import { sameWeek, type Week } from "@/lib/routine";
 
@@ -15,7 +15,7 @@ import { useRoutineDraft } from "./useRoutineDraft";
  */
 export function useRoutineWeek() {
   const queryClient = useQueryClient();
-  const { store, latest, stored, draft, setDraft, dirty, stale } = useRoutineDraft();
+  const { versions, latest, stored, draft, setDraft, dirty, stale } = useRoutineDraft();
   const week = dirty ? draft!.week : stored;
 
   const mutation = useMutation({
@@ -24,18 +24,16 @@ export function useRoutineWeek() {
       // Written into the cache first: if the refetch fails, the saved week still shows.
       if (res.version !== null) {
         const version = { version: res.version, created_at: new Date().toISOString(), days };
-        queryClient.setQueryData<Store>(queryKeys.store, (s) =>
-          s && { ...s, versions: [...(s.versions ?? []), version] },
-        );
+        queryClient.setQueryData<RoutineVersion[]>(queryKeys.versions, (v) => v && [...v, version]);
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.store });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.versions });
       // Edits made while the save was in flight stay pending, on top of the saved week.
       setDraft((current) => (!current || current.week === days ? null : { base: days, week: current.week }));
     },
   });
 
   return {
-    store,
+    versions,
     latest,
     week,
     dirty,

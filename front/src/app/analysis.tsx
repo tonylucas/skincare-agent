@@ -6,11 +6,11 @@ import { AnalysisStored } from "@/components/analysis/AnalysisStored";
 
 /**
  * /analysis?job=<id> follows a run stored as a job (waiting, failed, then the result);
- * /analysis?at=<created_at> shows a stored analysis; bare /analysis shows a refused start.
+ * /analysis?id=<analysis id> shows a stored analysis; bare /analysis shows a refused start.
  */
 export default function AnalysisScreen() {
-  const { job, at } = useLocalSearchParams<{ job?: string; at?: string }>();
-  if (at) return <AnalysisStored at={at} />;
+  const { job, id } = useLocalSearchParams<{ job?: string; id?: string }>();
+  if (id) return <AnalysisStored id={id} />;
   if (job) return <AnalysisRun id={job} />;
   return <AnalysisRefused />;
 }

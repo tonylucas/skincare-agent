@@ -2,11 +2,12 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 
-import type { Store } from "@/api/types";
+import { api } from "@/api/client";
+import { unwrap } from "@/api/errors";
 
-/** GDPR portability: the whole store as JSON, downloaded on web, shared on native. */
-export async function exportStore(store: Store): Promise<void> {
-  const json = JSON.stringify(store, null, 2);
+/** GDPR portability: the whole account (GET /export) as JSON, downloaded on web, shared on native. */
+export async function exportAccount(): Promise<void> {
+  const json = JSON.stringify(await unwrap(api.GET("/export")), null, 2);
   const name = `skincare-${new Date().toISOString().slice(0, 10)}.json`;
   if (Platform.OS === "web") {
     // No native equivalent needed here: this branch only runs in a browser.

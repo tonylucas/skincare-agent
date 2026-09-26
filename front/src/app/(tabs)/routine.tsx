@@ -23,7 +23,7 @@ import {
 } from "@/lib/routine";
 
 export default function Routine() {
-  const { store, latest, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
+  const { versions, latest, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
@@ -33,7 +33,7 @@ export default function Routine() {
     if (history) router.setParams({ history: undefined });
   };
 
-  if (store.isPending) {
+  if (versions.isPending) {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
         <ActivityIndicator accessibilityLabel="Chargement de ta routine" />
@@ -41,7 +41,7 @@ export default function Routine() {
     );
   }
   // A draft emptied by hand keeps the editor, so it can still be saved or cancelled.
-  if (!store.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
+  if (!versions.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
 
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
   const add = (moment: Moment) =>
@@ -86,7 +86,7 @@ export default function Routine() {
         </>
       }
     >
-      {store.error ? <Note>{store.error.message}</Note> : null}
+      {versions.error ? <Note>{versions.error.message}</Note> : null}
       {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
       {day ? (
         <Text variant="cap">{`Ta base, plus ce qui change ce jour-là. Touche un produit pour le désactiver le ${day.name}.`}</Text>
@@ -103,7 +103,7 @@ export default function Routine() {
         />
       ))}
       {day ? <DayLegend /> : <ChangedDays week={week} onOpen={setChoice} />}
-      <RoutineHistory versions={store.data?.versions ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
+      <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
     </Screen>
   );
 }

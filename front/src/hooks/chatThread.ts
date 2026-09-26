@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import { unwrap } from "@/api/errors";
-import type { Analysis, ChatMessage, Store } from "@/api/types";
+import type { ChatMessage, StoredAnalysis } from "@/api/types";
 import { shortDate } from "@/lib/format";
 import { queryKeys } from "@/lib/queryKeys";
 
@@ -10,7 +10,7 @@ import { queryKeys } from "@/lib/queryKeys";
 export type ChatThread = {
   version: number;
   /** The analysis the API answers from: the latest one on that version. */
-  analysis: Analysis;
+  analysis: StoredAnalysis;
   /** "22 sept.", as in the header chip of the mockup. */
   date: string;
 };
@@ -18,9 +18,9 @@ export type ChatThread = {
 export const MAX_QUESTION = 2000;
 
 /** Threads newest first: the first one is the default (the latest analysis overall). */
-export function chatThreads(store: Store): ChatThread[] {
-  const latest = new Map<number, Analysis>();
-  for (const analysis of store.analyses ?? []) {
+export function chatThreads(analyses: readonly StoredAnalysis[]): ChatThread[] {
+  const latest = new Map<number, StoredAnalysis>();
+  for (const analysis of analyses) {
     const known = latest.get(analysis.routine_version);
     if (!known || (analysis.created_at ?? "") > (known.created_at ?? ""))
       latest.set(analysis.routine_version, analysis);
@@ -34,40 +34,26 @@ export function chatThreads(store: Store): ChatThread[] {
     }));
 }
 
-/** Messages of one version, as store.messages_for does on the server. */
-export function messagesFor(store: Store, version: number): ChatMessage[] {
-  return store.conversations?.find((c) => c.routine_version === version)?.messages ?? [];
-}
-
 /** POST /chat. The exchange lands in the cache as the call returns, so the optimistic bubbles never flicker. */
 export function useAskChat() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: { routine_version: number; question: string }) => unwrap(api.POST("/chat", { body })),
     onSuccess: (data, { routine_version, question }) => {
+      const key = queryKeys.chat(routine_version);
       // Cached before the refetch, so a billed answer shows even if that refetch fails.
-      queryClient.setQueryData<Store>(queryKeys.store, (s) => s && withExchange(s, routine_version, question, data.reply));
+      queryClient.setQueryData<ChatMessage[]>(key, (m) => [...(m ?? []), ...exchange(question, data.reply)]);
       // Not awaited: the cache already holds the exchange, so the pending bubbles can go.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.store });
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }
 
-/** The store with a question and its reply appended, as the API's add_message does. */
-export function withExchange(store: Store, version: number, question: string, reply: string): Store {
+/** A question and its reply, as the API stores them. */
+export function exchange(question: string, reply: string): ChatMessage[] {
   const at = new Date().toISOString();
-  const added: ChatMessage[] = [
+  return [
     { role: "user", content: question, created_at: at },
     { role: "assistant", content: reply, created_at: at },
   ];
-  const conversations = store.conversations ?? [];
-  const known = conversations.some((c) => c.routine_version === version);
-  return {
-    ...store,
-    conversations: known
-      ? conversations.map((c) =>
-          c.routine_version === version ? { ...c, messages: [...(c.messages ?? []), ...added] } : c,
-        )
-      : [...conversations, { routine_version: version, messages: added }],
-  };
 }

@@ -5,6 +5,8 @@ type Schemas = components["schemas"];
 
 export type Store = Schemas["Store"];
 export type Analysis = Schemas["Analysis"];
+/** An analysis read from its table row: the API model plus the row id. */
+export type StoredAnalysis = Analysis & { id: string };
 export type Adjustment = Schemas["Adjustment"];
 export type Cause = Schemas["Cause"];
 export type CauseReview = Schemas["CauseReview"];

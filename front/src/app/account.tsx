@@ -12,9 +12,10 @@ import { ErrorText } from "@/components/ErrorText";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { exportStore } from "@/hooks/accountExport";
+import { exportAccount } from "@/hooks/accountExport";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
-import { useStore } from "@/hooks/useStore";
+import { useProfile } from "@/hooks/useProfile";
+import { useRoutineVersions } from "@/hooks/useRoutineVersions";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -23,19 +24,19 @@ type OpenSheet = "profile" | "delete" | null;
 
 export default function Account() {
   const { session } = useSession();
-  const store = useStore();
+  const context = useProfile();
+  const versions = useRoutineVersions();
   const quotas = useAccountQuotas();
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [exportError, setExportError] = useState<Error | null>(null);
 
-  const latest = store.data?.versions?.at(-1);
-  const profile = store.data?.profile ?? "";
+  const latest = versions.data?.at(-1);
+  const profile = context.data?.profile ?? "";
   const email = session?.user.email;
 
   const onExport = () => {
-    if (!store.data) return;
     setExportError(null);
-    exportStore(store.data).catch(() => setExportError(new Error("L’export a échoué. Réessaie.")));
+    exportAccount().catch(() => setExportError(new Error("L’export a échoué. Réessaie.")));
   };
 
   return (
@@ -68,7 +69,7 @@ export default function Account() {
           label="Mon profil"
           value={profile || "Non précisé"}
           valueLines={1}
-          onPress={store.data ? () => setSheet("profile") : undefined}
+          onPress={context.data ? () => setSheet("profile") : undefined}
         />
       </AccountSection>
 
@@ -85,7 +86,7 @@ export default function Account() {
       </AccountSection>
 
       <AccountSection title="Mes données">
-        <AccountRow label="Exporter mes données" onPress={store.data ? onExport : undefined} />
+        <AccountRow label="Exporter mes données" onPress={onExport} />
         <AccountRow label="Confidentialité" onPress={() => router.push("/privacy")} />
         <AccountRow label="Mentions légales" onPress={() => router.push("/legal")} />
       </AccountSection>
@@ -102,8 +103,8 @@ export default function Account() {
         </Text>
       ) : null}
 
-      {sheet === "profile" && store.data ? (
-        <ProfileSheet profile={profile} symptoms={store.data.symptoms ?? ""} onClose={() => setSheet(null)} />
+      {sheet === "profile" && context.data ? (
+        <ProfileSheet profile={profile} symptoms={context.data.symptoms} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === "delete" ? <DeleteSheet onClose={() => setSheet(null)} /> : null}
     </Screen>
