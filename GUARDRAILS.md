@@ -80,11 +80,12 @@ Classés par le champ `categorie` de la fiche produit : `soin`, `autre_cosmetiqu
 | Quota du compte ou quota global atteint | ✅ Géré, messages distincts | — | Serveur | Aucun |
 | Service suspendu (`SKINCARE_PAUSED`) | ✅ Géré | — | Serveur | Aucun |
 | Limite de débit Azure (429) | Erreur générique, crédit perdu | « Service saturé, réessaie dans une minute » | Service | **Rendu** |
-| Timeout, Azure indisponible | Erreur générique, crédit perdu | « Service indisponible » | Service | **Rendu** |
+| Timeout, Azure indisponible | Délai de 120 s par appel au modèle ; tâche `failed`, « L’analyse a échoué », crédit perdu | « Service indisponible » | Service | **Rendu** |
 | Réponse du modèle invalide (sortie structurée non conforme) | Erreur générique, crédit perdu | Une nouvelle tentative, puis message | Service | **Rendu** |
 | Refus du modèle (champ `refusal`) | Erreur générique, crédit perdu | Traité comme le hors sujet si c'est un refus de contenu, sinon comme une panne | Service | Selon le cas |
-| **Supabase indisponible au moment d'enregistrer** | L'analyse est payée puis **perdue** | Réessayer l'enregistrement, garder l'analyse en session en attendant | Service | Rendu si perdue |
-| Double clic sur « Lancer l'analyse » | Deux crédits (voir la dette dans la ROADMAP) | Bouton désactivé pendant l'analyse | Front | Aucun |
+| **Supabase indisponible au moment d'enregistrer** | L'analyse est payée puis **perdue** (tâche `failed`) ; si seule la clôture de la tâche échoue, elle est retentée et l'analyse enregistrée n'est jamais marquée en échec | Réessayer l'enregistrement, garder l'analyse en session en attendant | Service | Rendu si perdue |
+| Double clic sur « Lancer l'analyse », deux onglets | ✅ Géré (26/09/2026) : le front ignore le second tap, la base refuse une deuxième tâche en cours (409, le front ouvre celle qui tourne) | — | Front + base (index unique) | Aucun |
+| Redémarrage de l'API pendant une analyse | Tâche close au démarrage (« L’analyse a été interrompue »), ou comptée comme échouée par le front après 10 min | Rendre le crédit | Serveur + front | **Perdu** |
 | Langfuse indisponible | ✅ Sans effet, la trace n'est jamais une dépendance | — | — | — |
 
 ## Questions ouvertes

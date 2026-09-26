@@ -20,6 +20,18 @@ des versions et des analyses reste consultable.
   store étant un seul blob par compte, deux écrivains s'écraseraient ; et l'API borne la
   taille des textes, qui partent tous dans les prompts. Chaque route a un modèle de
   réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
+- **Une analyse est une tâche** (`jobs.py`) : `POST /analyses` vérifie la demande,
+  inscrit une ligne `analysis_jobs`, débite le quota, puis répond **202** avec cette
+  ligne ; l'analyse tourne en tâche de fond (`BackgroundTasks`) et passe la ligne à
+  `done` (avec `analysis_created_at`, qui retrouve l'analyse dans le store) ou `failed`
+  (avec un message en français). Une analyse dure une minute : tenue dans la requête,
+  elle se perdait au rechargement et dépassait le délai d'inactivité d'un proxy. Une
+  deuxième analyse en cours est refusée (409, sans crédit débité). La tâche de fond lit
+  et écrit avec la clé secrète, filtrée sur l'utilisateur vérifié à l'arrivée
+  (`Database.detached`) : le jeton peut expirer pendant l'analyse. Limites : les tâches
+  tournent dans le processus de l'API (une seule machine ; au démarrage sur Fly, les
+  tâches `running` sont closes comme interrompues), une analyse échouée garde son
+  crédit, et la table n'est jamais purgée.
 - **Supabase** (Postgres + auth + RLS) comme unique service de données
   (`supa.py`, schéma dans `supabase/migrations/`). Chaque requête détient un client
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
@@ -154,8 +166,10 @@ n'a pas été redéployée, la production sert encore l'ancienne image Streamlit
 - **Les secrets ne sont jamais dans l'image** : `.dockerignore` exclut `.env`, et les
   clés sont posées avec `fly secrets`.
 - **Une seule machine** : en ajouter une double la facture sans rien apporter à ce
-  volume. L'API ne garde rien en mémoire entre deux requêtes, en ajouter une plus tard ne
-  demandera rien d'autre.
+  volume. Les analyses tournent en tâche de fond dans le processus de l'API, et chaque
+  démarrage sur Fly clôt les tâches `running` comme interrompues : une deuxième machine
+  couperait celles de la première. En ajouter une demandera d'abord une vraie file de
+  tâches.
 - **512 Mo** : l'image avec Streamlit pesait 220 Mo une fois tout importé ; l'API seule
   pèse moins.
 - Côté Supabase, la *Site URL* doit être l'adresse du front web une fois hébergé, sinon
@@ -178,6 +192,12 @@ Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
   Supabase Auth, jamais sur une valeur envoyée par l'appelant ;
 - `products`, `product_aliases` : lisibles par tout compte connecté, écrits par le
   serveur seul (une fiche plantée par un compte serait lue par tous) ;
+- `analysis_jobs` : une ligne par analyse lancée (`running`, `done`, `failed`), lisible
+  par son seul propriétaire, écrite par le serveur seul (une personne qui repasserait sa
+  tâche à `running` se bloquerait, ou simulerait une analyse finie). Un index unique
+  partiel sur `user_id` quand `status = 'running'` interdit deux analyses en cours pour
+  un même compte : deux onglets ou un double clic passeraient tous deux un contrôle
+  applicatif ;
 - `consume_quota(kind)` et `delete_account()` : deux fonctions `SECURITY DEFINER`, la
   seconde permettant à quelqu'un d'effacer son compte depuis un front, sans passer par
   le serveur. `supabase db advisors` les signale comme exécutables par les
@@ -227,7 +247,8 @@ Le modèle de l'e-mail de confirmation est versionné dans
   le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
   être incomplètes ou datées.
 - **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent
-  indéfiniment, et tout est relu et réécrit à chaque changement.
+  indéfiniment, et tout est relu et réécrit à chaque changement. `analysis_jobs` grandit
+  de même, d'une ligne par analyse lancée.
 - **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
   modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau

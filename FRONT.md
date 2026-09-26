@@ -24,13 +24,23 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   « Chaque jour » et le mardi affiche « sans Rétinol ». Les modifications restent un
   brouillon (`lib/routineDraft.tsx`, partagé par l'onglet Routine et l'ajout, gardé d'un
   onglet à l'autre) ; seul « Enregistrer » renvoie les 7 jours par `PUT /routine` et crée
-  une version, « Annuler » jette le brouillon.
+  une version, « Annuler » jette le brouillon. Le brouillon garde la version dont il part :
+  les renommages qu'une analyse rejoue sur cette version s'y reportent, et tout autre
+  changement venu d'ailleurs affiche « vérifie avant d'enregistrer » (`settleDraft`).
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
   `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
   (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
   partir, recharger, revenir. La base refuse une deuxième analyse en cours (409 : le front
-  ouvre celle qui tourne). La progression en direct (CopilotKit / AG-UI), le refus pour
-  signe médical et les suggestions de produits viendront plus tard.
+  ouvre celle qui tourne). Une tâche `running` depuis plus de 10 min (le `STALE_AFTER` de
+  l'API) compte comme échouée (`jobStatus`) : Ma peau propose de relancer, et ce
+  `POST` la récupère. Un double tap est ignoré tant que le premier `POST` n'a pas
+  répondu, et la base refuse de toute façon le second. La progression en direct
+  (CopilotKit / AG-UI), le refus pour signe médical et les suggestions de produits
+  viendront plus tard.
+- **Réponses du chat en Markdown** (gras, listes, titres ramenés à la taille du texte,
+  liens), aux couleurs des tokens. Seuls les liens `http(s)://` s'ouvrent, les autres
+  restent du texte ; les images ne s'affichent pas, pour qu'une réponse ne fasse charger
+  aucune adresse tierce. Les bulles de la personne restent du texte brut.
 - **Bibliothèques de référence plutôt que code maison.**
 
 ## Où, et avec quoi
@@ -47,6 +57,7 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 | Types des tables | `supabase gen types typescript` |
 | Police | `@expo-google-fonts/bricolage-grotesque` |
 | Icônes | `lucide-react-native` |
+| Réponses du chat en Markdown | `react-native-marked` (`components/chat/MarkdownText.tsx`) |
 | Tests | `jest-expo` |
 
 Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
@@ -110,7 +121,9 @@ garde de connexion, pour être lisibles depuis l'inscription.
 
 Paramètres d'URL de `analysis` : `?job=<id>` suit une tâche (attente, échec, puis
 résultat), `?at=<created_at>` ouvre une analyse enregistrée, `analysis` seul affiche le
-refus d'un lancement (quota, pause, hors ligne). `chat?version=N` ouvre le fil d'une version.
+refus d'un lancement (quota, pause, hors ligne). `app/analysis.tsx` ne fait qu'aiguiller
+vers `components/analysis/` (`AnalysisRun`, `AnalysisStored`, `AnalysisRefused`).
+`chat?version=N` ouvre le fil d'une version.
 
 ## Écarts au plan
 

@@ -167,9 +167,13 @@ Règles déjà tranchées :
         modifiables, relance en évaluation quand la routine a changé.
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
-        l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée.
+        l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration
+        poussée et types régénérés le 26/09/2026 ; l'API doit être déployée avec elle
+        avant que le front puisse lancer une analyse.
   - [x] Résultat et Évaluation d'une routine (26/09/2026).
-  - [x] Chat (26/09/2026) : un fil par version de routine analysée.
+  - [x] Chat (26/09/2026) : un fil par version de routine analysée. Réponses mises en
+        forme en Markdown (`react-native-marked`) ; seuls les liens `http(s)` s'ouvrent,
+        aucune image n'est chargée.
   - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
         Système / Clair / Sombre, export JSON, suppression, mentions légales et
         confidentialité. Reste : les champs structurés de la maquette V1 (âge, type de
@@ -302,9 +306,18 @@ ce qui suit.
       désormais une tâche (26/09/2026, table `analysis_jobs`) :
       `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
       `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
-      crédit débité). Un redémarrage clôt les tâches orphelines au démarrage (une seule
-      machine ; une vraie file s'il y en a plusieurs). Le front lit la table. Reste :
-      rembourser le crédit d'une analyse échouée.
+      crédit débité). Un redémarrage sur Fly clôt les tâches orphelines au démarrage
+      (seulement là, `FLY_MACHINE_ID` : une API locale partage la base de production ;
+      une seule machine, une vraie file s'il y en a plusieurs). Une fin tardive ne
+      rouvre jamais une tâche déjà close, et une analyse enregistrée n'est jamais
+      marquée en échec. Le front traite une tâche `running` de plus de 10 min comme
+      échouée, et chaque appel au modèle a un délai de 120 s. Reste : rembourser le
+      crédit d'une analyse échouée.
+      Réglés au passage : le **double clic sur « Lancer l'analyse »** ne consomme plus deux
+      crédits (le front ignore le second tap, la base refuse la seconde tâche avant tout
+      débit), et le **rechargement** ne relance plus rien : l'URL porte `?job=<id>`, plus
+      de `?run=` à retirer. Plafonds connus : tâches de fond dans le processus d'une seule
+      machine, aucun crédit rendu en cas d'échec, table `analysis_jobs` jamais purgée.
 - [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.
@@ -326,7 +339,8 @@ ce qui suit.
       push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
       en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
 - [ ] **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent, et
-      tout est relu et réécrit à chaque changement.
+      tout est relu et réécrit à chaque changement. `analysis_jobs` aussi, d'une ligne par
+      analyse lancée (seule la plus récente sert au front).
 - [ ] **Le cache produits est global** en multi-utilisateur — c'est le meilleur levier
       de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
       partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À
