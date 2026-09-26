@@ -285,6 +285,11 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [ ] **Sortir du blob `stores.data`** : une ligne JSON par compte, relue et réécrite en
+      entier à chaque changement. Options (tables par agrégat, tout normalisé, blob
+      soigné), comparaison et plan de reprise dans [STOCKAGE.md](STOCKAGE.md) ;
+      recommandation : une table par agrégat, le résultat d'analyse en `jsonb`. Règle
+      aussi « Deux onglets ouverts » et rend la purge de l'historique possible.
 - [ ] **Fiche produit enregistrée sous le nom choisi par le modèle** : la recherche met
       en cache la fiche sous le nom saisi *et* sous `info.name`, que le modèle a écrit à
       partir d'un libellé choisi par l'utilisateur. Une injection réussie pourrait donc

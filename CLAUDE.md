@@ -13,7 +13,7 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 - `docs/ROADMAP.md` : ce qui reste à faire. **À tenir à jour dans le même changement** que le
   travail qu'il suit : cocher, corriger, ajouter la dette découverte, dater.
 - `docs/RESULTAT.md` : schéma du résultat structuré. `docs/GUARDRAILS.md` : cas où une
-  analyse ne doit pas aboutir.
+  analyse ne doit pas aboutir. `docs/STOCKAGE.md` : plan de sortie du blob `stores.data`.
   Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
 
 ## Commandes
