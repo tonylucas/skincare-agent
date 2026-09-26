@@ -119,6 +119,47 @@ plutôt que sur une intuition.
       dans [GUARDRAILS.md](GUARDRAILS.md). Principe : le front évite d'appeler l'agent pour
       rien, le serveur refait les contrôles qui engagent le coût ou la loi.
 
+## Front V2 — Expo + NativeWind (en cours)
+
+Le vrai front remplace Streamlit, d'après la page V2 des
+[maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk). Export web d'abord ; le
+code reste compatible natif, pour que l'app mobile ne soit qu'un build (lot 5).
+
+Règles déjà tranchées :
+- **Aucun secret dans le front** : supabase-js avec l'URL et la clé publishable.
+- **Lectures en direct dans Supabase** (`stores`, `products`, quotas), **écritures
+  toujours par l'API** avec le jeton de la personne. Les comptes connectés n'ont que la
+  lecture.
+- **Les libellés viennent des données** (`when`, `level`, `status_label`), jamais
+  recalculés côté front.
+- **La routine reste stockée sur 7 jours** ; « chaque jour + exceptions » se déduit à
+  l'affichage.
+
+- [x] **Extraire l'API** (FastAPI, `api.py`, 26/09/2026) : `GET /store`, `PUT /routine`,
+      `PUT /context`, `POST /analyses`, `POST /chat`. Le front lit Supabase en direct,
+      toute écriture passe par l'API ; les comptes connectés n'ont plus que la lecture
+      (migration `server_only_writes`), le serveur écrit avec la clé secrète. Les libellés
+      (`when`, `level`, `status_label`) sont sérialisés avec les modèles. Vérifié de bout
+      en bout avec un compte temporaire, un vrai jeton et Azure.
+- [ ] **Plan et squelette** : emplacement de l'app Expo dans le dépôt, NativeWind, tokens
+      des maquettes (couleurs clair/sombre, Bricolage Grotesque), client API typé depuis
+      `/openapi.json` plutôt que réécrit.
+- [ ] **Connexion** : inscription avec consentement santé obligatoire, e-mail à confirmer,
+      session supabase-js, déconnexion.
+- [ ] **Écrans**, dans l'ordre du parcours : Routine et Ajout d'un produit, Accueil,
+      Analyse en cours (attente simple), Résultat, Évaluation d'une routine, Chat, Compte
+      (quotas, crédits, export, suppression, mentions légales et confidentialité).
+- [ ] **États** : premier lancement, quota du jour, service saturé ou suspendu, hors
+      ligne, analyse échouée (écrans V1 à reprendre dans le style V2).
+- [ ] **Héberger l'API et le front web** (Fly, comme Streamlit), régler
+      `SKINCARE_CORS_ORIGINS`, puis fermer l'accès Streamlit.
+- [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
+      sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
+      graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
+      l'API et l'UI React ci-dessus ; Streamlit garde son spinner d'ici là.
+- [ ] *Plus tard* : refus pour signe médical (étape 4 de [GUARDRAILS.md](GUARDRAILS.md)),
+      suggestions de produits à la saisie.
+
 ## Lot 2 — La boucle d'itération
 
 L'outillage est déjà à moitié en place : chaque génération est tracée et liée à la version
@@ -171,22 +212,11 @@ de prompt qui l'a produite. Il manque le signal.
       particuliers : pas de mission, pas de client pro).
 - [ ] Conditions générales, mentions légales, TVA.
 
-## Lot 5 — Mobile, seulement si la traction le justifie
+## Lot 5 — Natif et stores, seulement si la traction le justifie
 
-- [x] **Extraire l'API** (FastAPI, `api.py`, 26/09/2026) : `GET /store`, `PUT /routine`,
-      `PUT /context`, `POST /analyses`, `POST /chat`. Le front lit Supabase en direct,
-      toute écriture passe par l'API ; les comptes connectés n'ont plus que la lecture
-      (migration `server_only_writes`), le serveur écrit avec la clé secrète. Les libellés
-      (`when`, `level`, `status_label`) sont sérialisés avec les modèles. Vérifié de bout
-      en bout avec un compte temporaire, un vrai jeton et Azure.
-- [ ] **Front Expo + NativeWind** d'après les maquettes V2, export web d'abord, le code
-      reste compatible natif.
-- [ ] **Héberger l'API** (Fly, comme Streamlit) et fermer l'accès Streamlit une fois le
-      front en place.
-- [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
-      sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
-      graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
-      l'API et l'UI React ci-dessus ; Streamlit garde son spinner d'ici là.
+Le front Expo existe déjà (voir « Front V2 ») : le natif n'est plus qu'un build, plus
+ce qui suit.
+
 - [ ] Analyse en tâche de fond + notification push : une minute de spinner sur mobile,
       c'est une désinstallation.
 - [ ] Store : comptes développeur, règles santé, politique contenu IA (moyen de signaler
