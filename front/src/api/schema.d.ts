@@ -84,7 +84,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Analyse */
+        /**
+         * Analyse
+         * @description Start an analysis: the job is returned at once, its row tracks the run.
+         */
         post: operations["analyse_analyses_post"];
         delete?: never;
         options?: never;
@@ -214,6 +217,34 @@ export interface components {
              * @enum {string}
              */
             kind: "symptoms" | "review";
+        };
+        /** AnalysisJob */
+        AnalysisJob: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "symptoms" | "review";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Routine Version */
+            routine_version: number;
+            /** Error */
+            error: string | null;
+            /** Analysis Created At */
+            analysis_created_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
         };
         /** Cause */
         Cause: {
@@ -558,12 +589,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Analysis"];
+                    "application/json": components["schemas"]["AnalysisJob"];
                 };
             };
             /** @description Validation Error */

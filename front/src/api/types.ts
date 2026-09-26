@@ -14,5 +14,8 @@ export type RoutineItem = Schemas["RoutineItem"];
 export type ProductInfo = Schemas["ProductInfo"];
 export type ChatMessage = Schemas["ChatMessage"];
 export type Conversation = Schemas["Conversation"];
+// Also the shape of an `analysis_jobs` row read from Supabase, where database.types.ts
+// types `kind` and `status` as plain text.
+export type AnalysisJob = Schemas["AnalysisJob"];
 export type Priority = Adjustment["priority"];
 export type Day = NonNullable<Adjustment["days"]>[number];

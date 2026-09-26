@@ -41,3 +41,10 @@ export function maskEmail(email: string): string {
   const at = email.indexOf("@");
   return at < 1 ? email : `${email[0]}•••${email.slice(at)}`;
 }
+
+/** Same moment, whatever the spelling: Postgres writes "+00:00" where the store JSON may write "Z". */
+export function sameInstant(a: string, b: string): boolean {
+  if (a === b) return true;
+  const time = Date.parse(a);
+  return !Number.isNaN(time) && time === Date.parse(b);
+}

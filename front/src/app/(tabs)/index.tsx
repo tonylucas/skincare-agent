@@ -14,6 +14,7 @@ import { HomeEmpty } from "@/components/home/HomeEmpty";
 import { HomeFooter } from "@/components/home/HomeFooter";
 import { LatestAnalysis } from "@/components/home/LatestAnalysis";
 import { ObservedRow } from "@/components/home/ObservedRow";
+import { FailedAnalysis } from "@/components/home/FailedAnalysis";
 import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
 import {
   firstAdjustment,
@@ -21,7 +22,8 @@ import {
   hasReviewBaseline,
   latestAnalysis,
 } from "@/hooks/homeSummary";
-import { usePendingAnalysis } from "@/hooks/analysisRun";
+import { useLatestJob } from "@/hooks/analysisJob";
+import { jobHref, useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useStore } from "@/hooks/useStore";
 import { formatToday } from "@/lib/format";
 
@@ -32,7 +34,8 @@ const FILL_FIRST =
 export default function Home() {
   const { data: store, isPending, error, refetch } = useStore();
   const [sheet, setSheet] = useState<{ hint?: string } | null>(null);
-  const running = usePendingAnalysis();
+  const { data: job } = useLatestJob();
+  const { launch } = useLaunchAnalysis();
 
   const header = (
     <Header
@@ -97,7 +100,7 @@ export default function Home() {
   const run = (kind: "symptoms" | "review") => {
     if (kind === "symptoms" && !hasSymptoms)
       return setSheet({ hint: FILL_FIRST });
-    router.push({ pathname: "/analysis", params: { run: kind } });
+    launch(kind);
   };
 
   const footer =
@@ -107,9 +110,8 @@ export default function Home() {
         canAnalyse={canAnalyse}
         onReview={() => run("review")}
         onSymptoms={() => run("symptoms")}
-        running={running !== null}
-        // Reopens the waiting screen, which attaches to the run instead of starting one.
-        onResume={() => running && router.push({ pathname: "/analysis", params: { run: running } })}
+        running={job?.status === "running"}
+        onResume={() => job && router.push(jobHref(job))}
       />
     ) : (
       <>
@@ -131,6 +133,9 @@ export default function Home() {
       contentClassName={latest ? "gap-4 pt-1" : "gap-5 pt-9"}
     >
       <UnsavedRoutine />
+      {job?.status === "failed" ? (
+        <FailedAnalysis error={job.error} onRetry={() => run(job.kind)} />
+      ) : null}
       {latest ? (
         <>
           <LatestAnalysis analysis={latest.analysis} onOpen={openAnalysis} />

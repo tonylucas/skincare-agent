@@ -19,7 +19,7 @@ type AnalysisWaitingProps = {
   onLeave: () => void;
 };
 
-// ponytail: the call is blocking and reports nothing until it ends, so the first stage
+// ponytail: the job reports only running/done/failed, so the first stage
 // (product research, where every run starts) stays current. Live progress (AG-UI) will
 // tick the stages, fill the strip and give the "N fiches sur M" caption.
 function stages(kind: AnalysisKind, baselineDate?: string): Step[] {
@@ -37,7 +37,7 @@ function stages(kind: AnalysisKind, baselineDate?: string): Step[] {
   ];
 }
 
-/** V2-Analyse-en-cours: the 20-60 s wait of POST /analyses. */
+/** V2-Analyse-en-cours: the 20-60 s wait of a running analysis job. */
 export function AnalysisWaiting({ kind, meta, baselineDate, onLeave }: AnalysisWaitingProps) {
   return (
     <Screen

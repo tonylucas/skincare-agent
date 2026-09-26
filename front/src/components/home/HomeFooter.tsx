@@ -11,7 +11,7 @@ type HomeFooterProps = {
   canAnalyse: boolean;
   onReview: () => void;
   onSymptoms: () => void;
-  /** A run is in flight (left with "Continuer en arrière-plan"): one at a time, it spends a credit. */
+  /** The latest job is running (server-side, survives a reload): one at a time, it spends a credit. */
   running: boolean;
   onResume: () => void;
 };

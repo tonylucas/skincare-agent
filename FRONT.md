@@ -25,9 +25,12 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   brouillon (`lib/routineDraft.tsx`, partagé par l'onglet Routine et l'ajout, gardé d'un
   onglet à l'autre) ; seul « Enregistrer » renvoie les 7 jours par `PUT /routine` et crée
   une version, « Annuler » jette le brouillon.
-- **Une analyse est un appel bloquant de 20 à 60 s** : un écran d'attente simple. La
-  progression en direct (CopilotKit / AG-UI), le refus pour signe médical et les
-  suggestions de produits viendront plus tard.
+- **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
+  `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
+  (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
+  partir, recharger, revenir. La base refuse une deuxième analyse en cours (409 : le front
+  ouvre celle qui tourne). La progression en direct (CopilotKit / AG-UI), le refus pour
+  signe médical et les suggestions de produits viendront plus tard.
 - **Bibliothèques de référence plutôt que code maison.**
 
 ## Où, et avec quoi
@@ -105,9 +108,9 @@ front/
 Fichiers courts, un composant par fichier. `privacy` et `legal` restent hors de la
 garde de connexion, pour être lisibles depuis l'inscription.
 
-Paramètres d'URL de `analysis` : `?run=symptoms|review` lance une analyse (lu une fois
-puis retiré de l'URL, pour qu'un rechargement ne relance pas un appel payant),
-`?at=<created_at>` en ouvre une enregistrée. `chat?version=N` ouvre le fil d'une version.
+Paramètres d'URL de `analysis` : `?job=<id>` suit une tâche (attente, échec, puis
+résultat), `?at=<created_at>` ouvre une analyse enregistrée, `analysis` seul affiche le
+refus d'un lancement (quota, pause, hors ligne). `chat?version=N` ouvre le fil d'une version.
 
 ## Écarts au plan
 

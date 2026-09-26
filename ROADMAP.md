@@ -165,8 +165,9 @@ Règles déjà tranchées :
         un brouillon non enregistré.
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé.
-  - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois, pas
-        de relance au rechargement de la page.
+  - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
+        L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
+        l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée.
   - [x] Résultat et Évaluation d'une routine (26/09/2026).
   - [x] Chat (26/09/2026) : un fil par version de routine analysée.
   - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
@@ -302,8 +303,8 @@ ce qui suit.
       `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
       `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
       crédit débité). Un redémarrage clôt les tâches orphelines au démarrage (une seule
-      machine ; une vraie file s'il y en a plusieurs). Reste : le front qui lit la table,
-      et rembourser le crédit d'une analyse échouée.
+      machine ; une vraie file s'il y en a plusieurs). Le front lit la table. Reste :
+      rembourser le crédit d'une analyse échouée.
 - [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.

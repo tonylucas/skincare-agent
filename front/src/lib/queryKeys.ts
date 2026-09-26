@@ -2,4 +2,5 @@
 export const queryKeys = {
   store: ["store"] as const,
   quotas: ["account", "quotas"] as const,
+  latestJob: ["analysisJobs", "latest"] as const,
 };
