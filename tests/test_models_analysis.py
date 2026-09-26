@@ -1,4 +1,4 @@
-"""Analyses: legacy shapes, computed labels, and what the model is shown."""
+"""Analyses: computed labels, and what the model is shown."""
 
 import json
 
@@ -6,37 +6,16 @@ from skincare.models import (
     DAYS,
     Adjustment,
     Analysis,
-    Cause,
     CauseReview,
     ProductInfo,
-    Store,
 )
 
 
-def test_an_analysis_recorded_before_structured_causes_still_loads():
-    """Stored analyses are JSON in the account's blob: no migration, so old shapes load."""
-    analysis = Analysis.model_validate(
-        {
-            "routine_version": 1,
-            "symptoms": "rougeurs",
-            "causes": ["surdosage de rétinol"],
-            "adjustments": [
-                {
-                    "target": "Lundi soir",
-                    "change": "espacer",
-                    "reason": "irritation",
-                    "priority": "Haute",
-                },
-                {"target": "Matin", "change": "ajouter", "reason": "r", "priority": "urgente"},
-            ],
-        }
-    )
+def test_an_unknown_priority_from_the_model_falls_back_to_medium():
+    def priority(value):
+        return Adjustment(change="c", reason="r", priority=value).priority
 
-    assert analysis.causes == [Cause(label="surdosage de rétinol", likelihood="possible")]
-    assert [(a.when, a.priority) for a in analysis.adjustments] == [
-        ("Lundi soir", "haute"),
-        ("Matin", "moyenne"),
-    ]
+    assert (priority("Haute"), priority("urgente")) == ("haute", "moyenne")
 
 
 def test_the_moment_of_an_adjustment_reads_as_a_sentence():
@@ -56,7 +35,6 @@ def test_the_moment_of_an_adjustment_reads_as_a_sentence():
 
 
 def test_the_model_never_sees_the_fields_the_code_fills():
-    assert "target" not in Adjustment.model_json_schema()["properties"]
     assert "entered_name" not in ProductInfo.model_json_schema()["properties"]
 
 
@@ -90,7 +68,7 @@ def test_the_level_follows_the_score_and_is_absent_without_a_verdict():
     assert level(score=0, products=products) is None  # recorded before the score
 
 
-def test_a_blob_holding_the_computed_labels_still_loads_and_round_trips():
+def test_a_dump_holding_the_computed_labels_still_loads_and_round_trips():
     analysis = Analysis(
         routine_version=1,
         symptoms="s",
@@ -100,12 +78,10 @@ def test_a_blob_holding_the_computed_labels_still_loads_and_round_trips():
         cause_reviews=[CauseReview(label="l", status="corrigée")],
         adjustments=[Adjustment(change="c", reason="r")],
     )
-    blob = analysis.model_dump_json()
-    assert '"level"' in blob and '"status_label"' in blob and '"when"' in blob
+    dump = analysis.model_dump_json()
+    assert '"level"' in dump and '"status_label"' in dump and '"when"' in dump
 
-    assert Analysis.model_validate_json(blob) == analysis
-    store = Store(analyses=[analysis])
-    assert Store.model_validate_json(store.model_dump_json()) == store
+    assert Analysis.model_validate_json(dump) == analysis
 
 
 def test_the_model_never_sees_the_computed_labels():

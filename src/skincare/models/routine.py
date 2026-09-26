@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from skincare.models.common import DAY_LABELS, DAYS, MOMENTS, utc_now
 
@@ -16,24 +16,11 @@ class RoutineItem(BaseModel):
     active: bool = True
 
 
-def _as_items(value: object) -> list[RoutineItem]:
-    """Accept the legacy one-product-per-line text so saved routines keep loading."""
-    if isinstance(value, str):
-        return [
-            RoutineItem(name=line.strip(" -•\t"))
-            for line in value.splitlines()
-            if line.strip(" -•\t")
-        ]
-    return value
-
-
 class DayRoutine(BaseModel):
     """Products used on a single day, morning and evening."""
 
     morning: list[RoutineItem] = Field(default_factory=list)
     evening: list[RoutineItem] = Field(default_factory=list)
-
-    _coerce = field_validator("morning", "evening", mode="before")(_as_items)
 
     def items(self, moment: str) -> list[RoutineItem]:
         return getattr(self, moment)

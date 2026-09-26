@@ -1,7 +1,7 @@
 """HTTP API for the React/Expo front. Messages meant for the person stay in French.
 
-The front reads straight from Supabase, but every write comes through here: the store is
-one JSON blob per user, and two writers would overwrite each other's changes.
+The front reads straight from Supabase, but every write comes through here: logged-in
+users only read, so the API's length limits and quotas cannot be bypassed.
 """
 
 import logging
@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from skincare import chat, supa
+from skincare import chat, repository, supa
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -24,7 +24,6 @@ from skincare import jobs
 from skincare.jobs import AnalysisJob
 from skincare.llm import get_llm
 from skincare.models import DAYS, Day, DayRoutine, Store
-from skincare.storage import UnreadableStore, load_store, save_store
 from skincare.supa import Database
 
 logger = logging.getLogger(__name__)
@@ -51,15 +50,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Skincare API", lifespan=lifespan)
-
-
-@app.exception_handler(UnreadableStore)
-def unreadable_store(request, error):
-    logger.error("Données du compte illisibles.", exc_info=error)
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "Tes données n'ont pas pu être relues. Rien n'a été modifié."},
-    )
 
 
 class CodedError(HTTPException):
@@ -168,28 +158,23 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/store")
-def read_store(db: DB) -> Store:
-    return load_store(db)
+@app.get("/export")
+def export(db: DB) -> Store:
+    """The whole account in one document (GDPR portability); the screens read Supabase."""
+    return repository.export(db)
 
 
 @app.put("/routine")
 def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the latest one."""
-    store = load_store(db)
     # All seven days, in order: a partial week would never compare equal to the last one.
-    version = store.save_version({day: body.days.get(day, DayRoutine()) for day in DAYS})
-    if version is None:
-        return RoutineOut(version=None)
-    save_store(db, store)
-    return RoutineOut(version=version.version)
+    days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
+    return RoutineOut(version=repository.save_version(db, days))
 
 
 @app.put("/context", status_code=204)
 def save_context(body: ContextIn, db: DB) -> None:
-    store = load_store(db)
-    store.symptoms, store.profile = body.symptoms, body.profile
-    save_store(db, store)
+    db.write_profile(body.symptoms, body.profile)
 
 
 @app.post("/analyses", status_code=202)
@@ -197,12 +182,11 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
     """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
-    store = load_store(db)
-    current = store.current()
+    current = repository.current_version(db)
     # Checked before the quota: the app charges a credit for an analysis of nothing.
     if not current.products():
         raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
-    baseline = store.last_symptom_analysis() if body.kind == "review" else None
+    baseline = repository.last_symptom_analysis(db) if body.kind == "review" else None
     if body.kind == "review" and baseline is None:
         raise HTTPException(
             422,
@@ -225,7 +209,8 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")
         raise
-    background.add_task(jobs.run, db, job.id, current, store.symptoms, store.profile, baseline, llm)
+    symptoms, profile = repository.load_context(db)
+    background.add_task(jobs.run, db, job.id, current, symptoms, profile, baseline, llm)
     return job
 
 
@@ -233,30 +218,24 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
 def ask(body: ChatIn, db: DB, llm: LLM) -> ChatOut:
     if supa.paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
-    store = load_store(db)
-    version = store.get_version(body.routine_version)
+    version = repository.get_version(db, body.routine_version)
     if version is None:
         raise HTTPException(404, "Version introuvable.")
-    analyses = store.analyses_for(version.version)
-    if not analyses:
+    latest = repository.latest_analysis_for(db, version.version)
+    if latest is None:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
-    latest = max(analyses, key=lambda a: a.created_at)
     book(db, "chat_messages")
     try:
         reply = chat.answer(
             body.question,
-            store.messages_for(version.version),
+            repository.messages_for(db, version.version, limit=chat.HISTORY_WINDOW),
             chat.build_context(version, latest),
             llm=llm,
         )
     except Exception:
         logger.exception("La réponse du chat a échoué.")
         raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
-    # Reloaded for the same reason as an analysis: the store may have moved meanwhile.
-    fresh = load_store(db)
-    fresh.add_message(version.version, "user", body.question)
-    fresh.add_message(version.version, "assistant", reply)
-    save_store(db, fresh)
+    repository.add_exchange(db, version.version, body.question, reply)
     return ChatOut(reply=reply)

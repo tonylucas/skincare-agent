@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from skincare.agent import run_analysis
 from skincare.models import Analysis, RoutineVersion
-from skincare.storage import load_store, save_store
+from skincare.repository import record_analysis
 from skincare.supa import Database
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ class AnalysisJob(BaseModel):
     status: Literal["running", "done", "failed"]
     routine_version: int
     error: str | None
-    analysis_created_at: datetime | None
+    analysis_id: str | None
     created_at: datetime
     finished_at: datetime | None
 
@@ -61,19 +61,8 @@ def run(
         # The secret key rather than the caller's JWT, which may expire during the run.
         db = db.detached()
         analysis = run_analysis(db, current, symptoms, profile, baseline=baseline, llm=llm)
-        # The run takes up to a minute: saving the store read before it would erase
-        # whatever was written meanwhile. So reload, and replay the product renames onto
-        # the same version.
-        # ponytail: last write wins in the few ms between reload and save; a
-        # compare-and-swap on a revision column if two devices ever collide there.
-        fresh = load_store(db)
-        target = fresh.get_version(current.version)
-        for product in analysis.products:
-            if product.entered_name and target is not None:
-                target.rename(product.entered_name, product.name)
-        fresh.analyses.append(analysis)
-        save_store(db, fresh)
-        saved = analysis.created_at
+        # Inserts and targeted updates only: whatever was written during the run stays.
+        saved = record_analysis(db, analysis)
         db.finish_job(job_id, saved)
     except Exception:
         logger.exception("L'analyse a échoué.")

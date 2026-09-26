@@ -9,14 +9,16 @@ raw client passed around: it is what the tests replace, and it keeps the SQL sur
 small enough to audit.
 
 Writes are the exception: users only read. The product research cache is shared by every
-account, so no user may write it; and the store is written by the server only, because
-a front holding the user's JWT could otherwise write any size of text into it and bypass
-the API's limits (the bill follows). Both go through the secret key
-(`SUPABASE_SECRET_KEY`), which bypasses RLS: the store write filters on the `user_id`
-that Supabase auth returned, never on a value the caller sends. That key exists
-server-side only (the API), never in a front. The analysis jobs follow the same rule,
-and so does a background analysis's reading (`Database.detached`), which is why the
-store read filters on `user_id` too.
+account, so no user may write it; and the account's data (profile, routine versions,
+analyses, chat, jobs) is written by the server only, because a front holding the user's
+JWT could otherwise write any size of text into it and bypass the API's limits (the bill
+follows). Both go through the secret key (`SUPABASE_SECRET_KEY`), which bypasses RLS:
+every such write sets or filters on the `user_id` that Supabase auth returned, never on a
+value the caller sends. That key exists server-side only (the API), never in a front. A
+background analysis also reads through it (`Database.detached`), which is why the
+account's reads filter on `user_id` too.
+
+Rows go in and out as plain dicts; `repository.py` maps them to the domain models.
 """
 
 from __future__ import annotations
@@ -130,26 +132,117 @@ class Database:
         self.client = client
         self.user_id = user_id
 
-    # -- the store, one JSON blob per user ---------------------------------------
     def detached(self) -> Database:
         """The same user, read through the secret key instead of their JWT.
 
         For work that outlives the request (a background analysis): the access token may
-        expire mid-run. Only reads that filter on `user_id` explicitly are safe on it.
+        expire mid-run. Only reads that filter on `user_id` explicitly are safe on it,
+        which every account read below does.
         """
         return Database(_writer(), self.user_id)
 
-    def read_store(self) -> dict | None:
+    def _mine(self, table: str, columns: str = "*"):
         # Redundant under RLS, but the only boundary on a detached() session.
-        rows = self.client.table("stores").select("data").eq("user_id", self.user_id).execute().data
-        return rows[0]["data"] if rows else None
+        return self.client.table(table).select(columns).eq("user_id", self.user_id)
 
-    def write_store(self, data: dict) -> None:
-        # user_id comes from Supabase auth (the checked access token), never from the
-        # request: with RLS bypassed, it is the boundary.
-        _writer().table("stores").upsert(
-            {"user_id": self.user_id, "data": data}, on_conflict="user_id"
+    # -- profile: the two free texts ---------------------------------------------
+    def read_profile(self) -> dict | None:
+        rows = self._mine("profiles", "symptoms, profile").execute().data
+        return rows[0] if rows else None
+
+    def write_profile(self, symptoms: str, profile: str) -> None:
+        _writer().table("profiles").upsert(
+            {
+                "user_id": self.user_id,
+                "symptoms": symptoms,
+                "profile": profile,
+                "updated_at": _now(),
+            },
+            on_conflict="user_id",
         ).execute()
+
+    # -- routine versions, one row per product tag --------------------------------
+    _VERSION = "number, created_at, routine_items(day, moment, position, name, active)"
+
+    def latest_version(self) -> dict | None:
+        rows = (
+            self._mine("routine_versions", self._VERSION)
+            .order("number", desc=True)
+            .limit(1)
+            .execute()
+            .data
+        )
+        return rows[0] if rows else None
+
+    def version(self, number: int) -> dict | None:
+        rows = self._mine("routine_versions", self._VERSION).eq("number", number).execute().data
+        return rows[0] if rows else None
+
+    def versions(self) -> list[dict]:
+        return self._mine("routine_versions", self._VERSION).order("number").execute().data
+
+    def save_version(self, items: list[dict]) -> int:
+        """The next version and its items, in one transaction (see the SQL function)."""
+        return (
+            _writer()
+            .rpc("save_routine_version", {"p_user_id": self.user_id, "p_items": items})
+            .execute()
+            .data
+        )
+
+    def rename_product(self, version: int, old: str, new: str) -> None:
+        _writer().table("routine_items").update({"name": new}).eq("user_id", self.user_id).eq(
+            "version", version
+        ).eq("name", old).execute()
+
+    # -- analyses: columns for what is queried, `result` for the rest -------------
+    def insert_analysis(self, row: dict) -> str:
+        rows = _writer().table("analyses").insert({**row, "user_id": self.user_id}).execute().data
+        return rows[0]["id"]
+
+    def analyses(
+        self, *, version: int | None = None, kind: str | None = None, limit: int | None = None
+    ) -> list[dict]:
+        """Newest first."""
+        query = self._mine("analyses").order("created_at", desc=True)
+        if version is not None:
+            query = query.eq("routine_version", version)
+        if kind is not None:
+            query = query.eq("kind", kind)
+        if limit is not None:
+            query = query.limit(limit)
+        return query.execute().data
+
+    # -- chat, one row per message -----------------------------------------------
+    def messages(self, version: int, limit: int | None = None) -> list[dict]:
+        """Oldest first; with `limit`, the latest ones."""
+        query = (
+            self._mine("chat_messages", "role, content, created_at")
+            .eq("routine_version", version)
+            .order("created_at", desc=True)
+            .order("id", desc=True)
+        )
+        if limit is not None:
+            query = query.limit(limit)
+        return list(reversed(query.execute().data))
+
+    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+        """In one insert: a question is never stored without its answer."""
+        _writer().table("chat_messages").insert(
+            [
+                {"user_id": self.user_id, "routine_version": version, "role": r, "content": c}
+                for r, c in messages
+            ]
+        ).execute()
+
+    def all_messages(self) -> list[dict]:
+        return (
+            self._mine("chat_messages", "routine_version, role, content, created_at")
+            .order("created_at")
+            .order("id")
+            .execute()
+            .data
+        )
 
     # -- analysis jobs, written with the secret key like the store ----------------
     def start_job(self, kind: str, routine_version: int) -> dict | None:
@@ -168,8 +261,8 @@ class Database:
             raise
         return rows[0]
 
-    def finish_job(self, job_id: str, analysis_created_at: datetime) -> None:
-        self._end_job(job_id, status="done", analysis_created_at=analysis_created_at.isoformat())
+    def finish_job(self, job_id: str, analysis_id: str) -> None:
+        self._end_job(job_id, status="done", analysis_id=analysis_id)
 
     def fail_job(self, job_id: str, error: str) -> None:
         self._end_job(job_id, status="failed", error=error)

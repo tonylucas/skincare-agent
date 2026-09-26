@@ -3,6 +3,7 @@ object replaces Supabase entirely — no network, no local Postgres, no service 
 
 from __future__ import annotations
 
+import copy
 import uuid
 from datetime import UTC, datetime
 
@@ -13,7 +14,11 @@ class FakeDatabase:
     """In-memory stand-in for `skincare.supa.Database`, one per test."""
 
     def __init__(self) -> None:
-        self.store: dict | None = None
+        # The account's tables, one list of rows each, as PostgREST returns them.
+        self.profile: dict | None = None
+        self.version_rows: list[dict] = []
+        self.analysis_rows: list[dict] = []
+        self.message_rows: list[dict] = []
         self.products: dict[str, dict] = {}
         self.aliases: dict[str, str] = {}
         self.used = {"analyses": 0, "chat_messages": 0}
@@ -25,11 +30,70 @@ class FakeDatabase:
     def detached(self) -> FakeDatabase:
         return self
 
-    def read_store(self) -> dict | None:
-        return self.store
+    def read_profile(self) -> dict | None:
+        return dict(self.profile) if self.profile else None
 
-    def write_store(self, data: dict) -> None:
-        self.store = data
+    def write_profile(self, symptoms: str, profile: str) -> None:
+        self.profile = {"symptoms": symptoms, "profile": profile}
+
+    def latest_version(self) -> dict | None:
+        return copy.deepcopy(self.version_rows[-1]) if self.version_rows else None
+
+    def version(self, number: int) -> dict | None:
+        row = next((v for v in self.version_rows if v["number"] == number), None)
+        return copy.deepcopy(row)
+
+    def versions(self) -> list[dict]:
+        return copy.deepcopy(self.version_rows)
+
+    def save_version(self, items: list[dict]) -> int:
+        number = len(self.version_rows) + 1
+        self.version_rows.append(
+            {
+                "number": number,
+                "created_at": datetime.now(UTC),
+                "routine_items": copy.deepcopy(items),
+            }
+        )
+        return number
+
+    def rename_product(self, version: int, old: str, new: str) -> None:
+        for row in self.version_rows:
+            if row["number"] == version:
+                for item in row["routine_items"]:
+                    if item["name"] == old:
+                        item["name"] = new
+
+    def insert_analysis(self, row: dict) -> str:
+        # Same foreign key as the table: an analysis needs an existing version.
+        assert any(v["number"] == row["routine_version"] for v in self.version_rows)
+        stored = {**copy.deepcopy(row), "id": str(uuid.uuid4())}
+        self.analysis_rows.append(stored)
+        return stored["id"]
+
+    def analyses(self, *, version=None, kind=None, limit=None) -> list[dict]:
+        rows = [
+            a
+            for a in self.analysis_rows
+            if (version is None or a["routine_version"] == version)
+            and (kind is None or a["kind"] == kind)
+        ]
+        rows = sorted(rows, key=lambda a: a["created_at"], reverse=True)
+        return copy.deepcopy(rows[:limit] if limit is not None else rows)
+
+    def messages(self, version: int, limit: int | None = None) -> list[dict]:
+        rows = [m for m in self.message_rows if m["routine_version"] == version]
+        return copy.deepcopy(rows[-limit:] if limit is not None else rows)
+
+    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+        at = datetime.now(UTC)
+        for role, content in messages:
+            self.message_rows.append(
+                {"routine_version": version, "role": role, "content": content, "created_at": at}
+            )
+
+    def all_messages(self) -> list[dict]:
+        return copy.deepcopy(self.message_rows)
 
     def start_job(self, kind: str, routine_version: int) -> dict | None:
         """Same refusal as the partial unique index: one running job per account."""
@@ -41,7 +105,7 @@ class FakeDatabase:
             "status": "running",
             "routine_version": routine_version,
             "error": None,
-            "analysis_created_at": None,
+            "analysis_id": None,
             "created_at": datetime.now(UTC),
             "finished_at": None,
         }
@@ -53,8 +117,8 @@ class FakeDatabase:
         if job["status"] == "running":  # same guard as the real update
             job.update(fields, finished_at=datetime.now(UTC))
 
-    def finish_job(self, job_id: str, analysis_created_at: datetime) -> None:
-        self._end_job(job_id, status="done", analysis_created_at=analysis_created_at)
+    def finish_job(self, job_id: str, analysis_id: str) -> None:
+        self._end_job(job_id, status="done", analysis_id=analysis_id)
 
     def fail_job(self, job_id: str, error: str) -> None:
         self._end_job(job_id, status="failed", error=error)

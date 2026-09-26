@@ -1,4 +1,4 @@
-"""Domain models, stored as one JSON blob per person (see `store.Store`).
+"""Domain models, stored table by table (see `repository.py`).
 
 Re-exported here so `from skincare.models import X` works whatever module X lives in.
 """

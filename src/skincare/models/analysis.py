@@ -36,11 +36,6 @@ class Cause(BaseModel):
     detail: str = Field("", description="Le mécanisme. " + SHORT_SENTENCE)
 
 
-def _as_cause(value: object) -> object:
-    """Analyses recorded before causes were structured hold plain sentences."""
-    return {"label": value} if isinstance(value, str) else value
-
-
 REVIEW_LABELS: dict[str, str] = {
     "corrigée": "Corrigée",
     "partielle": "En partie",
@@ -73,9 +68,6 @@ class Adjustment(BaseModel):
         description="Une seule action, à l'impératif et en tutoyant, 15 mots au plus."
     )
     reason: str = Field(description="Pourquoi. " + SHORT_SENTENCE)
-    # Free text written by the model before days and moment existed ("Lundi soir"). Read
-    # back for those analyses only, so kept out of the schema the model answers.
-    target: SkipJsonSchema[str] = ""
 
     @field_validator("priority", mode="before")
     @classmethod
@@ -87,8 +79,6 @@ class Adjustment(BaseModel):
     @property
     def when(self) -> str:
         """ "Mardi soir", "Tous les matins"... for display and for the chat context."""
-        if self.target:
-            return self.target
         days = [day for day in DAYS if day in self.days]
         if len(days) in (0, len(DAYS)):
             return {"morning": "Tous les matins", "evening": "Tous les soirs"}.get(
@@ -109,9 +99,8 @@ SCORE_GOOD = 8
 
 class Analysis(BaseModel):
     # "symptoms": what is this routine doing to my skin. "review": does this new routine
-    # answer what the previous one was doing. Older analyses have no kind: they were all
-    # of the first sort.
-    kind: str = "symptoms"
+    # answer what the previous one was doing.
+    kind: Literal["symptoms", "review"] = "symptoms"
     baseline_version: int | None = None  # the routine the symptoms were observed on
     routine_version: int
     created_at: datetime = Field(default_factory=utc_now)
@@ -131,15 +120,10 @@ class Analysis(BaseModel):
     new_causes: list[Cause] = Field(default_factory=list)  # reviews only: what it adds
     adjustments: list[Adjustment] = Field(default_factory=list)
 
-    @field_validator("causes", "new_causes", mode="before")
-    @classmethod
-    def _structured_causes(cls, value: object) -> object:
-        return [_as_cause(item) for item in value] if isinstance(value, list) else value
-
     @computed_field
     @property
     def level(self) -> str | None:
-        """None when there is no verdict: nothing analysed, or recorded before the score."""
+        """None when there is no verdict: nothing was analysed."""
         if not self.products or (not self.score and not self.headline):
             return None
         if self.score < SCORE_ALERT:

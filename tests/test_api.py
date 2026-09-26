@@ -7,10 +7,9 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, jobs, supa
+from skincare import api, jobs, repository, supa
 from skincare.llm import get_llm
-from skincare.models import DayRoutine, RoutineItem, Store
-from skincare.storage import load_store, save_store
+from skincare.models import DAYS, DayRoutine, RoutineItem
 
 
 class FakeLLM(AgentLLM):
@@ -41,16 +40,20 @@ def client(db, llm, monkeypatch):
     api.app.dependency_overrides = {}
 
 
+def week(*names: str) -> dict[str, DayRoutine]:
+    monday = DayRoutine(morning=[RoutineItem(name=n) for n in names])
+    return {day: monday if day == "monday" else DayRoutine() for day in DAYS}
+
+
 def seed(db, *names: str) -> None:
-    store = Store(symptoms="rougeurs")
-    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name=n) for n in names])})
-    save_store(db, store)
+    db.write_profile("rougeurs", "")
+    repository.save_version(db, week(*names))
 
 
 def test_a_request_needs_a_valid_token(db, monkeypatch):
     client = TestClient(api.app)
-    assert client.get("/store").status_code == 401
-    assert client.get("/store", headers={"Authorization": "Basic x"}).status_code == 401
+    assert client.get("/export").status_code == 401
+    assert client.get("/export", headers={"Authorization": "Basic x"}).status_code == 401
 
     def from_access_token(token):
         if token != "bon":
@@ -58,17 +61,17 @@ def test_a_request_needs_a_valid_token(db, monkeypatch):
         return db
 
     monkeypatch.setattr(supa, "from_access_token", from_access_token, raising=False)
-    assert client.get("/store", headers={"Authorization": "Bearer faux"}).status_code == 401
-    assert client.get("/store", headers={"Authorization": "Bearer bon"}).status_code == 200
+    assert client.get("/export", headers={"Authorization": "Bearer faux"}).status_code == 401
+    assert client.get("/export", headers={"Authorization": "Bearer bon"}).status_code == 200
 
 
-def test_routine_save_and_store_read(client):
-    week = {"monday": {"morning": [{"name": "Cleanser"}]}}
-    assert client.put("/routine", json={"days": week}).json() == {"version": 1}
-    assert client.put("/routine", json={"days": week}).json() == {"version": None}
+def test_routine_save_and_export(client):
+    days = {"monday": {"morning": [{"name": "Cleanser"}]}}
+    assert client.put("/routine", json={"days": days}).json() == {"version": 1}
+    assert client.put("/routine", json={"days": days}).json() == {"version": None}
     assert client.put("/routine", json={"days": {"lundi": {}}}).status_code == 422
 
-    store = client.get("/store").json()
+    store = client.get("/export").json()
     assert [v["version"] for v in store["versions"]] == [1]
     assert len(store["versions"][0]["days"]) == 7
 
@@ -79,25 +82,16 @@ def test_routine_is_bounded_and_blank_names_dropped(client, db):
     assert client.put("/routine", json={"days": too_many}).status_code == 422
     assert client.put("/routine", json={"days": too_long}).status_code == 422
 
-    week = {"monday": {"morning": [{"name": "  Cleanser "}, {"name": "  "}]}}
-    assert client.put("/routine", json={"days": week}).json() == {"version": 1}
-    assert load_store(db).current().days["monday"].active_names("morning") == ["Cleanser"]
-
-
-def test_an_unreadable_store_is_never_overwritten(client, db):
-    db.store = {"versions": "pas une liste"}
-
-    response = client.put("/context", json={"symptoms": "rougeurs"})
-
-    assert response.status_code == 500
-    assert "Rien n'a été modifié" in response.json()["detail"]
-    assert db.store == {"versions": "pas une liste"}
+    days = {"monday": {"morning": [{"name": "  Cleanser "}, {"name": "  "}]}}
+    assert client.put("/routine", json={"days": days}).json() == {"version": 1}
+    current = repository.current_version(db)
+    assert current.days["monday"].active_names("morning") == ["Cleanser"]
 
 
 def test_context_is_capped(client, db):
     assert client.put("/context", json={"symptoms": "x" * 2001}).status_code == 422
     assert client.put("/context", json={"symptoms": "rougeurs"}).status_code == 204
-    assert load_store(db).symptoms == "rougeurs"
+    assert repository.load_context(db) == ("rougeurs", "")
 
 
 def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, db):
@@ -108,14 +102,13 @@ def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, d
     assert response.status_code == 202
     job = response.json()
     assert (job["status"], job["kind"], job["routine_version"]) == ("running", "symptoms", 1)
-    store = load_store(db)
-    assert len(store.analyses) == 1
-    assert store.analyses[0].score == 6
+    assert len(db.analysis_rows) == 1
+    assert db.analysis_rows[0]["score"] == 6
     assert db.jobs[0]["status"] == "done"
-    assert db.jobs[0]["analysis_created_at"] == store.analyses[0].created_at
+    assert db.jobs[0]["analysis_id"] == db.analysis_rows[0]["id"]
     assert db.jobs[0]["finished_at"] is not None
-    assert client.get("/store").json() == store.model_dump(mode="json")
-    assert store.versions[0].products() == ["renseigne"]
+    assert client.get("/export").json() == repository.export(db).model_dump(mode="json")
+    assert repository.current_version(db).products() == ["renseigne"]
     assert db.used["analyses"] == 1
 
 
@@ -166,15 +159,13 @@ def test_analysis_keeps_what_was_edited_during_the_run(client, db, llm):
     seed(db, "Cleanser")
 
     def edit():
-        store = load_store(db)
-        store.symptoms = "modifié pendant l'analyse"
-        store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Toner")])})
-        save_store(db, store)
+        db.write_profile("modifié pendant l'analyse", "")
+        repository.save_version(db, week("Toner"))
 
     llm.during = edit
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
 
-    store = load_store(db)
+    store = repository.export(db)
     assert store.symptoms == "modifié pendant l'analyse"
     assert [v.products() for v in store.versions] == [["renseigne"], ["Toner"]]
     assert store.analyses[0].routine_version == 1
@@ -225,16 +216,16 @@ def test_a_saved_analysis_is_never_marked_failed(client, db, monkeypatch):
     finish = db.finish_job
     calls = []
 
-    def flaky(job_id, created_at):
+    def flaky(job_id, analysis_id):
         calls.append(job_id)
         if len(calls) == 1:
             raise RuntimeError("PostgREST blip")
-        finish(job_id, created_at)
+        finish(job_id, analysis_id)
 
     monkeypatch.setattr(db, "finish_job", flaky)
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert db.jobs[0]["status"] == "done"
-    assert len(load_store(db).analyses) == 1
+    assert len(db.analysis_rows) == 1
 
 
 def test_agent_failure_does_not_leak(client, db, llm):
@@ -247,7 +238,7 @@ def test_agent_failure_does_not_leak(client, db, llm):
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert db.jobs[0]["status"] == "failed"
     assert db.jobs[0]["error"] == jobs.FAILED
-    assert load_store(db).analyses == []
+    assert db.analysis_rows == []
 
 
 def test_chat_answers_and_spends_quota(client, db):
@@ -257,7 +248,7 @@ def test_chat_answers_and_spends_quota(client, db):
     client.post("/analyses", json={"kind": "symptoms"})
 
     assert client.post("/chat", json=question).json() == {"reply": "Espace le rétinol."}
-    assert [m.role for m in load_store(db).messages_for(1)] == ["user", "assistant"]
+    assert [m.role for m in repository.messages_for(db, 1)] == ["user", "assistant"]
     db.used["chat_messages"] = 30
     assert client.post("/chat", json=question).status_code == 429
 
