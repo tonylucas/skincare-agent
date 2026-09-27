@@ -207,19 +207,19 @@ export type Database = {
       }
       profiles: {
         Row: {
-          profile: string
+          about: string
           symptoms: string
           updated_at: string
           user_id: string
         }
         Insert: {
-          profile?: string
+          about?: string
           symptoms?: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          profile?: string
+          about?: string
           symptoms?: string
           updated_at?: string
           user_id?: string
@@ -273,6 +273,45 @@ export type Database = {
           global?: number
           kind?: string
           per_user?: number
+        }
+        Relationships: []
+      }
+      quota_usage: {
+        Row: {
+          analyses: number
+          chat_messages: number
+          day: string
+          user_id: string
+        }
+        Insert: {
+          analyses?: number
+          chat_messages?: number
+          day?: string
+          user_id: string
+        }
+        Update: {
+          analyses?: number
+          chat_messages?: number
+          day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      quota_usage_global: {
+        Row: {
+          analyses: number
+          chat_messages: number
+          day: string
+        }
+        Insert: {
+          analyses?: number
+          chat_messages?: number
+          day?: string
+        }
+        Update: {
+          analyses?: number
+          chat_messages?: number
+          day?: string
         }
         Relationships: []
       }
@@ -335,45 +374,6 @@ export type Database = {
           deleted_at?: string | null
           number?: number
           user_id?: string
-        }
-        Relationships: []
-      }
-      usage: {
-        Row: {
-          analyses: number
-          chat_messages: number
-          day: string
-          user_id: string
-        }
-        Insert: {
-          analyses?: number
-          chat_messages?: number
-          day?: string
-          user_id: string
-        }
-        Update: {
-          analyses?: number
-          chat_messages?: number
-          day?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      usage_global: {
-        Row: {
-          analyses: number
-          chat_messages: number
-          day: string
-        }
-        Insert: {
-          analyses?: number
-          chat_messages?: number
-          day?: string
-        }
-        Update: {
-          analyses?: number
-          chat_messages?: number
-          day?: string
         }
         Relationships: []
       }

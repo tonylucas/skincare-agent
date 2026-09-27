@@ -12,7 +12,7 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   publishable.
 - **Lectures en direct dans Supabase**, une requête par ressource (`profiles`,
   `routine_versions` avec `routine_items`, `analyses`, `chat_messages`, `analysis_jobs`,
-  `products`, `quota_limits`, `quota_credits`, `usage`). Les comptes connectés n'ont que la lecture.
+  `products`, `quota_limits`, `quota_credits`, `quota_usage`). Les comptes connectés n'ont que la lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
   `PUT /routine` (un essai avec `trial`), `POST /routine/{n}/adopt`, `DELETE /routine/{n}`,
   `PUT /context`, `POST /analyses`, `POST /chat`, `POST /products`, `DELETE /products`.

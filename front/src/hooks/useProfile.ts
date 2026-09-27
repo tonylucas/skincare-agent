@@ -12,7 +12,7 @@ export function useProfile() {
   return useQuery({
     queryKey: queryKeys.profile,
     queryFn: async (): Promise<Profile> => {
-      const { data, error } = await supabase.from("profiles").select("symptoms, profile").maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("symptoms, profile:about").maybeSingle();
       if (error) throw readError();
       return data ?? { symptoms: "", profile: "" };
     },
