@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, jobs, repository, supa
+from skincare import api, jobs, product_cache, repository, supa
 from skincare.llm import get_llm
-from skincare.models import DAYS, DayRoutine, RoutineItem
+from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
 
 
 class FakeLLM(AgentLLM):
@@ -306,3 +306,24 @@ def test_mes_produits_keeps_what_left_the_routine_and_refuses_what_is_in_use(cli
     assert client.delete("/products", params={"name": "Serum"}).status_code == 409
     assert client.delete("/products", params={"name": "Retinol"}).status_code == 204
     assert db.owned == {"Cleanser", "Masque", "Serum"}
+
+
+def test_an_entered_name_is_linked_to_its_known_sheet_without_any_model(client, db, llm):
+    product_cache.put(db, "SEBIACLEAR Gel Moussant", ProductInfo(name="SEBIACLEAR Gel Moussant"))
+    days = {"monday": {"morning": [{"name": "gel moussant svr sebiaclear"}, {"name": "Inconnu X"}]}}
+    client.put("/routine", json={"days": days})
+    client.post("/products", json={"name": "sebiaclaer gel moussant"})
+
+    key = product_cache.normalize("SEBIACLEAR Gel Moussant")
+    assert db.product_keys == {"gel moussant svr sebiaclear": key, "sebiaclaer gel moussant": key}
+    assert llm.prompts == []
+
+
+def test_an_analysis_links_each_product_to_its_single_sheet(client, db):
+    seed(db, "Cleanser")
+    client.post("/analyses", json={"kind": "symptoms"})
+    # The fake research answers "renseigne" for Cleanser: one sheet, the typed name an alias.
+    assert list(db.products) == ["renseigne"]
+    assert db.aliases == {"cleanser": "renseigne"}
+    assert db.product_keys == {"renseigne": "renseigne"}
+    assert db.owned == {"renseigne"}

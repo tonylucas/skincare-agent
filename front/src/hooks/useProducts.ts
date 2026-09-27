@@ -11,14 +11,14 @@ import { currentOf, trialsOf } from "@/lib/versions";
 import { readError } from "./readError";
 import { useRoutineVersions } from "./useRoutineVersions";
 
-/** The stored list of Mes produits (names only). */
+/** The stored list of Mes produits, each with its sheet's key once recognised. */
 export function useOwnedProducts() {
   return useQuery({
     queryKey: queryKeys.ownedProducts,
-    queryFn: async (): Promise<string[]> => {
-      const { data, error } = await supabase.from("user_products").select("name");
+    queryFn: async (): Promise<{ name: string; product_key: string | null }[]> => {
+      const { data, error } = await supabase.from("user_products").select("name, product_key");
       if (error) throw readError();
-      return data.map((row) => row.name);
+      return data;
     },
   });
 }
@@ -37,21 +37,25 @@ export function useProducts() {
   ];
   const ready = !!owned.data && !!versions.data;
   return {
-    groups: ready ? groupProducts(owned.data!, sources) : null,
+    groups: ready ? groupProducts(owned.data!.map((row) => row.name), sources) : null,
+    /** A product's sheet key (products.normalized), when the server recognised it. */
+    keyOf: (name: string) => owned.data?.find((row) => row.name === name)?.product_key ?? null,
     sources,
     error: owned.error ?? versions.error,
     refetch: () => Promise.all([owned.refetch(), versions.refetch()]),
   };
 }
 
-/** What the research found about a product (the shared `products` cache), by its name. */
-// ponytail: exact name match, which holds once an analysis renamed the product to the
-// name found; match on the normalized key if typed names should find their sheet too.
-export function useProductInfo(name: string) {
+/**
+ * What the research found about a product (the shared `products` cache): by the key the
+ * server linked (docs/PRODUITS.md), else by its exact name, until a name is recognised.
+ */
+export function useProductInfo(name: string, key: string | null) {
   return useQuery({
-    queryKey: queryKeys.productInfo(name),
+    queryKey: queryKeys.productInfo(key ?? name),
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("info").eq("name", name).limit(1);
+      const query = supabase.from("products").select("info");
+      const { data, error } = await (key ? query.eq("normalized", key) : query.eq("name", name)).limit(1);
       if (error) throw readError();
       return (data[0]?.info ?? null) as { key_ingredients?: string[]; notes?: string } | null;
     },

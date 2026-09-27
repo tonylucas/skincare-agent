@@ -23,7 +23,7 @@ load_dotenv()
 from skincare import jobs
 from skincare.jobs import AnalysisJob
 from skincare.llm import get_llm
-from skincare.models import DAYS, Day, DayRoutine, Store
+from skincare.models import DAYS, MOMENTS, Day, DayRoutine, Store
 from skincare.supa import Database
 
 logger = logging.getLogger(__name__)
@@ -187,7 +187,13 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the routine."""
     # All seven days, in order: a partial week would never compare equal to the routine.
     days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
-    return RoutineOut(version=repository.save_version(db, days, body.trial, body.replaces))
+    version = repository.save_version(db, days, body.trial, body.replaces)
+    if version is not None:
+        # The names just entered find their sheet now, not at the next analysis.
+        repository.link_products(
+            db, {i.name for d in days.values() for m in MOMENTS for i in d.items(m)}
+        )
+    return RoutineOut(version=version)
 
 
 @app.post("/routine/{number}/adopt", status_code=204)
@@ -211,6 +217,7 @@ def delete_trial(number: int, db: DB) -> None:
 def own_product(body: ProductIn, db: DB) -> None:
     """Add a product to Mes produits without putting it in a routine."""
     db.own_product(body.name)
+    repository.link_products(db, {body.name})
 
 
 @app.delete("/products", status_code=204)

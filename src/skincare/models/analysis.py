@@ -23,6 +23,8 @@ class ProductInfo(BaseModel):
     # What the person typed, when the research settled on another name. Filled by the
     # code, never by the model: kept out of the schema the model answers.
     entered_name: SkipJsonSchema[str] = ""
+    # Its sheet in the shared `products` cache (products.normalized), filled by the code.
+    key: SkipJsonSchema[str] = ""
 
 
 # The descriptions are part of the schema the model answers: it follows them more closely

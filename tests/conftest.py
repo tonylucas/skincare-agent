@@ -21,6 +21,7 @@ class FakeDatabase:
         self.message_rows: list[dict] = []
         self.products: dict[str, dict] = {}
         self.owned: set[str] = set()
+        self.product_keys: dict[str, str] = {}
         self.aliases: dict[str, str] = {}
         self.used = {"analyses": 0, "chat_messages": 0}
         self.service_exhausted = False  # stands for the service-wide daily ceiling
@@ -84,15 +85,23 @@ class FakeDatabase:
     def rename_product(self, version: int, old: str, new: str) -> None:
         for row in self.version_rows:
             if row["number"] == version:
-                for item in row["routine_items"]:
+                items = row["routine_items"]
+                taken = {(i["day"], i["moment"]) for i in items if i["name"] == new}
+                items[:] = [
+                    i for i in items if i["name"] != old or (i["day"], i["moment"]) not in taken
+                ]
+                for item in items:
                     if item["name"] == old:
                         item["name"] = new
 
-    def own_product(self, name: str) -> None:
+    def own_product(self, name: str, key: str | None = None) -> None:
         self.owned.add(name)
+        if key:
+            self.product_keys[name] = key
 
     def disown_product(self, name: str) -> None:
         self.owned.discard(name)
+        self.product_keys.pop(name, None)
 
     def insert_analysis(self, row: dict) -> str:
         # Same foreign key as the table: an analysis needs an existing version.

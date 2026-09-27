@@ -7,6 +7,7 @@ two texts and the product renames, which each touch their own rows only.
 
 from __future__ import annotations
 
+from skincare import product_cache
 from skincare.models import DAYS, MOMENTS, Analysis, ChatMessage, DayRoutine, RoutineVersion, Store
 from skincare.models.chat import Conversation
 from skincare.supa import Database
@@ -77,6 +78,18 @@ def save_version(
     return number
 
 
+def link_products(db: Database, names: set[str]) -> None:
+    """Point each entered name of Mes produits at the sheet it resolves to, if any.
+
+    No model involved: a name nothing resolves stays unlinked until an analysis finds it.
+    """
+    catalog = db.product_names()
+    for name in names:
+        key = product_cache.resolve(db, name, catalog)
+        if key:
+            db.own_product(name, key)
+
+
 def products_in_use(db: Database) -> set[str]:
     """Names in the routine or a live trial: they cannot leave Mes produits."""
     current = db.current_version()
@@ -123,8 +136,9 @@ def record_analysis(db: Database, analysis: Analysis) -> str:
             db.rename_product(analysis.routine_version, product.entered_name, product.name)
             # Mes produits shows the name found; a trial still holding the typed one
             # shows it through products_in_use, the list's other source.
-            db.own_product(product.name)
             db.disown_product(product.entered_name)
+        # Every product researched or found in the cache now points at its sheet.
+        db.own_product(product.name, product.key or None)
     return db.insert_analysis(analysis_row(analysis))
 
 

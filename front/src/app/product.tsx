@@ -19,8 +19,8 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/produ
 /** V4-Produit: where a product sits, what the research found, what can be done with it. */
 export default function ProductScreen() {
   const { name = "" } = useLocalSearchParams<{ name?: string }>();
-  const { groups } = useProducts();
-  const info = useProductInfo(name);
+  const { groups, keyOf } = useProducts();
+  const info = useProductInfo(name, keyOf(name));
   const disown = useDisownProduct();
   const product = groups && [...groups.routine, ...groups.trialOnly, ...groups.unused].find((p) => p.name === name);
   const inUse = !!product?.uses.length;

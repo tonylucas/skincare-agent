@@ -66,3 +66,20 @@ def test_renaming_a_product_touches_every_day_without_creating_a_version():
     assert version.version == 2
     assert version.products() == ["SVR Sebiaclear Gel Moussant"]
     assert version.days["friday"].items("evening")[0].name == "SVR Sebiaclear Gel Moussant"
+
+
+def test_renaming_onto_a_name_already_in_the_moment_merges_them():
+    """The same product typed two ways ends up once: the front keys each row on its name."""
+    version = RoutineVersion(
+        version=5,
+        days={
+            "monday": DayRoutine(
+                morning=tags("tolederm uriage yeux", "uriage tolederm yeux"),
+                evening=tags("uriage tolederm yeux"),
+            )
+        },
+    )
+
+    assert version.rename("uriage tolederm yeux", "tolederm uriage yeux") is True
+    assert [i.name for i in version.days["monday"].morning] == ["tolederm uriage yeux"]
+    assert [i.name for i in version.days["monday"].evening] == ["tolederm uriage yeux"]

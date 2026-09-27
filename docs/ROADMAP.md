@@ -89,6 +89,18 @@ plutôt que sur une intuition.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
+- [x] **Recherche web réelle des produits** (27/09/2026) : le modèle passe de Chat
+      Completions à la Responses API (`AzureAIOpenAIApiChatModel`, `store=False` : rien
+      n'est conservé chez Azure), et le nœud `research` lie l'outil `web_search`
+      (contexte `low`, pages françaises) dans le même appel que la sortie structurée.
+      Avant, « appuie-toi sur des sources en ligne » ne déclenchait aucune recherche : le
+      modèle répondait de mémoire (« tolederm uriage yeux » introuvable). Environ 11 000
+      tokens en entrée par produit : quota de `gpt-6-luna` monté de 10 000 à 200 000
+      tokens/min. Vérifié en réel (produits, diagnostic, recommandation, chat).
+- [ ] **Où tourne la recherche web** : le modèle reste en zone UE, mais l'outil
+      `web_search` s'appuie sur un moteur externe dont la localisation n'est pas
+      vérifiée. Seul le nom du produit part, sans donnée personnelle : à confirmer et
+      mentionner dans la politique de confidentialité si besoin.
 
 - [x] **Déployer** : Fly.io, https://skincare-agent.fly.dev, une machine à Paris, 512 Mo.
       Streamlit tel quel — ne pas réécrire l'UI pour obtenir cinq utilisateurs, la
@@ -303,8 +315,15 @@ ce qui suit.
       analyse, `POST /products` et `DELETE /products`, écrans `/products` et `/product`,
       « Tes produits » dans l'ajout. Écarts avec la maquette : pas de compteur sur le
       bouton (le titre ne tenait plus), pas de « Renommer ». Reste : renommer un produit,
-      proposer les fiches du catalogue partagé à la saisie, retrouver la fiche d'un nom
-      tapé autrement que le nom trouvé (clé normalisée).
+      proposer les fiches du catalogue partagé à la saisie.
+- [x] **Une fiche par produit** (27/09/2026, [PRODUITS.md](PRODUITS.md)) : la recherche
+      n'écrit plus qu'une fiche, sous le nom trouvé, le nom tapé devient un alias ; un nom
+      saisi retrouve sa fiche sans appel au modèle (clé exacte, alias, puis inclusion des
+      mots avec RapidFuzz pour les fautes de frappe, refus dès qu'un chiffre ou une variante
+      les distingue). L'arbitrage par le modèle est supprimé. `user_products.product_key`
+      relie Mes produits à la fiche, dès la saisie. Les doublons déjà en base restent (pas
+      de migration) ; un nom qui en retrouve plusieurs prend le plus court. Reste : pousser
+      la migration `user_products_key` et lancer `make types`.
 - [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
       page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
       mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).
@@ -319,6 +338,18 @@ ce qui suit.
 ---
 
 ## Dette technique connue
+
+- [x] **Un même produit écrit deux fois, fusionné au renommage** (27/09/2026) :
+      « tolederm uriage yeux » et « uriage tolederm yeux » dans un même moment
+      renvoient à la même fiche, et le renommage de l'analyse en faisait deux lignes au
+      même nom (clé React en double dans l'éditeur). `RoutineVersion.rename` et
+      `rename_product` retirent désormais l'ancien nom là où le nouveau est déjà.
+- [ ] **Rien n'interdit un nom en double dans un moment en base** : une contrainte
+      `unique (user_id, version, day, moment, name)` sur `routine_items`, après
+      nettoyage de la version 5 du compte de test qui en contient déjà.
+- [ ] **Fiches produits faites avant la recherche web** : produites de mémoire, sans
+      source, et servies depuis le cache sans nouvel appel. À purger pour qu'elles
+      soient refaites avec `web_search`.
 
 - [x] **Sortir du blob `stores.data`** (26/09/2026, option A de [STOCKAGE.md](STOCKAGE.md)) :
       `profiles`, `routine_versions` + `routine_items`, `analyses` (résultat en `jsonb`),

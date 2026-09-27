@@ -98,4 +98,5 @@ def answer(question: str, history: list[ChatMessage], context: str, *, llm=None)
         },
     )
     tracing.flush()
-    return reply.content if hasattr(reply, "content") else str(reply)
+    # The Responses API answers a list of content blocks: `.text` joins the text ones.
+    return reply.text if hasattr(reply, "text") else str(reply)

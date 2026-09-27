@@ -52,14 +52,24 @@ class RoutineVersion(BaseModel):
         return list(seen)
 
     def rename(self, old: str, new: str) -> bool:
-        """Adopt the name found online. Renaming is not a routine change: same version."""
+        """Adopt the name found online. Renaming is not a routine change: same version.
+
+        A moment already holding `new` (the same product typed two ways) loses `old`: a
+        name appears once per moment, the front keys its rows on it.
+        """
         changed = False
         for routine in self.days.values():
             for moment in MOMENTS:
-                for item in routine.items(moment):
-                    if item.name == old and old != new:
-                        item.name = new
-                        changed = True
+                items = routine.items(moment)
+                if old == new or all(item.name != old for item in items):
+                    continue
+                changed = True
+                if any(item.name == new for item in items):
+                    items[:] = [item for item in items if item.name != old]
+                else:
+                    for item in items:
+                        if item.name == old:
+                            item.name = new
         return changed
 
     def as_text(self) -> str:

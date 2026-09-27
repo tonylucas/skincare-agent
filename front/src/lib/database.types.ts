@@ -381,19 +381,30 @@ export type Database = {
         Row: {
           created_at: string
           name: string
+          product_key: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           name: string
+          product_key?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           name?: string
+          product_key?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_products_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["normalized"]
+          },
+        ]
       }
     }
     Views: {

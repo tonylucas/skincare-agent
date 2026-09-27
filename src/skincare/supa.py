@@ -225,16 +225,39 @@ class Database:
         )
 
     def rename_product(self, version: int, old: str, new: str) -> None:
-        _writer().table("routine_items").update({"name": new}).eq("user_id", self.user_id).eq(
-            "version", version
-        ).eq("name", old).execute()
+        """Same rule as `RoutineVersion.rename`: where `new` is already, `old` is dropped."""
+
+        def items():
+            return _writer().table("routine_items")
+
+        taken = (
+            items()
+            .select("day, moment")
+            .eq("user_id", self.user_id)
+            .eq("version", version)
+            .eq("name", new)
+            .execute()
+            .data
+        )
+        # ponytail: one delete per clashing moment (14 at most), not atomic with the update;
+        # a SQL function if it ever matters.
+        for row in taken:
+            items().delete().eq("user_id", self.user_id).eq("version", version).eq(
+                "day", row["day"]
+            ).eq("moment", row["moment"]).eq("name", old).execute()
+        items().update({"name": new}).eq("user_id", self.user_id).eq("version", version).eq(
+            "name", old
+        ).execute()
 
     # -- "Mes produits": the account's product list, beyond any version -----------
-    def own_product(self, name: str) -> None:
+    def own_product(self, name: str, key: str | None = None) -> None:
+        """Add the product to the list; with `key`, also link it to its sheet."""
+        row = {"user_id": self.user_id, "name": name}
         _writer().table("user_products").upsert(
-            {"user_id": self.user_id, "name": name},
+            {**row, "product_key": key} if key else row,
             on_conflict="user_id,name",
-            ignore_duplicates=True,
+            # Without a key, an existing row (and its link) is left as it is.
+            ignore_duplicates=not key,
         ).execute()
 
     def disown_product(self, name: str) -> None:
