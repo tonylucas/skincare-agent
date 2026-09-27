@@ -16,6 +16,12 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
 - Les anciennes données et leurs validateurs de compatibilité sont partis ; la priorité
   inconnue reste ramenée à « moyenne », parce qu'elle protège aussi la sortie du modèle.
 
+- **Essais** (27/09/2026, migration `routine_trials`) : `routine_versions.adopted_at`
+  (la routine actuelle est la dernière version adoptée ; nul pour un essai) et
+  `deleted_at` (un essai supprimé reste en base, hors des listes ; seul un essai peut
+  l'être, contrainte `routine_versions_deleted_trial`). `save_routine_version` prend
+  `p_trial`.
+
 Le reste du document est le plan tel qu'il a été choisi.
 
 Plan de migration du stockage des données de chaque compte : aujourd'hui une ligne

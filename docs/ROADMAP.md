@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 26/09/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 27/09/2026).
 
 ## Contrainte structurante
 
@@ -163,6 +163,22 @@ Règles déjà tranchées :
         le Rétinol un mardi le sortirait de la base). Les taps et ajouts modifient un
         brouillon ; « Enregistrer » crée la version, « Annuler » le jette. Ma peau signale
         un brouillon non enregistré.
+  - [x] Routine ordonnée et essais à part (27/09/2026, option A de la page V3 des
+        maquettes) : chaque moment est une liste numérotée dans l'ordre d'application,
+        réordonnée au glisser-déposer (`react-native-sortables`, avec « Monter » /
+        « Descendre » au lecteur d'écran). Réordonner un jour ne change que ce jour, qui
+        compte alors parmi « Les jours qui changent ». « Tester une variante » ouvre un
+        essai à part (`/trial`), évalué contre la dernière analyse de symptômes sans
+        toucher à la routine ; son évaluation se termine sur « En faire ma routine
+        actuelle », « Garder la Vn » ou « Supprimer ». Un essai non évalué se rouvre et se
+        remplace à l'enregistrement. La routine actuelle est la dernière version adoptée
+        (`routine_versions.adopted_at`), un essai supprimé l'est en douceur (`deleted_at`,
+        les numéros ne bougent pas). Le résultat d'une analyse montre les 4 dernières
+        versions évaluées pour passer de l'une à l'autre ; Ma peau n'affiche que les
+        analyses de la routine. Reste : pousser la migration `routine_trials` et lancer
+        `make types` ; revenir à une ancienne routine est possible par l'API
+        (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
+        « par rapport à ta routine actuelle » de la maquette A3 n'est pas faite.
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé.
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
