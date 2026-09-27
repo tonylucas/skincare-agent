@@ -496,7 +496,7 @@ export interface components {
         };
         /**
          * Store
-         * @description Everything an account holds. Stored table by table (see `repository.py`), only
+         * @description Everything an account holds. Stored table by table (see `supa.py`), only
          *     assembled for the export.
          */
         Store: {
