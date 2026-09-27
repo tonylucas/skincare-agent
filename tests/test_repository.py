@@ -60,8 +60,9 @@ def test_an_analysis_round_trips_with_its_computed_labels(db):
     assert row["result"]["cause_reviews"][0]["status_label"] == "En partie"
     assert "products" not in row and "score" not in row["result"]
     assert repository.analysis_of(row) == analysis
-    # The rename lands on the version the analysis ran on.
+    # The rename lands on the version the analysis ran on, and on Mes produits.
     assert repository.get_version(db, 1).products() == ["SVR Gel"]
+    assert db.owned == {"SVR Gel"}
 
 
 def test_a_review_is_never_the_baseline_of_another_review(db):

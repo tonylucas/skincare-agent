@@ -288,3 +288,21 @@ def test_the_schema_carries_the_computed_labels():
     assert "level" in schemas["Analysis"]["properties"]
     assert "status_label" in schemas["CauseReview"]["properties"]
     assert {"Store", "RoutineOut", "ChatOut", "AnalysisJob"} <= schemas.keys()
+
+
+def test_mes_produits_keeps_what_left_the_routine_and_refuses_what_is_in_use(client, db):
+    seed(db, "Cleanser", "Retinol")
+    assert db.owned == {"Cleanser", "Retinol"}
+    repository.save_version(db, week("Cleanser"))
+    assert db.owned == {"Cleanser", "Retinol"}  # removed from the routine, still owned
+
+    assert client.post("/products", json={"name": "  Masque  "}).status_code == 204
+    assert client.post("/products", json={"name": " "}).status_code == 422
+    assert "Masque" in db.owned
+
+    trial = {"days": {"monday": {"morning": [{"name": "Serum"}]}}, "trial": True}
+    client.put("/routine", json=trial)
+    assert client.delete("/products", params={"name": "Cleanser"}).status_code == 409
+    assert client.delete("/products", params={"name": "Serum"}).status_code == 409
+    assert client.delete("/products", params={"name": "Retinol"}).status_code == 204
+    assert db.owned == {"Cleanser", "Masque", "Serum"}

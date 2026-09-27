@@ -229,6 +229,19 @@ class Database:
             "version", version
         ).eq("name", old).execute()
 
+    # -- "Mes produits": the account's product list, beyond any version -----------
+    def own_product(self, name: str) -> None:
+        _writer().table("user_products").upsert(
+            {"user_id": self.user_id, "name": name},
+            on_conflict="user_id,name",
+            ignore_duplicates=True,
+        ).execute()
+
+    def disown_product(self, name: str) -> None:
+        _writer().table("user_products").delete().eq("user_id", self.user_id).eq(
+            "name", name
+        ).execute()
+
     # -- analyses: columns for what is queried, `result` for the rest -------------
     def insert_analysis(self, row: dict) -> str:
         rows = _writer().table("analyses").insert({**row, "user_id": self.user_id}).execute().data

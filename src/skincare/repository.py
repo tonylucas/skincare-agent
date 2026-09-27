@@ -77,6 +77,18 @@ def save_version(
     return number
 
 
+def products_in_use(db: Database) -> set[str]:
+    """Names in the routine or a live trial: they cannot leave Mes produits."""
+    current = db.current_version()
+    return {
+        item["name"]
+        for row in db.versions()
+        if not row.get("deleted_at")
+        and (row.get("adopted_at") is None or (current and row["number"] == current["number"]))
+        for item in row.get("routine_items") or []
+    }
+
+
 # -- profile ------------------------------------------------------------------------
 def load_context(db: Database) -> tuple[str, str]:
     """(symptoms, profile), empty until the first PUT /context."""
@@ -109,6 +121,10 @@ def record_analysis(db: Database, analysis: Analysis) -> str:
     for product in analysis.products:
         if product.entered_name and product.entered_name != product.name:
             db.rename_product(analysis.routine_version, product.entered_name, product.name)
+            # Mes produits shows the name found; a trial still holding the typed one
+            # shows it through products_in_use, the list's other source.
+            db.own_product(product.name)
+            db.disown_product(product.entered_name)
     return db.insert_analysis(analysis_row(analysis))
 
 
