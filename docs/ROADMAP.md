@@ -295,6 +295,10 @@ ce qui suit.
       automatiquement par la routine, et dans laquelle l'ajout à la routine vient piocher
       (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
       de « Mes produits ».
+      Maquette : page V4 (27/09/2026). Accès par un bouton « Mes produits » dans l'en-tête
+      de Routine ; produits groupés par usage (routine, essai seulement, chez soi) avec
+      leurs étapes ; l'ajout à un moment propose d'abord « Tes produits ». Un produit
+      encore dans la routine ou un essai ne se retire pas de la liste.
 - [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
       page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
       mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).
