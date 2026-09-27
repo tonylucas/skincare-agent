@@ -93,6 +93,9 @@ class FakeDatabase(Account):
         for stored in self.stored_versions:
             if stored.version == version:
                 stored.rename(old, new)
+        if old != new:
+            self.disown_product(old)
+            self.owned.add(new)
 
     def own_product(self, name: str, key: str | None = None) -> None:
         self.owned.add(name)

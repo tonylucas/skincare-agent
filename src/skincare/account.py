@@ -74,7 +74,9 @@ class Account(ABC):
 
     @abstractmethod
     def rename_product(self, version: int, old: str, new: str) -> None:
-        """Same rule as `RoutineVersion.rename`: where `new` is already, `old` is dropped."""
+        """On the version and in Mes produits, at once. Same rule as `RoutineVersion.rename`:
+        where `new` is already, `old` is dropped. Mes produits shows the name found; a
+        trial still holding the typed one shows it through `products_in_use`."""
 
     # -- "Mes produits": the account's product list, beyond any version -----------
     @abstractmethod
@@ -219,9 +221,6 @@ class Account(ABC):
         for product in analysis.products:
             if product.entered_name and product.entered_name != product.name:
                 self.rename_product(analysis.routine_version, product.entered_name, product.name)
-                # Mes produits shows the name found; a trial still holding the typed one
-                # shows it through products_in_use, the list's other source.
-                self.disown_product(product.entered_name)
             # Every product researched or found in the cache now points at its sheet.
             self.own_product(product.name, product.key or None)
         return self.insert_analysis(analysis)
