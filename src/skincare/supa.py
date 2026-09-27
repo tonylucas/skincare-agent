@@ -124,7 +124,8 @@ def _fill_cache(table: str, row: dict) -> None:
 
 
 # -- rows <-> models ------------------------------------------------------------------
-# What an analysis shows in one piece and never changes afterwards: the `result` column.
+# Reads go through the views (`routine_weeks`, `analysis_results`), already in the models'
+# shape; writes go to the tables. What an analysis shows in one piece and never changes afterwards: the `result` column.
 # Everything else of Analysis is a column of its own.
 RESULT_FIELDS = {"products", "causes", "cause_reviews", "new_causes", "adjustments"}
 
@@ -140,19 +141,8 @@ def items_of(days: dict[str, DayRoutine]) -> list[dict]:
 
 
 def version_of(row: dict) -> RoutineVersion:
-    # Plain dicts, validated once below: Pydantic does not revalidate model instances.
-    days: dict[str, dict[str, list[dict]]] = {day: {m: [] for m in MOMENTS} for day in DAYS}
-    for item in sorted(row.get("routine_items") or [], key=lambda i: i["position"]):
-        days[item["day"]][item["moment"]].append({"name": item["name"], "active": item["active"]})
-    return RoutineVersion.model_validate(
-        {
-            "version": row["number"],
-            "created_at": row["created_at"],
-            "adopted_at": row.get("adopted_at"),
-            "deleted_at": row.get("deleted_at"),
-            "days": days,
-        }
-    )
+    """A `routine_weeks` row: the view has already assembled the week."""
+    return RoutineVersion.model_validate({**row, "version": row["number"]})
 
 
 def analysis_row(analysis: Analysis) -> dict:
@@ -163,11 +153,6 @@ def analysis_row(analysis: Analysis) -> dict:
         **{key: value for key, value in data.items() if key not in RESULT_FIELDS},
         "result": {key: data[key] for key in RESULT_FIELDS},
     }
-
-
-def analysis_of(row: dict) -> Analysis:
-    columns = {key: value for key, value in row.items() if key not in ("id", "user_id", "result")}
-    return Analysis.model_validate({**columns, **(row.get("result") or {})})
 
 
 def from_access_token(token: str) -> Database:
@@ -220,14 +205,11 @@ class Database(Account):
         ).execute()
 
     # -- routine versions, one row per product tag --------------------------------
-    _VERSION = (
-        "number, created_at, adopted_at, deleted_at,"
-        " routine_items(day, moment, position, name, active)"
-    )
+    _VERSION = "number, created_at, adopted_at, deleted_at, days"
 
     def current_version(self) -> RoutineVersion | None:
         rows = (
-            self._mine("routine_versions", self._VERSION)
+            self._mine("routine_weeks", self._VERSION)
             .not_.is_("adopted_at", "null")
             .order("adopted_at", desc=True)
             .limit(1)
@@ -238,7 +220,7 @@ class Database(Account):
 
     def version(self, number: int) -> RoutineVersion | None:
         rows = (
-            self._mine("routine_versions", self._VERSION)
+            self._mine("routine_weeks", self._VERSION)
             .eq("number", number)
             .is_("deleted_at", "null")
             .execute()
@@ -247,7 +229,7 @@ class Database(Account):
         return version_of(rows[0]) if rows else None
 
     def versions(self) -> list[RoutineVersion]:
-        rows = self._mine("routine_versions", self._VERSION).order("number").execute().data
+        rows = self._mine("routine_weeks", self._VERSION).order("number").execute().data
         return [version_of(row) for row in rows]
 
     def insert_version(self, days: dict[str, DayRoutine], trial: bool) -> int:
@@ -309,14 +291,15 @@ class Database(Account):
     def analyses(
         self, *, version: int | None = None, kind: str | None = None, limit: int | None = None
     ) -> list[Analysis]:
-        query = self._mine("analyses").order("created_at", desc=True)
+        query = self._mine("analysis_results").order("created_at", desc=True)
         if version is not None:
             query = query.eq("routine_version", version)
         if kind is not None:
             query = query.eq("kind", kind)
         if limit is not None:
             query = query.limit(limit)
-        return [analysis_of(row) for row in query.execute().data]
+        # `analysis_results` has already split `result` into columns.
+        return [Analysis.model_validate(row) for row in query.execute().data]
 
     # -- chat, one row per message -----------------------------------------------
     def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:

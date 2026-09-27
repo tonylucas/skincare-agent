@@ -10,9 +10,13 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   reste compatible natif : aucune API web sans équivalent natif.
 - **Aucun secret dans le front** : supabase-js avec `EXPO_PUBLIC_SUPABASE_URL` et la clé
   publishable.
-- **Lectures en direct dans Supabase**, une requête par ressource (`profiles`,
-  `routine_versions` avec `routine_items`, `analyses`, `chat_messages`, `analysis_jobs`,
-  `products`, `quota_limits`, `quota_credits`, `quota_usage`). Les comptes connectés n'ont que la lecture.
+- **Lectures en direct dans Supabase**, une requête par ressource. Là où une table n'a pas
+  la forme des écrans, le front lit une vue qui la lui donne : `routine_weeks` (une version
+  et sa semaine assemblée), `analysis_results` (le `result` éclaté en colonnes),
+  `quotas_today` (plafond, reste et crédits du jour). Ailleurs, la table : `profiles`,
+  `chat_messages`, `analysis_jobs`, `products`, `user_products`. Les vues sont en
+  `security_invoker` : la RLS des tables s'applique. Les comptes connectés n'ont que la
+  lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
   `PUT /routine` (un essai avec `trial`), `POST /routine/{n}/adopt`, `DELETE /routine/{n}`,
   `PUT /context`, `POST /analyses`, `POST /chat`, `POST /products`, `DELETE /products`.
@@ -88,10 +92,9 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
 - `make types` exporte `app.openapi()` sans serveur, génère `front/src/api/schema.d.ts`
   avec `openapi-typescript`, et `front/src/lib/database.types.ts` avec
   `supabase gen types`. Les deux fichiers générés sont commités.
-- Les lignes lues dans Supabase sont converties vers les modèles de l'API
-  (`lib/rows.ts`, testé) : une version et ses étiquettes deviennent un
-  `RoutineVersion`, une ligne d'`analyses` et son `result` un `Analysis` (plus son `id`).
-  Les écrans gardent donc une seule forme de données. Hooks : `useProfile`,
+- Les vues rendent déjà les modèles de l'API (`RoutineVersion`, `Analysis` plus son
+  `id`) : aucune conversion côté front, et les écrans gardent une seule forme de données.
+  Le serveur lit les mêmes vues. Hooks : `useProfile`,
   `useRoutineVersions`, `useAnalyses` (sans les fiches produits), `useAnalysis(id)`
   (entière, jamais relue : une analyse ne change pas), `useChatMessages(version)`. Cache
   par ressource, détail dans [STOCKAGE.md](STOCKAGE.md).
