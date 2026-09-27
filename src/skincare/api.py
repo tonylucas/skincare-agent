@@ -133,6 +133,17 @@ class RoutineIn(BaseModel):
         return days
 
 
+class ProductIn(BaseModel):
+    name: str = Field(min_length=1, max_length=MAX_NAME)
+
+    @field_validator("name")
+    @classmethod
+    def _stripped(cls, name: str) -> str:
+        if not name.strip():
+            raise ValueError("Le nom du produit est vide.")
+        return name.strip()
+
+
 class ContextIn(BaseModel):
     symptoms: str = Field("", max_length=MAX_TEXT)
     profile: str = Field("", max_length=MAX_TEXT)
@@ -194,6 +205,22 @@ def delete_trial(number: int, db: DB) -> None:
         raise HTTPException(404, "Version introuvable.")
     if version.adopted_at is not None or not db.delete_trial(number):
         raise HTTPException(409, "Seul un essai se supprime : tes routines passées restent.")
+
+
+@app.post("/products", status_code=204)
+def own_product(body: ProductIn, db: DB) -> None:
+    """Add a product to Mes produits without putting it in a routine."""
+    db.own_product(body.name)
+
+
+@app.delete("/products", status_code=204)
+def disown_product(name: str, db: DB) -> None:
+    """Remove a product from Mes produits; one still in the routine or a trial stays."""
+    if name in repository.products_in_use(db):
+        raise HTTPException(
+            409, "Ce produit est encore dans ta routine ou un essai : retire-le d'abord de là."
+        )
+    db.disown_product(name)
 
 
 @app.put("/context", status_code=204)

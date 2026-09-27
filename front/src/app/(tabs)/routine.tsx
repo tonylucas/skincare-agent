@@ -13,6 +13,7 @@ import { FirstLaunch } from "@/components/routine/FirstLaunch";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
+import { ProductsButton } from "@/components/routine/ProductsButton";
 import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -54,10 +55,15 @@ export default function Routine() {
       bottomInset={false}
       header={
         <Header
-          right={<IconButton icon="history" label="Historique des versions" size={22} onPress={() => setHistoryOpen(true)} />}
+          right={
+            <View className="flex-row items-center gap-0.5">
+              <ProductsButton />
+              <IconButton icon="history" label="Historique des versions" size={22} onPress={() => setHistoryOpen(true)} />
+            </View>
+          }
         >
-          <View>
-            <Text variant="title">{day ? capitalize(day.name) : "Ma routine"}</Text>
+          <View className="min-w-0 flex-1">
+            <Text variant="title" numberOfLines={1}>{day ? capitalize(day.name) : "Ma routine"}</Text>
             {dirty ? (
               <Text variant="cap">Modifications non enregistrées</Text>
             ) : !day && current?.adopted_at ? (

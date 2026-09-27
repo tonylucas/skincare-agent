@@ -11,7 +11,11 @@ export function useSaveTrial() {
   return useMutation({
     mutationFn: ({ days, replaces }: { days: Week; replaces: number | null }) =>
       unwrap(api.PUT("/routine", { body: { days, trial: true, replaces } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.versions }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.versions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.ownedProducts }),
+      ]),
   });
 }
 

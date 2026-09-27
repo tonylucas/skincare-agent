@@ -20,6 +20,7 @@ class FakeDatabase:
         self.analysis_rows: list[dict] = []
         self.message_rows: list[dict] = []
         self.products: dict[str, dict] = {}
+        self.owned: set[str] = set()
         self.aliases: dict[str, str] = {}
         self.used = {"analyses": 0, "chat_messages": 0}
         self.service_exhausted = False  # stands for the service-wide daily ceiling
@@ -47,6 +48,8 @@ class FakeDatabase:
         return copy.deepcopy(self.version_rows)
 
     def save_version(self, items: list[dict], trial: bool = False) -> int:
+        # Same as the SQL function: a saved version enters its products into the list.
+        self.owned |= {item["name"] for item in items}
         number = len(self.version_rows) + 1
         now = datetime.now(UTC)
         self.version_rows.append(
@@ -84,6 +87,12 @@ class FakeDatabase:
                 for item in row["routine_items"]:
                     if item["name"] == old:
                         item["name"] = new
+
+    def own_product(self, name: str) -> None:
+        self.owned.add(name)
+
+    def disown_product(self, name: str) -> None:
+        self.owned.discard(name)
 
     def insert_analysis(self, row: dict) -> str:
         # Same foreign key as the table: an analysis needs an existing version.

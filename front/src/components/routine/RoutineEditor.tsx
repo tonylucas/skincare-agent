@@ -72,6 +72,9 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
           onAdd={() => add(moment)}
         />
       ))}
+      {MOMENTS.some((m) => stepsOf(m).some((s) => s.removed)) ? (
+        <Fine icon="info">Un produit retiré reste dans Mes produits.</Fine>
+      ) : null}
     </>
   );
 }

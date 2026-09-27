@@ -69,6 +69,8 @@ function RootStack() {
           <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="trial" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="account" />
+          <Stack.Screen name="products" />
+          <Stack.Screen name="product" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" />
