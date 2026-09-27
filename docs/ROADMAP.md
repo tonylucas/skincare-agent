@@ -175,8 +175,8 @@ Règles déjà tranchées :
         (`routine_versions.adopted_at`), un essai supprimé l'est en douceur (`deleted_at`,
         les numéros ne bougent pas). Le résultat d'une analyse montre les 4 dernières
         versions évaluées pour passer de l'une à l'autre ; Ma peau n'affiche que les
-        analyses de la routine. Reste : pousser la migration `routine_trials` et lancer
-        `make types` ; revenir à une ancienne routine est possible par l'API
+        analyses de la routine. Migration `routine_trials` poussée et types régénérés le
+        27/09/2026. Reste : revenir à une ancienne routine est possible par l'API
         (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
         « par rapport à ta routine actuelle » de la maquette A3 n'est pas faite.
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
