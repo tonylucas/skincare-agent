@@ -6,7 +6,8 @@ import { Icon } from "@/components/Icon";
 import type { Moment } from "@/lib/routine";
 
 /** A product at its step. `marked` outlines it: only on this day, or changed by a trial. */
-export type Step = { name: string; active: boolean; /** Not in the base: only on this day. */ only?: boolean; marked?: boolean };
+export type Step = { name: string; active: boolean; /** Not in the base: only on this day. */ only?: boolean; marked?: boolean;
+  /** Removed by the unsaved edit: struck out, touched to put it back. */ removed?: boolean };
 
 // [row, step number, text] per band, after the mockup's .oitem and .onum.
 const STYLES = {
@@ -14,6 +15,7 @@ const STYLES = {
     row: "bg-dawn-tag",
     plain: "",
     marked: "border-[1.5px] border-accent",
+    removed: "border-[1.5px] border-dashed border-dawn-ink",
     num: "bg-dawn-ink",
     numText: "text-dawn",
     text: "text-dawn-tag-ink",
@@ -22,6 +24,7 @@ const STYLES = {
   evening: {
     row: "bg-night-tag",
     plain: "border border-night-line",
+    removed: "border-[1.5px] border-dashed border-night-ink",
     marked: "border-[1.5px] border-night-ink",
     num: "bg-night-ink",
     numText: "text-night",
@@ -51,7 +54,7 @@ type OrderedBandProps = {
 export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, onAdd }: OrderedBandProps) {
   const style = STYLES[moment];
   const numbers = new Map<string, number>();
-  for (const step of steps) if (step.active) numbers.set(step.name, numbers.size + 1);
+  for (const step of steps) if (step.active && !step.removed) numbers.set(step.name, numbers.size + 1);
   const move = (from: number, to: number) => {
     if (to < 0 || to >= steps.length) return;
     const names = steps.map((s) => s.name);
@@ -74,7 +77,9 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
             const n = numbers.get(step.name);
             return (
               <View
-                className={`min-h-12 flex-row items-center gap-3 rounded-[14px] pl-2.5 pr-1 ${style.row} ${step.marked ? style.marked : style.plain}`}
+                className={`min-h-12 flex-row items-center gap-3 rounded-[14px] pl-2.5 pr-1 ${
+                  step.removed ? style.removed : `${style.row} ${step.marked ? style.marked : style.plain}`
+                }`}
               >
                 <View className={`h-6 w-6 items-center justify-center rounded-full ${n ? style.num : "opacity-40"}`}>
                   <Text className={`font-sans-bold text-[13px] leading-4 ${n ? style.numText : style.text}`}>{n ?? "–"}</Text>
@@ -88,26 +93,38 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                   {/* Canonical names run long: one line, cut at the end; the label keeps it whole. */}
                   <Text
                     numberOfLines={1}
-                    className={`font-sans-medium text-[15px] leading-5 ${style.text} ${step.active ? "" : "line-through opacity-70"}`}
+                    className={`font-sans-medium text-[15px] leading-5 ${style.text} ${step.active && !step.removed ? "" : "line-through opacity-70"}`}
                   >
                     {step.name}
                   </Text>
                 </Pressable>
-                <Sortable.Handle>
-                  <View
-                    accessible
-                    accessibilityRole="adjustable"
-                    accessibilityLabel={`Déplacer ${step.name}, étape ${index + 1} sur ${steps.length}`}
-                    accessibilityActions={[
-                      { name: "decrement", label: "Descendre" },
-                      { name: "increment", label: "Monter" },
-                    ]}
-                    onAccessibilityAction={(e) => move(index, index + (e.nativeEvent.actionName === "increment" ? -1 : 1))}
-                    className="h-11 w-10 items-center justify-center opacity-75"
+                {step.removed ? (
+                  // Same action as the name, a bigger target; the name's label already says it.
+                  <Pressable
+                    onPress={() => onPress(step)}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    className="min-h-11 justify-center pl-1 pr-3 active:opacity-70"
                   >
-                    <Icon name="grip" size={20} className={style.text} />
-                  </View>
-                </Sortable.Handle>
+                    <Text className={`font-sans-semibold text-[14px] leading-5 ${style.band}`}>Remettre</Text>
+                  </Pressable>
+                ) : (
+                  <Sortable.Handle>
+                    <View
+                      accessible
+                      accessibilityRole="adjustable"
+                      accessibilityLabel={`Déplacer ${step.name}, étape ${index + 1} sur ${steps.length}`}
+                      accessibilityActions={[
+                        { name: "decrement", label: "Descendre" },
+                        { name: "increment", label: "Monter" },
+                      ]}
+                      onAccessibilityAction={(e) => move(index, index + (e.nativeEvent.actionName === "increment" ? -1 : 1))}
+                      className="h-11 w-10 items-center justify-center opacity-75"
+                    >
+                      <Icon name="grip" size={20} className={style.text} />
+                    </View>
+                  </Sortable.Handle>
+                )}
               </View>
             );
           }}

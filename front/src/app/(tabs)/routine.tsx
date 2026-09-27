@@ -25,7 +25,7 @@ import { latestByVersion, trialsOf } from "@/lib/versions";
 
 /** Ma routine (V3, option A): the current routine in steps, then the trials kept apart. */
 export default function Routine() {
-  const { versions, current, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
+  const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const analyses = useAnalyses();
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -84,7 +84,7 @@ export default function Routine() {
       {day ? (
         <Text variant="cap">{`Ta base, plus ce qui change ce jour-là. Touche un produit pour le désactiver le ${day.name}.`}</Text>
       ) : null}
-      <RoutineEditor week={week} edit={edit} day={day} />
+      <RoutineEditor week={week} edit={edit} day={day} saved={stored} />
       {day ? (
         <DayLegend />
       ) : (

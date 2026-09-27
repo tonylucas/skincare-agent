@@ -39,6 +39,8 @@ export default function Trial() {
   const current = currentOf(versions.data ?? []);
   const reopened = replaces !== null ? versions.data?.find((v) => v.version === replaces) : undefined;
   const from = toWeek(current?.days);
+  // What the trial held before these edits: its removals stay shown until saved.
+  const saved = toWeek((reopened ?? current)?.days);
 
   // The draft starts from the reopened trial, or the routine; an unsaved one of the same
   // trial is kept, like the routine's draft.
@@ -112,7 +114,7 @@ export default function Trial() {
         <Text variant="callout" tone="ink2">
           {`À partir de ta routine actuelle, la V${current?.version ?? 1}. Change les produits ou leur ordre : ta routine ne bouge pas tant que tu n’as pas adopté cet essai.`}
         </Text>
-        <RoutineEditor week={week} edit={edit} day={day} from={from} trial />
+        <RoutineEditor week={week} edit={edit} day={day} saved={saved} from={from} trial />
         <Fine icon="info">Ce qui diffère de ta routine actuelle est entouré.</Fine>
       </Screen>
       <TrialFrame />

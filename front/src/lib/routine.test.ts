@@ -1,6 +1,6 @@
 import {
-  addItem, baseOf, changedDays, changedFrom, dayTags, describeException, exceptionOf, removeItem, reorder,
-  sameWeek, savedAgo, setActive, settleDraft, toWeek, type Week,
+  addItem, baseOf, changedDays, changedFrom, dayTags, describeException, exceptionOf, removeItem, reorder, restoreItem,
+  sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
 } from "./routine";
 
 const on = (name: string) => ({ name, active: true });
@@ -56,6 +56,13 @@ describe("routine derivation", () => {
     expect(baseOf(monday, "morning").map((i) => i.name)).toEqual(["Gel nettoyant doux", "Écran solaire SPF 50"]);
     expect(describeException(exceptionOf(monday, "morning", "monday"))).toBe("Dans un autre ordre");
     expect(changedDays(monday)).toEqual(["monday", "tuesday", "sunday"]);
+  });
+
+  it("keeps an unsaved removal in place, struck out, and puts it back there", () => {
+    const removed = removeItem(week, "evening", "Huile démaquillante", "all");
+    const steps = withRemoved(baseOf(week, "evening"), baseOf(removed, "evening"));
+    expect(steps.map((s) => [s.name, s.removed])).toEqual([["Huile démaquillante", true], ["Rétinol 0,2 %", false]]);
+    expect(restoreItem(removed, week, "evening", "Huile démaquillante", "all")).toEqual(week);
   });
 
   it("marks what a trial changes, step by step", () => {

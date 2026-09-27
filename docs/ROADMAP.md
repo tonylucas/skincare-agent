@@ -167,7 +167,8 @@ Règles déjà tranchées :
         maquettes) : chaque moment est une liste numérotée dans l'ordre d'application,
         réordonnée au glisser-déposer (`react-native-sortables`, avec « Monter » /
         « Descendre » au lecteur d'écran). Réordonner un jour ne change que ce jour, qui
-        compte alors parmi « Les jours qui changent ». « Tester une variante » ouvre un
+        compte alors parmi « Les jours qui changent ». Un produit retiré reste affiché, barré
+        avec « Remettre », jusqu'à l'enregistrement. « Tester une variante » ouvre un
         essai à part (`/trial`), évalué contre la dernière analyse de symptômes sans
         toucher à la routine ; son évaluation se termine sur « En faire ma routine
         actuelle », « Garder la Vn » ou « Supprimer ». Un essai non évalué se rouvre et se

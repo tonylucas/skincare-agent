@@ -36,6 +36,7 @@ export function useRoutineWeek() {
   return {
     versions,
     current,
+    stored,
     week,
     dirty,
     stale,

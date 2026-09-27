@@ -3,7 +3,8 @@ import { router } from "expo-router";
 import type { Day } from "@/api/types";
 import { Fine } from "@/components/Fine";
 import {
-  MOMENTS, baseOf, changedFrom, dayTags, removeItem, reorder, setActive, type Moment, type Week,
+  MOMENTS, baseOf, changedFrom, dayTags, removeItem, reorder, restoreItem, setActive, withRemoved,
+  type Moment, type Week,
 } from "@/lib/routine";
 
 import { OrderedBand, type Step } from "./OrderedBand";
@@ -13,6 +14,8 @@ type RoutineEditorProps = {
   edit: (week: Week) => void;
   /** A single day, or null for every day (the base). */
   day: { day: Day; name: string } | null;
+  /** The week before these edits: what they removed stays shown, struck out, until saved. */
+  saved: Week;
   /** The routine a trial starts from: what differs from it is outlined. */
   from?: Week;
   /** Opens the add sheet on the trial rather than on the routine. */
@@ -20,21 +23,26 @@ type RoutineEditorProps = {
 };
 
 /** Both moments as ordered, editable steps: every day (the base) or a single day. */
-export function RoutineEditor({ week, edit, day, from, trial }: RoutineEditorProps) {
+export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEditorProps) {
   const listOf = (w: Week, moment: Moment) =>
     day ? dayTags(w, moment, day.day) : baseOf(w, moment).map((item) => ({ ...item, only: false }));
   const stepsOf = (moment: Moment): Step[] => {
     const items = listOf(week, moment);
     const changed = from ? changedFrom(listOf(from, moment), items) : null;
-    return items.map((item) => ({ ...item, marked: changed ? changed.has(item.name) : item.only }));
+    return withRemoved(listOf(saved, moment), items).map((item) => ({
+      ...item,
+      marked: !item.removed && (changed ? changed.has(item.name) : item.only),
+    }));
   };
   const scope = day?.day ?? "all";
 
   const onPress = (moment: Moment, step: Step) => {
+    if (step.removed) return edit(restoreItem(week, saved, moment, step.name, scope));
     if (!day || step.only) return edit(removeItem(week, moment, step.name, scope));
     edit(setActive(week, moment, step.name, !step.active, day.day));
   };
   const stepLabel = (step: Step) => {
+    if (step.removed) return `${step.name}, retiré, pas encore enregistré. Toucher pour le remettre`;
     if (!day) return `${step.name}. Toucher pour le retirer de la routine`;
     if (step.only) return `${step.name}, seulement le ${day.name}. Toucher pour le retirer`;
     return `${step.name}${step.active ? "" : ", désactivé"}. Toucher pour le ${step.active ? "désactiver" : "réactiver"} le ${day.name}`;

@@ -179,6 +179,30 @@ export function setActive(week: Week, moment: Moment, name: string, active: bool
 }
 
 /**
+ * `items` plus what `saved` had and they lost, back at its saved place and flagged
+ * `removed`: an unsaved removal stays on screen, struck out, until it is saved or undone.
+ */
+export function withRemoved<T extends Item>(saved: T[], items: T[]): (T & { removed: boolean })[] {
+  const out = items.map((item) => ({ ...item, removed: false }));
+  saved.forEach((item, index) => {
+    if (!items.some((i) => i.name === item.name)) out.splice(index, 0, { ...item, removed: true });
+  });
+  return out;
+}
+
+/** Puts back a product the draft removed, where `saved` had it, on each day of the scope. */
+export function restoreItem(week: Week, saved: Week, moment: Moment, name: string, scope: Scope): Week {
+  const next = toWeek(week);
+  for (const day of scope === "all" ? WEEK : [scope]) {
+    const items = next[day][moment];
+    const index = saved[day][moment].findIndex((i) => i.name === name);
+    if (index < 0 || items.some((i) => i.name === name)) continue;
+    next[day] = { ...next[day], [moment]: [...items.slice(0, index), saved[day][moment][index], ...items.slice(index)] };
+  }
+  return next;
+}
+
+/**
  * The moment's products in the order `names` gives. On a single day, that day's list. For
  * every day, `names` is the new base order: each day puts its base products in that order,
  * in the slots they held, and keeps what only it has where it was.
