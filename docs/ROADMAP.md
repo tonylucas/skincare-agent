@@ -89,6 +89,8 @@ plutôt que sur une intuition.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
+- [x] **Tests sur la CI** (27/09/2026) : `.github/workflows/tests.yml`, back (ruff, pytest)
+      et front (typecheck, lint, jest) à chaque PR et sur `main`.
 - [x] **Recherche web réelle des produits** (27/09/2026) : le modèle passe de Chat
       Completions à la Responses API (`AzureAIOpenAIApiChatModel`, `store=False` : rien
       n'est conservé chez Azure), et le nœud `research` lie l'outil `web_search`
@@ -373,6 +375,10 @@ ce qui suit.
       `latestByVersion`, `reviewBaseline` refait par Ma peau, Routine, Chat et l'écran
       d'analyse ; `chatThreads` ne recopie plus `latestByVersion`. Les écrans qui ne lisent
       que les versions (Compte, essai, brouillon) gardent `currentOf`.
+- [ ] **Ce qu'une écriture rend périmé, décidé par chaque hook** : `useRoutineWeek`,
+      `versionMutations` (essai, adoption, suppression), `analysisJob` et `useProducts`
+      choisissent chacun les requêtes à relire. Juste aujourd'hui ; si un oubli apparaît
+      ou que les écritures se multiplient, relire tout le compte après chaque écriture.
 - [ ] **`supa.Database` n'est testé qu'à travers son mapping** : les requêtes elles-mêmes
       (filtres `user_id` sous `detached()`) ne tournent que contre Supabase.
 - [ ] **`products` indexée par `normalized`** : si les règles de `normalize()` changent,
