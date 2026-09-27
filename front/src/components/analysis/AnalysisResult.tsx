@@ -8,10 +8,9 @@ import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TrialChip, TrialFrame } from "@/components/routine/TrialChip";
 import { Verdict } from "@/components/Verdict";
-import { useAnalyses } from "@/hooks/useAnalyses";
-import { useRoutineVersions } from "@/hooks/useRoutineVersions";
+import { useRoutineState } from "@/hooks/routineState";
 import { shortDate } from "@/lib/format";
-import { currentOf, lastEvaluated } from "@/lib/versions";
+import { lastEvaluated } from "@/lib/versions";
 
 import { AskField } from "./AskField";
 import { ReviewBody } from "./ReviewBody";
@@ -24,9 +23,9 @@ import { VersionSelector } from "./VersionSelector";
  * evaluation (V3-A3) is framed as a trial and ends on what to do with it.
  */
 export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
-  const versions = useRoutineVersions().data ?? [];
-  const analyses = useAnalyses().data ?? [];
-  const current = currentOf(versions)?.version;
+  const routine = useRoutineState();
+  const { versions } = routine;
+  const current = routine.current?.version;
   const version = versions.find((v) => v.version === analysis.routine_version);
   const trial = !!version && !version.adopted_at;
   const review = analysis.kind === "review";
@@ -84,7 +83,7 @@ export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
         footerClassName="border-t border-line bg-bg"
       >
         <VersionSelector
-          entries={lastEvaluated(analyses, versions)}
+          entries={lastEvaluated(routine.analyses, versions)}
           current={current}
           selected={analysis.routine_version}
         />

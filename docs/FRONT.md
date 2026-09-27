@@ -44,6 +44,10 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   d'abord « Tes produits ».
 - **La routine actuelle et les essais** : la routine est la dernière version adoptée
   (`adopted_at`), les autres versions jamais adoptées sont des essais (`lib/versions.ts`).
+  Un écran qui croise versions et analyses (Ma peau, Routine, Chat, l'analyse) lit
+  `useRoutineState()` (`hooks/routineState.ts`) : routine actuelle, essais, analyses des
+  versions encore là, dernière analyse par version, analyse de référence d'une revue,
+  calculés une fois pour tous.
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
   (`/trial`), encadré en accent ; Ma peau n'affiche que les analyses de la routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne

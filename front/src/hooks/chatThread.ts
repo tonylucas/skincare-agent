@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { unwrap } from "@/api/errors";
 import type { ChatMessage, StoredAnalysis } from "@/api/types";
 import { shortDate } from "@/lib/format";
+import { latestByVersion } from "@/lib/versions";
 import { queryKeys } from "@/lib/queryKeys";
 
 /** A conversation the user can open: one per routine version that has an analysis. */
@@ -19,13 +20,7 @@ export const MAX_QUESTION = 2000;
 
 /** Threads newest first: the first one is the default (the latest analysis overall). */
 export function chatThreads(analyses: readonly StoredAnalysis[]): ChatThread[] {
-  const latest = new Map<number, StoredAnalysis>();
-  for (const analysis of analyses) {
-    const known = latest.get(analysis.routine_version);
-    if (!known || (analysis.created_at ?? "") > (known.created_at ?? ""))
-      latest.set(analysis.routine_version, analysis);
-  }
-  return [...latest.values()]
+  return [...latestByVersion(analyses).values()]
     .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
     .map((analysis) => ({
       version: analysis.routine_version,
