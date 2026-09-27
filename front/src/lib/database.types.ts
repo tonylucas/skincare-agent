@@ -396,7 +396,15 @@ export type Database = {
           product_key?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_products_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["normalized"]
+          },
+        ]
       }
     }
     Views: {
