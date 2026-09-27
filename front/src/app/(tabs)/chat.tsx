@@ -14,8 +14,7 @@ import { Note } from "@/components/Note";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { chatThreads, useAskChat } from "@/hooks/chatThread";
-import { useAnalyses } from "@/hooks/useAnalyses";
-import { useRoutineVersions } from "@/hooks/useRoutineVersions";
+import { useRoutineState } from "@/hooks/routineState";
 import { useChatMessages } from "@/hooks/useChatMessages";
 
 // ponytail: fixed suggestions for a new thread (the mockup's "Pourquoi les céramides ?" is
@@ -23,8 +22,8 @@ import { useChatMessages } from "@/hooks/useChatMessages";
 const SUGGESTIONS = ["Par où je commence ?", "Et en été ?"];
 
 export default function Chat() {
-  const analyses = useAnalyses();
-  const versions = useRoutineVersions();
+  const routine = useRoutineState();
+  const { analyses } = routine.queries;
   // /chat?version=N (from an analysis) opens that routine version's thread.
   const { version } = useLocalSearchParams<{ version?: string }>();
   const ask = useAskChat();
@@ -38,10 +37,8 @@ export default function Chat() {
   const [draft, setDraft] = useState("");
   const scroll = useRef<ScrollView>(null);
 
-  // A deleted trial's conversation goes with it.
-  const live = new Set(versions.data?.map((v) => v.version));
-  const shown = versions.data ? analyses.data?.filter((a) => live.has(a.routine_version)) : analyses.data;
-  const threads = shown ? chatThreads(shown) : [];
+  // A deleted trial's conversation goes with it (`routine.analyses`).
+  const threads = analyses.data ? chatThreads(routine.analyses) : [];
   const thread = threads.find((t) => t.version === picked) ?? threads[0];
   const threadMessages = useChatMessages(thread?.version);
   const messages = threadMessages.data ?? [];

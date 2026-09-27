@@ -7,15 +7,14 @@ import { AnalysisWaiting } from "@/components/analysis/AnalysisWaiting";
 import { Screen } from "@/components/Screen";
 import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
 import { runMeta, useLaunchAnalysis } from "@/hooks/analysisRun";
-import { reviewBaseline } from "@/hooks/homeSummary";
-import { useAnalyses } from "@/hooks/useAnalyses";
+import { useRoutineState } from "@/hooks/routineState";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 /** A run followed through its job: state comes from the database, so a reload resumes it. */
 export function AnalysisRun({ id }: { id: string }) {
   const latest = useLatestJob();
-  const analyses = useAnalyses();
+  const { baseline } = useRoutineState();
   const { launch } = useLaunchAnalysis(router.replace);
   const job = latest.data?.id === id ? latest.data : null;
   const status = jobStatus(job);
@@ -43,8 +42,12 @@ export function AnalysisRun({ id }: { id: string }) {
     const error = new Error(job.error ?? "Réessaie dans un instant.");
     return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind)} />;
   }
-  const baseline = job.kind === "review" && analyses.data ? reviewBaseline(analyses.data) : null;
   return (
-    <AnalysisWaiting kind={job.kind} meta={meta} baselineDate={baseline?.created_at} onLeave={leave} />
+    <AnalysisWaiting
+      kind={job.kind}
+      meta={meta}
+      baselineDate={job.kind === "review" ? baseline?.created_at : undefined}
+      onLeave={leave}
+    />
   );
 }

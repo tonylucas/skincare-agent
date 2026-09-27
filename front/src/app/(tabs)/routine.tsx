@@ -17,17 +17,16 @@ import { ProductsButton } from "@/components/routine/ProductsButton";
 import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { useAnalyses } from "@/hooks/useAnalyses";
+import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
 import { capitalize, longDate } from "@/lib/format";
 import { changedDays, isEmptyWeek } from "@/lib/routine";
-import { latestByVersion, trialsOf } from "@/lib/versions";
 
 /** Ma routine (V3, option A): the current routine in steps, then the trials kept apart. */
 export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
-  const analyses = useAnalyses();
+  const { trials, latestOf } = useRoutineState();
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
@@ -48,7 +47,6 @@ export default function Routine() {
   if (!versions.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
 
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
-  const trials = trialsOf(versions.data ?? []);
 
   return (
     <Screen
@@ -96,7 +94,7 @@ export default function Routine() {
       ) : (
         <>
           <ChangedDays week={week} onOpen={setChoice} />
-          <TrialList trials={trials} evaluations={latestByVersion(analyses.data ?? [])} />
+          <TrialList trials={trials} evaluations={latestOf} />
         </>
       )}
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />

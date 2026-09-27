@@ -18,17 +18,10 @@ import { ObservedRow } from "@/components/home/ObservedRow";
 import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
 import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
 import { jobHref, useLaunchAnalysis, type AnalysisKind } from "@/hooks/analysisRun";
-import {
-  firstAdjustment,
-  hasActiveProduct,
-  latestAnalysis,
-  reviewBaseline,
-} from "@/hooks/homeSummary";
-import { useAnalyses } from "@/hooks/useAnalyses";
+import { firstAdjustment, hasActiveProduct } from "@/hooks/homeSummary";
 import { useProfile } from "@/hooks/useProfile";
-import { useRoutineVersions } from "@/hooks/useRoutineVersions";
+import { useRoutineState } from "@/hooks/routineState";
 import { formatToday } from "@/lib/format";
-import { currentOf, routineAnalyses } from "@/lib/versions";
 
 const FILL_FIRST =
   "Décris d’abord ce que tu observes : l’analyse part de tes symptômes.";
@@ -37,9 +30,9 @@ const FILL_FIRST =
 export default function Home() {
   // Three small reads in parallel: the analyses (without product sheets), the
   // profile and the routine versions.
-  const analyses = useAnalyses();
+  const routine = useRoutineState();
+  const { analyses, versions } = routine.queries;
   const profile = useProfile();
-  const versions = useRoutineVersions();
   const reads = [analyses, profile, versions];
   const [sheet, setSheet] = useState<{ hint?: string } | null>(null);
   const { data: job } = useLatestJob();
@@ -89,10 +82,7 @@ export default function Home() {
   }
 
   const { symptoms, profile: skin } = profile.data;
-  // The routine's analyses only: a trial's evaluation shows with the trial.
-  const ofRoutine = routineAnalyses(analyses.data, versions.data);
-  const latest = latestAnalysis(ofRoutine);
-  const current = currentOf(versions.data);
+  const { latest, current } = routine;
   const adjustment = firstAdjustment(latest?.adjustments);
   const currentVersion = current?.version ?? null;
   const canAnalyse = hasActiveProduct(current);
@@ -101,7 +91,7 @@ export default function Home() {
     latest &&
     currentVersion !== null &&
     currentVersion !== latest.routine_version &&
-    reviewBaseline(ofRoutine)
+    routine.baseline
       ? currentVersion
       : null;
 

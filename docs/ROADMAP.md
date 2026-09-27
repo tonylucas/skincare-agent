@@ -368,6 +368,11 @@ ce qui suit.
       par l'API. Supprime `lib/rows.ts`, l'assemblage des jours en Python et le calcul
       des quotas côté client. Restent lues en direct : `profiles` (alias `profile:about`),
       `analysis_jobs` (le délai de 10 min est encore dans `jobs.py` et `analysisJob.ts`).
+- [x] **L'état de la routine calculé une fois dans le front** (27/09/2026) :
+      `useRoutineState()` remplace l'assemblage de `currentOf`, `trialsOf`,
+      `latestByVersion`, `reviewBaseline` refait par Ma peau, Routine, Chat et l'écran
+      d'analyse ; `chatThreads` ne recopie plus `latestByVersion`. Les écrans qui ne lisent
+      que les versions (Compte, essai, brouillon) gardent `currentOf`.
 - [ ] **`supa.Database` n'est testé qu'à travers son mapping** : les requêtes elles-mêmes
       (filtres `user_id` sous `detached()`) ne tournent que contre Supabase.
 - [ ] **`products` indexée par `normalized`** : si les règles de `normalize()` changent,
