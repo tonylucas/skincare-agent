@@ -226,11 +226,13 @@ def get(db: Account, name: str) -> ProductInfo | None:
 
 def put(db: Account, entered: str, info: ProductInfo) -> ProductInfo:
     """Store a research once: under the sheet it turns out to be, if one exists, else as a
-    new sheet under the name found. Returns the stored sheet, with its `key`."""
+    new sheet under the name found. Returns the stored sheet, with its `key`, or the research
+    as is (no `key`) when the cache write failed: the analysis goes on without the cache."""
     key = resolve(db, info.name) or normalize(info.name)
     if not key:
         return info
     db.add_product(key, info.name, info.model_dump(mode="json", exclude={"entered_name", "key"}))
     for spelling in {normalize(entered), normalize(info.name)} - {key, ""}:
         db.add_alias(spelling, key)
-    return ProductInfo.model_validate({**db.product(key), "key": key})
+    stored = db.product(key)
+    return ProductInfo.model_validate({**stored, "key": key}) if stored else info
