@@ -359,9 +359,12 @@ ce qui suit.
       enregistrer une analyse, export) ; `supa.Database` et le `FakeDatabase` des tests
       en sont les deux adaptateurs. Les lignes et leur mapping restent dans `supa.py` ;
       `repository.py` disparaît et l'API n'appelle plus que `db`.
+- [x] **Renommage d'un produit atomique** (27/09/2026, migration `rename_product`) : une
+      fonction SQL renomme dans la version et dans Mes produits en une transaction, au
+      lieu d'un select, de jusqu'à 14 delete et d'un update envoyés un par un. Vérifiée en
+      direct (`begin … rollback`) sur le cas du nom déjà présent dans le moment.
 - [ ] **`supa.Database` n'est testé qu'à travers son mapping** : les requêtes elles-mêmes
-      (filtres `user_id` sous `detached()`, `rename_product` non atomique) ne tournent
-      que contre Supabase. Candidat suivant : le renommage en une fonction SQL.
+      (filtres `user_id` sous `detached()`) ne tournent que contre Supabase.
 - [ ] **`products` indexée par `normalized`** : si les règles de `normalize()` changent,
       les clés existantes (et `user_products.product_key`) ne se recalculent plus. Passer
       à un `id` + `unique(normalized)` à ce moment-là ; l'alias qui pointe vers lui-même
