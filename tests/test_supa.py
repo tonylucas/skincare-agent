@@ -12,20 +12,15 @@ from skincare.models import (
 )
 
 
-def test_a_week_round_trips_through_its_rows_with_order_and_disabled_tags():
+def test_a_week_is_written_as_ordered_tag_rows_with_disabled_ones_kept():
     monday = DayRoutine(morning=[RoutineItem(name=n) for n in ("Cleanser", "Serum", "SPF")])
     monday.morning[1].active = False
     days = {day: monday if day == "monday" else DayRoutine() for day in DAYS}
-    # PostgREST returns the nested items in no particular order.
-    row = {
-        "number": 3,
-        "created_at": "2026-09-27T10:00:00Z",
-        "routine_items": supa.items_of(days)[::-1],
-    }
 
-    version = supa.version_of(row)
-
-    assert (version.version, version.adopted_at, version.days) == (3, None, days)
+    assert supa.items_of(days) == [
+        {"day": "monday", "moment": "morning", "position": i, "name": n, "active": n != "Serum"}
+        for i, n in enumerate(("Cleanser", "Serum", "SPF"))
+    ]
 
 
 def test_an_analysis_round_trips_with_its_computed_labels():
@@ -46,4 +41,6 @@ def test_an_analysis_round_trips_with_its_computed_labels():
     assert row["result"]["adjustments"][0]["when"] == "Mardi soir"
     assert row["result"]["cause_reviews"][0]["status_label"] == "En partie"
     assert "products" not in row and "score" not in row["result"]
-    assert supa.analysis_of({**row, "id": "x", "user_id": "u"}) == analysis
+    # What the `analysis_results` view returns: the columns and `result` side by side.
+    flat = {key: value for key, value in row.items() if key != "result"} | row["result"]
+    assert Analysis.model_validate({**flat, "id": "x", "user_id": "u"}) == analysis

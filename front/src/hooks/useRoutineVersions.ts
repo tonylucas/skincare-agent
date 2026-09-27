@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { RoutineVersion } from "@/api/types";
 import { queryKeys } from "@/lib/queryKeys";
-import { versionFromRow, type VersionRow } from "@/lib/rows";
 import { supabase } from "@/lib/supabase";
 
 import { readError } from "./readError";
@@ -17,13 +16,14 @@ export function useRoutineVersions() {
   return useQuery({
     queryKey: queryKeys.versions,
     queryFn: async (): Promise<RoutineVersion[]> => {
+      // The view assembles each week in the API's shape; only `number` needs its model name.
       const { data, error } = await supabase
-        .from("routine_versions")
-        .select("number, created_at, adopted_at, routine_items(day, moment, position, name, active)")
+        .from("routine_weeks")
+        .select("version:number, created_at, adopted_at, days")
         .is("deleted_at", null)
         .order("number");
       if (error) throw readError();
-      return (data as VersionRow[]).map(versionFromRow);
+      return data as unknown as RoutineVersion[];
     },
   });
 }

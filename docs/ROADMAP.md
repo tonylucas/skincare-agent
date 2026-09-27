@@ -363,6 +363,11 @@ ce qui suit.
       fonction SQL renomme dans la version et dans Mes produits en une transaction, au
       lieu d'un select, de jusqu'à 14 delete et d'un update envoyés un par un. Vérifiée en
       direct (`begin … rollback`) sur le cas du nom déjà présent dans le moment.
+- [x] **Le front ne lit plus la forme des tables** (27/09/2026, migration `read_views`) :
+      vues `routine_weeks`, `analysis_results` et `quotas_today`, lues par le front et
+      par l'API. Supprime `lib/rows.ts`, l'assemblage des jours en Python et le calcul
+      des quotas côté client. Restent lues en direct : `profiles` (alias `profile:about`),
+      `analysis_jobs` (le délai de 10 min est encore dans `jobs.py` et `analysisJob.ts`).
 - [ ] **`supa.Database` n'est testé qu'à travers son mapping** : les requêtes elles-mêmes
       (filtres `user_id` sous `detached()`) ne tournent que contre Supabase.
 - [ ] **`products` indexée par `normalized`** : si les règles de `normalize()` changent,
@@ -414,9 +419,9 @@ ce qui suit.
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.
 - [ ] **Trous des types générés** : `ProductInfo.entered_name` (en `SkipJsonSchema`)
-      manque au schéma OpenAPI, le front le lit par un type local ; la colonne `result`
-      d'`analyses` est un `Json` pour Supabase, que `lib/rows.ts` convertit sans
-      vérification. À déclarer dans le schéma de sortie de l'API.
+      manque au schéma OpenAPI, le front le lit par un type local ; les colonnes `jsonb`
+      des vues (`days`, `causes`…) sont des `Json` pour Supabase, que les hooks castent
+      sans vérification. À déclarer dans le schéma de sortie de l'API.
 - [ ] **Petits manques des composants partagés**, contournés par des copies locales :
       `Chip` sans icône après le libellé, `Button` sans variante « danger », `Tag` sans
       variante « seulement ce jour ».

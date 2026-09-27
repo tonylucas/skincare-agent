@@ -72,10 +72,24 @@ export type Database = {
             referencedColumns: ["user_id", "number"]
           },
           {
+            foreignKeyName: "analyses_user_id_baseline_version_fkey"
+            columns: ["user_id", "baseline_version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
             foreignKeyName: "analyses_user_id_routine_version_fkey"
             columns: ["user_id", "routine_version"]
             isOneToOne: false
             referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "analyses_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
             referencedColumns: ["user_id", "number"]
           },
         ]
@@ -123,10 +137,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "analysis_jobs_analysis_id_fkey"
+            columns: ["analysis_id"]
+            isOneToOne: false
+            referencedRelation: "analysis_results"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "analysis_jobs_user_id_routine_version_fkey"
             columns: ["user_id", "routine_version"]
             isOneToOne: false
             referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "analysis_jobs_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
             referencedColumns: ["user_id", "number"]
           },
         ]
@@ -162,6 +190,13 @@ export type Database = {
             columns: ["user_id", "routine_version"]
             isOneToOne: false
             referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "chat_messages_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
             referencedColumns: ["user_id", "number"]
           },
         ]
@@ -254,6 +289,13 @@ export type Database = {
             columns: ["kind"]
             isOneToOne: false
             referencedRelation: "quota_limits"
+            referencedColumns: ["kind"]
+          },
+          {
+            foreignKeyName: "quota_credits_kind_fkey"
+            columns: ["kind"]
+            isOneToOne: false
+            referencedRelation: "quotas_today"
             referencedColumns: ["kind"]
           },
         ]
@@ -351,6 +393,13 @@ export type Database = {
             referencedRelation: "routine_versions"
             referencedColumns: ["user_id", "number"]
           },
+          {
+            foreignKeyName: "routine_items_user_id_version_fkey"
+            columns: ["user_id", "version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
+            referencedColumns: ["user_id", "number"]
+          },
         ]
       }
       routine_versions: {
@@ -408,7 +457,134 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      analysis_results: {
+        Row: {
+          adjustments: Json | null
+          baseline_version: number | null
+          cause_reviews: Json | null
+          causes: Json | null
+          created_at: string | null
+          headline: string | null
+          id: string | null
+          kind: string | null
+          level: string | null
+          new_causes: Json | null
+          products: Json | null
+          profile: string | null
+          routine_text: string | null
+          routine_version: number | null
+          score: number | null
+          summary: string | null
+          symptoms: string | null
+          user_id: string | null
+        }
+        Insert: {
+          adjustments?: never
+          baseline_version?: number | null
+          cause_reviews?: never
+          causes?: never
+          created_at?: string | null
+          headline?: string | null
+          id?: string | null
+          kind?: string | null
+          level?: string | null
+          new_causes?: never
+          products?: never
+          profile?: string | null
+          routine_text?: string | null
+          routine_version?: number | null
+          score?: number | null
+          summary?: string | null
+          symptoms?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          adjustments?: never
+          baseline_version?: number | null
+          cause_reviews?: never
+          causes?: never
+          created_at?: string | null
+          headline?: string | null
+          id?: string | null
+          kind?: string | null
+          level?: string | null
+          new_causes?: never
+          products?: never
+          profile?: string | null
+          routine_text?: string | null
+          routine_version?: number | null
+          score?: number | null
+          summary?: string | null
+          symptoms?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analyses_user_id_baseline_version_fkey"
+            columns: ["user_id", "baseline_version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "analyses_user_id_baseline_version_fkey"
+            columns: ["user_id", "baseline_version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "analyses_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_versions"
+            referencedColumns: ["user_id", "number"]
+          },
+          {
+            foreignKeyName: "analyses_user_id_routine_version_fkey"
+            columns: ["user_id", "routine_version"]
+            isOneToOne: false
+            referencedRelation: "routine_weeks"
+            referencedColumns: ["user_id", "number"]
+          },
+        ]
+      }
+      quotas_today: {
+        Row: {
+          credits: number | null
+          kind: string | null
+          per_day: number | null
+          remaining: number | null
+        }
+        Relationships: []
+      }
+      routine_weeks: {
+        Row: {
+          adopted_at: string | null
+          created_at: string | null
+          days: Json | null
+          deleted_at: string | null
+          number: number | null
+          user_id: string | null
+        }
+        Insert: {
+          adopted_at?: string | null
+          created_at?: string | null
+          days?: never
+          deleted_at?: string | null
+          number?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          adopted_at?: string | null
+          created_at?: string | null
+          days?: never
+          deleted_at?: string | null
+          number?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
