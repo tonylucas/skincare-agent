@@ -13,21 +13,37 @@ des versions et des analyses reste consultable.
 
 ## Architecture
 
-- **Streamlit mono-process** (`src/skincare/app.py`) : toute l'UI, en français. La session
-  survit à un rafraîchissement par un cookie chiffré qui ne contient que le *refresh
-  token* — le jeton d'accès vit une heure et est reforgé à partir de lui. Ce cookie est
-  écrit en JavaScript, donc il ne peut pas être `HttpOnly` : n'importe quel script de la
-  page peut le lire. C'est le plafond connu de cette approche, `st.session_state` mourant
-  avec l'onglet et Streamlit n'offrant aucun moyen d'écrire un cookie côté serveur.
+- **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
+  voir [docs/FRONT.md](docs/FRONT.md) et la section Front ci-dessous) lit directement dans Supabase, mais **toute
+  écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`,
+  `POST /chat`), avec le jeton d'accès de la personne en `Authorization: Bearer`. L'API
+  borne la taille des textes, qui partent tous dans les prompts, et débite les quotas.
+  `GET /export` rassemble tout le compte en un document (portabilité RGPD). Chaque route a un modèle de
+  réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
+- **Une analyse est une tâche** (`jobs.py`) : `POST /analyses` vérifie la demande,
+  inscrit une ligne `analysis_jobs`, débite le quota, puis répond **202** avec cette
+  ligne ; l'analyse tourne en tâche de fond (`BackgroundTasks`) et passe la ligne à
+  `done` (avec `analysis_id`, la ligne de l'analyse enregistrée) ou `failed`
+  (avec un message en français). Une analyse dure une minute : tenue dans la requête,
+  elle se perdait au rechargement et dépassait le délai d'inactivité d'un proxy. Une
+  deuxième analyse en cours est refusée (409, sans crédit débité). La tâche de fond lit
+  et écrit avec la clé secrète, filtrée sur l'utilisateur vérifié à l'arrivée
+  (`Database.detached`) : le jeton peut expirer pendant l'analyse. Limites : les tâches
+  tournent dans le processus de l'API (une seule machine ; au démarrage sur Fly, les
+  tâches `running` sont closes comme interrompues), une analyse échouée garde son
+  crédit, et la table n'est jamais purgée.
 - **Supabase** (Postgres + auth + RLS) comme unique service de données
-  (`supa.py`, schéma dans `supabase/migrations/`). Chaque session détient un client
+  (`supa.py`, schéma dans `supabase/migrations/`). Chaque requête détient un client
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
   RLS, jamais par un filtre applicatif. `supa.Database` est la seule surface d'accès aux
   données — une dizaine d'opérations, ce qui la rend auditable et remplaçable en test.
-- **L'état est un seul blob JSON** (`storage.py`), une ligne par compte : versions,
-  analyses, conversations, symptômes, profil. Pas de schéma normalisé — l'app relit tout
-  à chaque rerun et réécrit tout à chaque changement, des tables par entité
-  n'achèteraient que des migrations.
+- **Une table par agrégat** (`repository.py`, choix et alternatives dans
+  [docs/STOCKAGE.md](docs/STOCKAGE.md)) : `profiles` (symptômes et profil),
+  `routine_versions` et `routine_items` (une ligne par étiquette), `analyses` (colonnes
+  pour ce qu'on filtre ou trie, le reste du résultat en `jsonb`, validé par Pydantic),
+  `chat_messages`. Chaque ajout est une insertion : plus d'écriture perdue entre deux
+  onglets ou pendant une analyse. Une version se numérote par compte (`V7`) ; la fonction
+  SQL `save_routine_version` l'enregistre avec ses étiquettes en une transaction.
 - **Quotas quotidiens** vérifiés et incrémentés dans une seule instruction SQL
   (`consume_quota`, `SECURITY DEFINER`) : un contrôle côté application serait contourné
   par un second onglet, et un plafond passé en argument par le client n'est pas un
@@ -52,7 +68,7 @@ des versions et des analyses reste consultable.
 - **Agent LangGraph à 3 nœuds** (`agent.py`) : `research` (identifie les produits de
   la version et documente ingrédients/notes/sources) → `diagnose` (croise produits et
   symptômes pour proposer des causes) → `adjust` (propose les modifications de
-  routine). Sortie typée via les modèles Pydantic de `models.py`.
+  routine). Sortie typée via les modèles Pydantic de `models/`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement).
 - **Chat sur une analyse** (`chat.py`) : une conversation par version de routine, persistée
@@ -78,7 +94,10 @@ des versions et des analyses reste consultable.
   et le même marquage `<<< >>>` qui cadre l'injection rend la redaction fiable jusque dans
   le prompt rendu.
 
-`models.py` contient le contrat de données partagé par tous les modules.
+`models/` contient le contrat de données partagé par tous les modules, un fichier par
+sujet (`common.py` : jours et moments, `routine.py`, `analysis.py`, `chat.py`,
+`store.py`, le format de l'export) ; `from skincare.models import X` suffit. `make types` en tire les types
+TypeScript du front, via le schéma OpenAPI de l'API.
 
 ## Configuration
 
@@ -90,9 +109,8 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` remplace la clé `anon`, dépréciée fin 2026 : c'est la seule qu'un front puisse détenir |
-| `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (API, Streamlit). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
+| `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (l'API). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
 | `SKINCARE_CORS_ORIGINS` | Origines autorisées à appeler l'API, séparées par des virgules (défaut : `http://localhost:8081`, Expo web) |
-| `SKINCARE_COOKIE_SECRET` | Chiffre le cookie de session. Doit rester stable, sinon tout le monde est déconnecté. Vide : la session ne survit pas à un rafraîchissement |
 | `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (UE), `https://us.cloud.langfuse.com` (US) ou l'URL de l'instance auto-hébergée |
@@ -105,18 +123,41 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 | Commande | Effet |
 | --- | --- |
 | `make install` | `uv sync` — installe les dépendances |
-| `make run` | Lance l'application Streamlit |
 | `make api` | Lance l'API FastAPI (`uvicorn`, rechargement à chaud), documentation sur `/docs` |
 | `make test` | `pytest` |
 | `make lint` | `ruff check .` |
 | `make format` | `ruff format .` |
 | `make db` | `supabase db push` — applique les migrations au projet lié |
+| `make types` | Régénère les types TypeScript du front : `front/src/api/schema.d.ts` depuis le schéma OpenAPI (sans serveur lancé), `front/src/lib/database.types.ts` depuis le projet Supabase lié |
+
+## Front
+
+Application Expo + NativeWind (TypeScript) dans `front/`, projet npm autonome ; seul
+l'export web sort pour l'instant. Détails et choix dans [docs/FRONT.md](docs/FRONT.md).
+
+```sh
+cd front
+cp .env.example .env   # puis renseigner les trois variables
+npm install
+npm run web            # Expo web sur http://localhost:8081, l'API doit tourner (make api)
+```
+
+| Variable (`front/.env`) | Rôle |
+| --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Projet Supabase, clé publishable seulement : tout ce qui est `EXPO_PUBLIC_` finit dans le bundle |
+| `EXPO_PUBLIC_API_URL` | Adresse de l'API (défaut du modèle : `http://localhost:8000`) |
+
+Autres scripts : `npm run typecheck`, `npm run lint`, `npm test`, `npm run export:web`.
+Après un changement des modèles, de l'API ou du schéma SQL, `make types` (à la racine)
+régénère les types du front.
 
 ## Déploiement
 
 Fly.io, application `skincare-agent`, une machine à Paris (`cdg`), toujours allumée :
-**https://skincare-agent.fly.dev**. La base est chez Supabase, rien n'est stocké sur la
-machine.
+**https://skincare-agent.fly.dev**. L'image sert l'API FastAPI (`uvicorn`, port 8000,
+contrôle de santé `GET /health`). La base est chez Supabase, rien n'est stocké sur la
+machine. L'hébergement du front web viendra ensuite (voir la ROADMAP). Tant qu'elle
+n'a pas été redéployée, la production sert encore l'ancienne image Streamlit.
 
 | Commande | Effet |
 | --- | --- |
@@ -126,31 +167,40 @@ machine.
 | `fly secrets list -a skincare-agent` | Noms des secrets (jamais leurs valeurs) |
 
 - **Les secrets ne sont jamais dans l'image** : `.dockerignore` exclut `.env`, et les
-  clés sont posées avec `fly secrets`. Le `SKINCARE_COOKIE_SECRET` de production est
-  distinct de celui du poste de développement.
-- **Une seule machine**, parce que Streamlit garde les sessions en mémoire. En ajouter
-  une double la facture sans rien apporter à ce volume.
-- **512 Mo** : l'app pèse 220 Mo une fois tout importé, mesuré dans l'image.
-- Côté Supabase, la *Site URL* doit être `https://skincare-agent.fly.dev`, sinon le lien
-  de confirmation renvoie vers le poste local. `http://localhost:8501` reste dans les
-  *Redirect URLs* pour le développement.
+  clés sont posées avec `fly secrets`.
+- **Une seule machine** : en ajouter une double la facture sans rien apporter à ce
+  volume. Les analyses tournent en tâche de fond dans le processus de l'API, et chaque
+  démarrage sur Fly clôt les tâches `running` comme interrompues : une deuxième machine
+  couperait celles de la première. En ajouter une demandera d'abord une vraie file de
+  tâches.
+- **512 Mo** : l'image avec Streamlit pesait 220 Mo une fois tout importé ; l'API seule
+  pèse moins.
+- Côté Supabase, la *Site URL* doit être l'adresse du front web une fois hébergé, sinon
+  le lien de confirmation renvoie vers le poste local. `http://localhost:8081` (Expo web)
+  va dans les *Redirect URLs* pour le développement.
 - Côté Azure, une alerte de budget (Cost Management → Budgets) : c'est elle qui prévient
   qu'il faut tirer le frein d'urgence.
 
-La suite est dans [ROADMAP.md](ROADMAP.md).
+La suite est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Base de données
 
 Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
 (`supabase link` au préalable). Les politiques RLS sont la frontière de sécurité :
 
-- `stores`, `usage` : lisibles par leur seul propriétaire, **jamais modifiables par un
-  compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
+- `profiles`, `routine_versions`, `routine_items`, `analyses`, `chat_messages`, `usage` :
+  lisibles par leur seul propriétaire, **jamais modifiables par un compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
   écrirait n'importe quelle taille de texte, que chaque analyse enverrait au modèle.
   Le serveur écrit donc avec la clé secrète, en filtrant sur l'identifiant renvoyé par
   Supabase Auth, jamais sur une valeur envoyée par l'appelant ;
 - `products`, `product_aliases` : lisibles par tout compte connecté, écrits par le
   serveur seul (une fiche plantée par un compte serait lue par tous) ;
+- `analysis_jobs` : une ligne par analyse lancée (`running`, `done`, `failed`), lisible
+  par son seul propriétaire, écrite par le serveur seul (une personne qui repasserait sa
+  tâche à `running` se bloquerait, ou simulerait une analyse finie). Un index unique
+  partiel sur `user_id` quand `status = 'running'` interdit deux analyses en cours pour
+  un même compte : deux onglets ou un double clic passeraient tous deux un contrôle
+  applicatif ;
 - `consume_quota(kind)` et `delete_account()` : deux fonctions `SECURITY DEFINER`, la
   seconde permettant à quelqu'un d'effacer son compte depuis un front, sans passer par
   le serveur. `supabase db advisors` les signale comme exécutables par les
@@ -192,17 +242,36 @@ Le modèle de l'e-mail de confirmation est versionné dans
 `supabase/templates/confirmation.html`, à coller dans Authentication → Emails → Templates
 → Confirm signup.
 
+### Base locale
+
+Une migration s'essaie d'abord sur un Supabase local (Docker), jamais sur le projet
+distant :
+
+| Commande | Effet |
+| --- | --- |
+| `supabase start` / `supabase stop` | Démarre / arrête la pile locale |
+| `supabase db reset --local` | Rejoue toutes les migrations sur une base vide |
+| `supabase db advisors --local` | Contrôles de sécurité et de performance |
+| `supabase gen types typescript --local --schema public` | Types des tables, avant le push |
+| `supabase status -o env` | URL et clés locales |
+
+Base : `postgresql://postgres:postgres@127.0.0.1:54322/postgres`, API sur
+`http://127.0.0.1:54321`, Studio sur `http://127.0.0.1:54323` (identifiants par défaut
+de Supabase local, pas des secrets). Pour faire tourner l'API et le front dessus, passer
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY` (et leurs
+équivalents `EXPO_PUBLIC_*`) en variables d'environnement : elles priment sur les `.env`.
+L'analyse et le chat appellent toujours Azure.
+
 ## Limites connues
 
-- **Aucun export.** Les données sont dans Supabase ; il n'y a pas encore de bouton pour
-  les récupérer (la suppression, elle, existe).
 - **Un mauvais alias produit contamine tout le monde.** Le cache est mutualisé et les
   tables n'autorisent pas la réécriture : corriger demande une intervention en base.
 - **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
   le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
   être incomplètes ou datées.
 - **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent
-  indéfiniment, et tout est relu et réécrit à chaque changement.
+  indéfiniment, et tout est relu et réécrit à chaque changement. `analysis_jobs` grandit
+  de même, d'une ligne par analyse lancée.
 - **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
   modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau

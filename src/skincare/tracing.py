@@ -80,7 +80,7 @@ def callbacks() -> list:
 
 
 def flush() -> None:
-    """Push the pending spans. Streamlit stays alive for hours, traces should not wait."""
+    """Push the pending spans. The server stays alive for days, traces should not wait."""
     if not enabled():
         return
     try:

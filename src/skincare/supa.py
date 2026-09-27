@@ -9,12 +9,16 @@ raw client passed around: it is what the tests replace, and it keeps the SQL sur
 small enough to audit.
 
 Writes are the exception: users only read. The product research cache is shared by every
-account, so no user may write it; and the store is written by the server only, because
-a front holding the user's JWT could otherwise write any size of text into it and bypass
-the API's limits (the bill follows). Both go through the secret key
-(`SUPABASE_SECRET_KEY`), which bypasses RLS: the store write filters on the `user_id`
-that Supabase auth returned, never on a value the caller sends. That key exists
-server-side only (API, Streamlit), never in a front.
+account, so no user may write it; and the account's data (profile, routine versions,
+analyses, chat, jobs) is written by the server only, because a front holding the user's
+JWT could otherwise write any size of text into it and bypass the API's limits (the bill
+follows). Both go through the secret key (`SUPABASE_SECRET_KEY`), which bypasses RLS:
+every such write sets or filters on the `user_id` that Supabase auth returned, never on a
+value the caller sends. That key exists server-side only (the API), never in a front. A
+background analysis also reads through it (`Database.detached`), which is why the
+account's reads filter on `user_id` too.
+
+Rows go in and out as plain dicts; `repository.py` maps them to the domain models.
 """
 
 from __future__ import annotations
@@ -24,14 +28,9 @@ import os
 from datetime import UTC, datetime
 
 from dotenv import load_dotenv
-from supabase import Client, create_client
+from supabase import Client, PostgrestAPIError, create_client
 
 logger = logging.getLogger(__name__)
-
-
-def configured() -> bool:
-    load_dotenv()
-    return bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_PUBLISHABLE_KEY"))
 
 
 def paused() -> bool:
@@ -60,7 +59,7 @@ _secret_missing_logged = False
 
 
 def _secret_client() -> Client | None:
-    """The RLS-bypassing client, for the shared product cache only. None when unset."""
+    """The RLS-bypassing client, for the server's writes only. None when unset."""
     global _secret, _secret_missing_logged
     if _secret is None:
         load_dotenv()
@@ -74,6 +73,30 @@ def _secret_client() -> Client | None:
             return None
         _secret = create_client(url, key)
     return _secret
+
+
+def _writer() -> Client:
+    client = _secret_client()
+    if client is None:
+        raise RuntimeError("SUPABASE_SECRET_KEY manquante : impossible d'enregistrer.")
+    return client
+
+
+def interrupt_running_jobs(error: str) -> None:
+    """Fail every job still marked running, for every account: called at startup.
+
+    A restart kills the background tasks, so any running row is an orphan that would keep
+    its owner blocked by the one-running-job index.
+    """
+    # ponytail: right while the API runs on a single machine (fly.toml); with several,
+    # one machine's startup would fail the others' live jobs: move to a real queue then.
+    _writer().table("analysis_jobs").update(
+        {"status": "failed", "error": error, "finished_at": _now()}
+    ).eq("status", "running").execute()
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
 
 
 def _fill_cache(table: str, row: dict) -> None:
@@ -92,50 +115,13 @@ def from_access_token(token: str) -> Database:
     """A user's session for an HTTP API that receives their access token (JWT).
 
     The token is checked by Supabase auth (raises if invalid or expired), then carried
-    by every PostgREST request, table() and rpc() alike, so RLS applies as for sign_in.
+    by every PostgREST request, table() and rpc() alike, so RLS applies to every read.
     """
     client = _client()
     response = client.auth.get_user(token)
     if response is None:
         raise ValueError("Missing access token.")
     client.postgrest.auth(token)
-    return Database(client, response.user.id)
-
-
-def sign_in(email: str, password: str) -> Database:
-    client = _client()
-    response = client.auth.sign_in_with_password({"email": email, "password": password})
-    return Database(client, response.user.id)
-
-
-def restore(refresh_token: str) -> Database:
-    """Rebuild a session from a refresh token kept in the browser.
-
-    The access token is never stored: it lives an hour and is re-minted here. A refresh
-    token that Supabase has revoked or rotated away simply raises, and the caller falls
-    back to the login screen.
-    """
-    client = _client()
-    response = client.auth.refresh_session(refresh_token)
-    return Database(client, response.user.id)
-
-
-def sign_up(email: str, password: str) -> Database | None:
-    """Create the account. Returns None when the project requires an email confirmation.
-
-    Only called once the health-data consent box is ticked, so the account carries the
-    date of that consent: it is what shows, later, that the processing had a basis.
-    """
-    client = _client()
-    response = client.auth.sign_up(
-        {
-            "email": email,
-            "password": password,
-            "options": {"data": {"health_data_consent_at": datetime.now(UTC).isoformat()}},
-        }
-    )
-    if response.session is None:
-        return None
     return Database(client, response.user.id)
 
 
@@ -146,26 +132,160 @@ class Database:
         self.client = client
         self.user_id = user_id
 
-    @property
-    def refresh_token(self) -> str:
-        """The only credential worth keeping in the browser, and the least dangerous."""
-        session = self.client.auth.get_session()
-        return session.refresh_token if session else ""
+    def detached(self) -> Database:
+        """The same user, read through the secret key instead of their JWT.
 
-    # -- the store, one JSON blob per user ---------------------------------------
-    def read_store(self) -> dict | None:
-        rows = self.client.table("stores").select("data").execute().data
-        return rows[0]["data"] if rows else None
+        For work that outlives the request (a background analysis): the access token may
+        expire mid-run. Only reads that filter on `user_id` explicitly are safe on it,
+        which every account read below does.
+        """
+        return Database(_writer(), self.user_id)
 
-    def write_store(self, data: dict) -> None:
-        # user_id comes from Supabase auth (sign-in, refresh or access token), never from
-        # the request: with RLS bypassed, it is the boundary.
-        client = _secret_client()
-        if client is None:
-            raise RuntimeError("SUPABASE_SECRET_KEY manquante : impossible d'enregistrer.")
-        client.table("stores").upsert(
-            {"user_id": self.user_id, "data": data}, on_conflict="user_id"
+    def _mine(self, table: str, columns: str = "*"):
+        # Redundant under RLS, but the only boundary on a detached() session.
+        return self.client.table(table).select(columns).eq("user_id", self.user_id)
+
+    # -- profile: the two free texts ---------------------------------------------
+    def read_profile(self) -> dict | None:
+        rows = self._mine("profiles", "symptoms, profile").execute().data
+        return rows[0] if rows else None
+
+    def write_profile(self, symptoms: str, profile: str) -> None:
+        _writer().table("profiles").upsert(
+            {
+                "user_id": self.user_id,
+                "symptoms": symptoms,
+                "profile": profile,
+                "updated_at": _now(),
+            },
+            on_conflict="user_id",
         ).execute()
+
+    # -- routine versions, one row per product tag --------------------------------
+    _VERSION = "number, created_at, routine_items(day, moment, position, name, active)"
+
+    def latest_version(self) -> dict | None:
+        rows = (
+            self._mine("routine_versions", self._VERSION)
+            .order("number", desc=True)
+            .limit(1)
+            .execute()
+            .data
+        )
+        return rows[0] if rows else None
+
+    def version(self, number: int) -> dict | None:
+        rows = self._mine("routine_versions", self._VERSION).eq("number", number).execute().data
+        return rows[0] if rows else None
+
+    def versions(self) -> list[dict]:
+        return self._mine("routine_versions", self._VERSION).order("number").execute().data
+
+    def save_version(self, items: list[dict]) -> int:
+        """The next version and its items, in one transaction (see the SQL function)."""
+        return (
+            _writer()
+            .rpc("save_routine_version", {"p_user_id": self.user_id, "p_items": items})
+            .execute()
+            .data
+        )
+
+    def rename_product(self, version: int, old: str, new: str) -> None:
+        _writer().table("routine_items").update({"name": new}).eq("user_id", self.user_id).eq(
+            "version", version
+        ).eq("name", old).execute()
+
+    # -- analyses: columns for what is queried, `result` for the rest -------------
+    def insert_analysis(self, row: dict) -> str:
+        rows = _writer().table("analyses").insert({**row, "user_id": self.user_id}).execute().data
+        return rows[0]["id"]
+
+    def analyses(
+        self, *, version: int | None = None, kind: str | None = None, limit: int | None = None
+    ) -> list[dict]:
+        """Newest first."""
+        query = self._mine("analyses").order("created_at", desc=True)
+        if version is not None:
+            query = query.eq("routine_version", version)
+        if kind is not None:
+            query = query.eq("kind", kind)
+        if limit is not None:
+            query = query.limit(limit)
+        return query.execute().data
+
+    # -- chat, one row per message -----------------------------------------------
+    def messages(self, version: int, limit: int | None = None) -> list[dict]:
+        """Oldest first; with `limit`, the latest ones."""
+        query = (
+            self._mine("chat_messages", "role, content, created_at")
+            .eq("routine_version", version)
+            .order("created_at", desc=True)
+            .order("id", desc=True)
+        )
+        if limit is not None:
+            query = query.limit(limit)
+        return list(reversed(query.execute().data))
+
+    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+        """In one insert: a question is never stored without its answer."""
+        _writer().table("chat_messages").insert(
+            [
+                {"user_id": self.user_id, "routine_version": version, "role": r, "content": c}
+                for r, c in messages
+            ]
+        ).execute()
+
+    def all_messages(self) -> list[dict]:
+        return (
+            self._mine("chat_messages", "routine_version, role, content, created_at")
+            .order("created_at")
+            .order("id")
+            .execute()
+            .data
+        )
+
+    # -- analysis jobs, written with the secret key like the store ----------------
+    def start_job(self, kind: str, routine_version: int) -> dict | None:
+        """Insert a running job, or None when this account already has one running."""
+        try:
+            rows = (
+                _writer()
+                .table("analysis_jobs")
+                .insert({"user_id": self.user_id, "kind": kind, "routine_version": routine_version})
+                .execute()
+                .data
+            )
+        except PostgrestAPIError as error:
+            if error.code == "23505":  # unique_violation: the one-running-job index
+                return None
+            raise
+        return rows[0]
+
+    def finish_job(self, job_id: str, analysis_id: str) -> None:
+        self._end_job(job_id, status="done", analysis_id=analysis_id)
+
+    def fail_job(self, job_id: str, error: str) -> None:
+        self._end_job(job_id, status="failed", error=error)
+
+    def _end_job(self, job_id: str, **fields) -> None:
+        # Only a running job: a late end never overwrites one the sweep or stale check closed.
+        _writer().table("analysis_jobs").update({**fields, "finished_at": _now()}).eq(
+            "id", job_id
+        ).eq("user_id", self.user_id).eq("status", "running").execute()
+
+    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+        """Fail this account's running jobs started before `before`; True if any was."""
+        rows = (
+            _writer()
+            .table("analysis_jobs")
+            .update({"status": "failed", "error": error, "finished_at": _now()})
+            .eq("user_id", self.user_id)
+            .eq("status", "running")
+            .lt("created_at", before.isoformat())
+            .execute()
+            .data
+        )
+        return bool(rows)
 
     # -- product research cache, shared by every user ----------------------------
     def product(self, key: str) -> dict | None:
@@ -198,7 +318,7 @@ class Database:
     def add_alias(self, key: str, canonical: str) -> None:
         _fill_cache("product_aliases", {"normalized": key, "canonical": canonical})
 
-    # -- quotas and account ------------------------------------------------------
+    # -- quotas ------------------------------------------------------------------
     def consume(self, kind: str) -> str:
         """Book one analysis or one chat message: "ok", "user" or "global".
 
@@ -215,19 +335,3 @@ class Database:
         """
         rows = self.client.table("quota_limits").select("kind, per_user").execute().data
         return {row["kind"]: row["per_user"] for row in rows}
-
-    def credits(self) -> dict[str, int]:
-        """Extra units granted to this account, spent once the day's quota is used up."""
-        rows = self.client.table("quota_credits").select("kind, remaining").execute().data
-        return {row["kind"]: row["remaining"] for row in rows}
-
-    def usage_today(self) -> dict:
-        # "today" is a Postgres date literal, resolved server-side like the `current_date`
-        # used by consume_quota — computing the date here would use the wrong clock.
-        rows = self.client.table("usage").select("*").eq("day", "today").execute().data
-        return rows[0] if rows else {"analyses": 0, "chat_messages": 0}
-
-    def delete_account(self) -> None:
-        """Erase the account and, by cascade, everything attached to it."""
-        self.client.rpc("delete_account", {}).execute()
-        self.client.auth.sign_out()

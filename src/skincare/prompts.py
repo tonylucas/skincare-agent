@@ -22,8 +22,9 @@ CACHE_TTL_SECONDS = 300
 # A firewall that drops packets, unlike a refused connection, costs the full timeout on
 # every call. Keep it short and remember the failure: three nodes must not pay it thrice.
 FETCH_TIMEOUT_SECONDS = 2
-# ponytail: plain module dict, shared by every Streamlit thread. Dict writes are atomic
-# under the GIL and a stale entry only delays the retry, so no lock.
+# ponytail: plain module dict, shared by every request thread (FastAPI runs sync routes
+# in a pool). Dict writes are atomic under the GIL and a stale entry only delays the
+# retry, so no lock.
 _unavailable_until: dict[str, float] = {}
 
 # Two markers, because they serve two purposes at once. `<<< >>>` holds what the person

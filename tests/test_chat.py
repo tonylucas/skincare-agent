@@ -8,11 +8,12 @@ from skincare import chat
 from skincare.models import (
     Adjustment,
     Analysis,
+    Cause,
     ChatMessage,
     DayRoutine,
     ProductInfo,
+    RoutineItem,
     RoutineVersion,
-    Store,
 )
 
 
@@ -27,7 +28,12 @@ class FakeChatModel:
 
 def version() -> RoutineVersion:
     return RoutineVersion(
-        version=3, days={"monday": DayRoutine(morning="Cleanser", evening="Retinol")}
+        version=3,
+        days={
+            "monday": DayRoutine(
+                morning=[RoutineItem(name="Cleanser")], evening=[RoutineItem(name="Retinol")]
+            )
+        },
     )
 
 
@@ -39,9 +45,15 @@ def analysis() -> Analysis:
         score=4,
         headline="Barrière fragilisée",
         summary="Trop d'actifs le soir.",
-        causes=["surdosage de rétinol"],
+        causes=[Cause(label="surdosage de rétinol")],
         adjustments=[
-            Adjustment(target="Lundi soir", change="espacer", reason="irritation", priority="haute")
+            Adjustment(
+                days=["monday"],
+                moment="evening",
+                change="espacer",
+                reason="irritation",
+                priority="haute",
+            )
         ],
         products=[
             ProductInfo(
@@ -86,34 +98,3 @@ def test_only_the_last_turns_are_resent_to_the_model():
     # Quoted like every other free-text field, so the Langfuse mask catches it.
     assert sent[-1].content == "<<<et le SPF ?>>>"
     assert sent[1].content == "<<<question 20>>>"
-
-
-def test_a_conversation_belongs_to_one_routine_version():
-    store = Store()
-    store.add_message(1, "user", "question sur V1")
-    store.add_message(2, "user", "question sur V2")
-
-    assert [m.content for m in store.messages_for(1)] == ["question sur V1"]
-    assert [m.content for m in store.messages_for(2)] == ["question sur V2"]
-    assert store.messages_for(3) == []
-    assert len(store.conversations) == 2
-
-
-def test_looking_at_an_empty_conversation_does_not_create_one():
-    store = Store()
-
-    assert store.messages_for(7) == []
-    assert store.conversations == []
-
-
-def test_a_conversation_survives_the_json_round_trip():
-    store = Store()
-    store.add_message(2, "user", "pourquoi ce score ?")
-    store.add_message(2, "assistant", "à cause du rétinol")
-
-    reloaded = Store.model_validate_json(store.model_dump_json())
-
-    assert [(m.role, m.content) for m in reloaded.messages_for(2)] == [
-        ("user", "pourquoi ce score ?"),
-        ("assistant", "à cause du rétinol"),
-    ]

@@ -2,22 +2,31 @@
 
 Suivi de routine de soin versionnée, analysée par un agent IA. Python 3.12 : LangGraph +
 Azure AI Foundry (agent), Supabase (comptes, données, quotas), Langfuse (traces et
-prompts), FastAPI (`api.py`, pour le front), Streamlit (`app.py`, front provisoire).
-Front Expo + NativeWind en cours : voir la section « Front V2 » de la ROADMAP.
+prompts), FastAPI (`api.py`, toutes les écritures du front). Front Expo + NativeWind +
+TypeScript dans `front/` (expo-router, supabase-js, react-query, openapi-fetch), web
+d'abord : voir `docs/FRONT.md` et la section « Front V2 » de la ROADMAP.
 
 Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 ## Documents de référence
 
-- `ROADMAP.md` : ce qui reste à faire. **À tenir à jour dans le même changement** que le
+- `docs/ROADMAP.md` : ce qui reste à faire. **À tenir à jour dans le même changement** que le
   travail qu'il suit : cocher, corriger, ajouter la dette découverte, dater.
-- `RESULTAT.md` : schéma du résultat structuré. `GUARDRAILS.md` : cas où une analyse ne
-  doit pas aboutir. Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
+- `docs/RESULTAT.md` : schéma du résultat structuré. `docs/GUARDRAILS.md` : cas où une
+  analyse ne doit pas aboutir. `docs/STOCKAGE.md` : le stockage par tables et pourquoi.
+  Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
 
 ## Commandes
 
-`make test`, `make lint`, `make format`, `make run` (Streamlit), `make api` (FastAPI),
-`make db` (migrations). Toujours via `uv run`.
+`make test`, `make lint`, `make format`, `make api` (FastAPI), `make db` (migrations),
+`make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
+tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
+`uv run`.
+
+Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run typecheck`,
+`npm run lint`, `npm test` (jest-expo), `npm run export:web`. Dépendances Expo ajoutées
+avec `npx expo install`. Rien de web seul sans équivalent natif (pas de `window`,
+`document` ni `localStorage` directs).
 
 ## Commits : Conventional Commits
 
@@ -27,15 +36,15 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
 
 - Types : `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`.
 - Scopes en usage : `agent`, `api`, `ui`, `compte`, `db`, `llm`, `legal`, `deploy`,
-  `roadmap`, `resultat`. En ajouter un seulement s'il reviendra.
+  `roadmap`, `resultat`, `front`. En ajouter un seulement s'il reviendra.
 - Un commit = un sujet : pas de fonctionnalité et de refonte mêlées.
-- Rupture de compatibilité (API, schéma du store) : `!` après le scope et un pied
+- Rupture de compatibilité (API, schéma des tables ou du résultat) : `!` après le scope et un pied
   `BREAKING CHANGE:`.
 
 ## Règles du projet
 
 - **Secrets** : `.env` n'est jamais commité ni copié dans une image, et aucune clé
-  n'apparaît dans une réponse, un log, une trace ou le store. Ne jamais afficher l'objet
+  n'apparaît dans une réponse, un log, une trace ou la base. Ne jamais afficher l'objet
   modèle LangChain (sa sérialisation expose la clé).
 - **Supabase** : les comptes connectés ne font que lire ; le serveur écrit avec
   `SUPABASE_SECRET_KEY`, qui n'existe que côté serveur, jamais dans un front. La RLS
@@ -48,10 +57,11 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   gagne. Modifier un prompt, c'est le republier sur Langfuse, sinon l'ancien reste en
   service. Les limites de longueur vont aussi dans la `description` des champs du
   schéma : le modèle les suit mieux que le prompt.
-- **Schéma du résultat** : les modèles de `models.py` sont à la fois le schéma que le
-  modèle remplit et le format stocké. Les champs remplis par le code sont cachés au
-  modèle (`SkipJsonSchema`, `computed_field`) ; un ancien store doit toujours se relire,
-  sans migration de données.
+- **Schéma du résultat** : les modèles de `models/` sont à la fois le schéma que le
+  modèle remplit et le format stocké (colonnes d'`analyses` et son `result` en `jsonb`,
+  voir `repository.py`). Les champs remplis par le code sont cachés au modèle
+  (`SkipJsonSchema`, `computed_field`). Un champ ajouté au résultat doit avoir une valeur
+  par défaut : les analyses déjà enregistrées doivent toujours se relire.
 - **Tests** : sans réseau. `FakeDatabase` (`tests/conftest.py`) remplace Supabase, un
   faux modèle remplace Azure. Vérifier un changement de prompt ou de schéma par un appel
   réel au modèle avant de le dire fini.

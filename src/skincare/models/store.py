@@ -1,0 +1,20 @@
+"""The whole account in one document: the export format (GET /export)."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+from skincare.models.analysis import Analysis
+from skincare.models.chat import Conversation
+from skincare.models.routine import RoutineVersion
+
+
+class Store(BaseModel):
+    """Everything an account holds. Stored table by table (see `repository.py`), only
+    assembled for the export."""
+
+    versions: list[RoutineVersion] = Field(default_factory=list)
+    analyses: list[Analysis] = Field(default_factory=list)
+    conversations: list[Conversation] = Field(default_factory=list)
+    symptoms: str = ""
+    profile: str = ""

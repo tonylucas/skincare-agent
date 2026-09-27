@@ -202,8 +202,8 @@ def run_analysis(
     routine is the one the person has been living with and the symptoms are its own.
 
     Side effect: `version` adopts the product names found online, in place. Renaming a
-    product is not a routine change, so it stays on the same version — the caller only
-    has to persist the store afterwards.
+    product is not a routine change, so it stays on the same version; each product's
+    `entered_name` lets the caller replay the rename (`repository.record_analysis`).
 
     `llm` is keyword-only: a positional argument landing there would only fail deep inside
     the graph, with an unreadable AttributeError instead of at the call site.

@@ -1,14 +1,15 @@
 """The HTTP API on a fake database and a fake model: no network, no Supabase, no Azure."""
 
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, supa
+from skincare import api, jobs, repository, supa
 from skincare.llm import get_llm
-from skincare.models import DayRoutine, RoutineItem, Store
-from skincare.storage import load_store, save_store
+from skincare.models import DAYS, DayRoutine, RoutineItem
 
 
 class FakeLLM(AgentLLM):
@@ -39,16 +40,20 @@ def client(db, llm, monkeypatch):
     api.app.dependency_overrides = {}
 
 
+def week(*names: str) -> dict[str, DayRoutine]:
+    monday = DayRoutine(morning=[RoutineItem(name=n) for n in names])
+    return {day: monday if day == "monday" else DayRoutine() for day in DAYS}
+
+
 def seed(db, *names: str) -> None:
-    store = Store(symptoms="rougeurs")
-    store.save_version({"monday": DayRoutine(morning=[RoutineItem(name=n) for n in names])})
-    save_store(db, store)
+    db.write_profile("rougeurs", "")
+    repository.save_version(db, week(*names))
 
 
 def test_a_request_needs_a_valid_token(db, monkeypatch):
     client = TestClient(api.app)
-    assert client.get("/store").status_code == 401
-    assert client.get("/store", headers={"Authorization": "Basic x"}).status_code == 401
+    assert client.get("/export").status_code == 401
+    assert client.get("/export", headers={"Authorization": "Basic x"}).status_code == 401
 
     def from_access_token(token):
         if token != "bon":
@@ -56,17 +61,17 @@ def test_a_request_needs_a_valid_token(db, monkeypatch):
         return db
 
     monkeypatch.setattr(supa, "from_access_token", from_access_token, raising=False)
-    assert client.get("/store", headers={"Authorization": "Bearer faux"}).status_code == 401
-    assert client.get("/store", headers={"Authorization": "Bearer bon"}).status_code == 200
+    assert client.get("/export", headers={"Authorization": "Bearer faux"}).status_code == 401
+    assert client.get("/export", headers={"Authorization": "Bearer bon"}).status_code == 200
 
 
-def test_routine_save_and_store_read(client):
-    week = {"monday": {"morning": [{"name": "Cleanser"}]}}
-    assert client.put("/routine", json={"days": week}).json() == {"version": 1}
-    assert client.put("/routine", json={"days": week}).json() == {"version": None}
+def test_routine_save_and_export(client):
+    days = {"monday": {"morning": [{"name": "Cleanser"}]}}
+    assert client.put("/routine", json={"days": days}).json() == {"version": 1}
+    assert client.put("/routine", json={"days": days}).json() == {"version": None}
     assert client.put("/routine", json={"days": {"lundi": {}}}).status_code == 422
 
-    store = client.get("/store").json()
+    store = client.get("/export").json()
     assert [v["version"] for v in store["versions"]] == [1]
     assert len(store["versions"][0]["days"]) == 7
 
@@ -77,52 +82,90 @@ def test_routine_is_bounded_and_blank_names_dropped(client, db):
     assert client.put("/routine", json={"days": too_many}).status_code == 422
     assert client.put("/routine", json={"days": too_long}).status_code == 422
 
-    week = {"monday": {"morning": [{"name": "  Cleanser "}, {"name": "  "}]}}
-    assert client.put("/routine", json={"days": week}).json() == {"version": 1}
-    assert load_store(db).current().days["monday"].active_names("morning") == ["Cleanser"]
-
-
-def test_an_unreadable_store_is_never_overwritten(client, db):
-    db.store = {"versions": "pas une liste"}
-
-    response = client.put("/context", json={"symptoms": "rougeurs"})
-
-    assert response.status_code == 500
-    assert "Rien n'a été modifié" in response.json()["detail"]
-    assert db.store == {"versions": "pas une liste"}
+    days = {"monday": {"morning": [{"name": "  Cleanser "}, {"name": "  "}]}}
+    assert client.put("/routine", json={"days": days}).json() == {"version": 1}
+    current = repository.current_version(db)
+    assert current.days["monday"].active_names("morning") == ["Cleanser"]
 
 
 def test_context_is_capped(client, db):
     assert client.put("/context", json={"symptoms": "x" * 2001}).status_code == 422
     assert client.put("/context", json={"symptoms": "rougeurs"}).status_code == 204
-    assert load_store(db).symptoms == "rougeurs"
+    assert repository.load_context(db) == ("rougeurs", "")
 
 
-def test_analysis_is_saved_with_the_renamed_products(client, db):
+def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, db):
     seed(db, "Cleanser")
     response = client.post("/analyses", json={"kind": "symptoms"})
 
-    assert response.status_code == 200
-    assert response.json()["score"] == 6
-    store = load_store(db)
-    assert len(store.analyses) == 1
-    assert store.versions[0].products() == ["renseigne"]
+    # The TestClient runs the background task before returning: the job is already done.
+    assert response.status_code == 202
+    job = response.json()
+    assert (job["status"], job["kind"], job["routine_version"]) == ("running", "symptoms", 1)
+    assert len(db.analysis_rows) == 1
+    assert db.analysis_rows[0]["score"] == 6
+    assert db.jobs[0]["status"] == "done"
+    assert db.jobs[0]["analysis_id"] == db.analysis_rows[0]["id"]
+    assert db.jobs[0]["finished_at"] is not None
+    assert client.get("/export").json() == repository.export(db).model_dump(mode="json")
+    assert repository.current_version(db).products() == ["renseigne"]
     assert db.used["analyses"] == 1
+
+
+def test_one_running_analysis_per_account_costs_no_second_credit(client, db):
+    seed(db, "Cleanser")
+    db.start_job("symptoms", 1)
+
+    response = client.post("/analyses", json={"kind": "symptoms"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Une analyse est déjà en cours."
+    assert db.used["analyses"] == 0
+    assert len(db.jobs) == 1
+
+
+def test_a_stale_running_job_is_reclaimed(client, db):
+    seed(db, "Cleanser")
+    db.start_job("symptoms", 1)
+    db.jobs[0]["created_at"] -= timedelta(minutes=11)
+
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert [j["status"] for j in db.jobs] == ["failed", "done"]
+    assert db.jobs[0]["error"] == jobs.INTERRUPTED
+
+
+def test_startup_fails_the_jobs_a_restart_killed(monkeypatch):
+    calls = []
+    monkeypatch.setattr(supa, "interrupt_running_jobs", calls.append)
+    monkeypatch.delenv("FLY_MACHINE_ID", raising=False)
+    with TestClient(api.app):  # a local API shares the production database: no sweep
+        pass
+    assert calls == []
+
+    monkeypatch.setenv("FLY_MACHINE_ID", "machine")
+    with TestClient(api.app):
+        pass
+    assert calls == [jobs.INTERRUPTED]
+
+    def down(error):
+        raise RuntimeError("Supabase injoignable")
+
+    monkeypatch.setattr(supa, "interrupt_running_jobs", down)
+    with TestClient(api.app) as client:  # the API still starts
+        assert client.get("/health").status_code == 200
 
 
 def test_analysis_keeps_what_was_edited_during_the_run(client, db, llm):
     seed(db, "Cleanser")
 
     def edit():
-        store = load_store(db)
-        store.symptoms = "modifié pendant l'analyse"
-        store.save_version({"monday": DayRoutine(morning=[RoutineItem(name="Toner")])})
-        save_store(db, store)
+        db.write_profile("modifié pendant l'analyse", "")
+        repository.save_version(db, week("Toner"))
 
     llm.during = edit
-    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 200
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
 
-    store = load_store(db)
+    store = repository.export(db)
     assert store.symptoms == "modifié pendant l'analyse"
     assert [v.products() for v in store.versions] == [["renseigne"], ["Toner"]]
     assert store.analyses[0].routine_version == 1
@@ -134,6 +177,7 @@ def test_nothing_to_analyse_costs_no_quota(client, db, kind):
         seed(db, "Cleanser")  # a routine, but no symptom analysis to review it against
     assert client.post("/analyses", json={"kind": kind}).status_code == 422
     assert db.used["analyses"] == 0
+    assert db.jobs == []
 
 
 def test_quota_and_kill_switch(client, db, monkeypatch):
@@ -142,13 +186,46 @@ def test_quota_and_kill_switch(client, db, monkeypatch):
     response = client.post("/analyses", json={"kind": "symptoms"})
     assert response.status_code == 429
     assert "Limite de 5 analyses" in response.json()["detail"]
+    # The job was opened before the quota said no: closed at once, so it blocks nothing.
+    assert db.jobs[-1]["status"] == "failed"
+    assert db.jobs[-1]["error"] == response.json()["detail"]
 
     db.used["analyses"], db.service_exhausted = 0, True
-    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
+    response = client.post("/analyses", json={"kind": "symptoms"})
+    assert response.status_code == 503
+    assert response.json()["code"] == "service_busy"
 
     monkeypatch.setenv("SKINCARE_PAUSED", "1")
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 503
     assert client.post("/chat", json={"routine_version": 1, "question": "?"}).status_code == 503
+
+
+def test_quota_refusal_survives_a_failed_job_update(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    db.used["analyses"] = 5
+
+    def down(job_id, error):
+        raise RuntimeError("Supabase injoignable")
+
+    monkeypatch.setattr(db, "fail_job", down)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 429
+
+
+def test_a_saved_analysis_is_never_marked_failed(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    finish = db.finish_job
+    calls = []
+
+    def flaky(job_id, analysis_id):
+        calls.append(job_id)
+        if len(calls) == 1:
+            raise RuntimeError("PostgREST blip")
+        finish(job_id, analysis_id)
+
+    monkeypatch.setattr(db, "finish_job", flaky)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert db.jobs[0]["status"] == "done"
+    assert len(db.analysis_rows) == 1
 
 
 def test_agent_failure_does_not_leak(client, db, llm):
@@ -158,10 +235,10 @@ def test_agent_failure_does_not_leak(client, db, llm):
         raise RuntimeError("https://secret-endpoint.azure.com down")
 
     llm.during = boom
-    response = client.post("/analyses", json={"kind": "symptoms"})
-    assert response.status_code == 502
-    assert "secret-endpoint" not in response.text
-    assert load_store(db).analyses == []
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert db.jobs[0]["status"] == "failed"
+    assert db.jobs[0]["error"] == jobs.FAILED
+    assert db.analysis_rows == []
 
 
 def test_chat_answers_and_spends_quota(client, db):
@@ -171,6 +248,16 @@ def test_chat_answers_and_spends_quota(client, db):
     client.post("/analyses", json={"kind": "symptoms"})
 
     assert client.post("/chat", json=question).json() == {"reply": "Espace le rétinol."}
-    assert [m.role for m in load_store(db).messages_for(1)] == ["user", "assistant"]
+    assert [m.role for m in repository.messages_for(db, 1)] == ["user", "assistant"]
     db.used["chat_messages"] = 30
     assert client.post("/chat", json=question).status_code == 429
+
+
+def test_the_schema_carries_the_computed_labels():
+    """The front's types are generated from it: without them it would re-derive labels."""
+    schemas = api.app.openapi()["components"]["schemas"]
+
+    assert "when" in schemas["Adjustment"]["properties"]
+    assert "level" in schemas["Analysis"]["properties"]
+    assert "status_label" in schemas["CauseReview"]["properties"]
+    assert {"Store", "RoutineOut", "ChatOut", "AnalysisJob"} <= schemas.keys()

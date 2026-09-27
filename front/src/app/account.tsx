@@ -1,0 +1,112 @@
+import { router } from "expo-router";
+import { useState } from "react";
+
+import { AccountRow } from "@/components/account/AccountRow";
+import { AccountSection } from "@/components/account/AccountSection";
+import { DeleteSheet } from "@/components/account/DeleteSheet";
+import { ProfileSheet } from "@/components/account/ProfileSheet";
+import { analysesLabel, creditsLabel, messagesLabel } from "@/components/account/quotaLabels";
+import { ThemeChoice } from "@/components/account/ThemeChoice";
+import { BackLink } from "@/components/BackLink";
+import { ErrorText } from "@/components/ErrorText";
+import { Header } from "@/components/Header";
+import { Screen } from "@/components/Screen";
+import { Text } from "@/components/Text";
+import { exportAccount } from "@/hooks/accountExport";
+import { useAccountQuotas } from "@/hooks/accountQuotas";
+import { useProfile } from "@/hooks/useProfile";
+import { useRoutineVersions } from "@/hooks/useRoutineVersions";
+import { maskEmail } from "@/lib/format";
+import { useSession } from "@/lib/session";
+import { supabase } from "@/lib/supabase";
+
+type OpenSheet = "profile" | "delete" | null;
+
+export default function Account() {
+  const { session } = useSession();
+  const context = useProfile();
+  const versions = useRoutineVersions();
+  const quotas = useAccountQuotas();
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const [exportError, setExportError] = useState<Error | null>(null);
+
+  const latest = versions.data?.at(-1);
+  const profile = context.data?.profile ?? "";
+  const email = session?.user.email;
+
+  const onExport = () => {
+    setExportError(null);
+    exportAccount().catch(() => setExportError(new Error("L’export a échoué. Réessaie.")));
+  };
+
+  return (
+    <Screen
+      header={
+        <Header back>
+          <BackLink label="Ma peau" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+        </Header>
+      }
+      contentClassName="gap-[26px] pt-1 pb-8"
+    >
+      <Text variant="title">Compte</Text>
+
+      <AccountSection
+        title="Aujourd’hui"
+        footnote="Remis à zéro chaque jour à minuit. Les crédits offerts servent une fois le quota atteint."
+      >
+        <AccountRow label="Analyses" value={quotas.data ? analysesLabel(quotas.data.analyses) : "…"} />
+        <AccountRow label="Messages" value={quotas.data ? messagesLabel(quotas.data.chat_messages) : "…"} />
+        <AccountRow label="Crédits offerts" value={quotas.data ? creditsLabel(quotas.data) : "…"} />
+      </AccountSection>
+      <ErrorText error={quotas.error} />
+
+      <AccountSection
+        title="Profil de peau · facultatif"
+        footnote="Chaque réponse affine les conseils. Jamais de nom ni de coordonnées."
+      >
+        {/* One free-text field, not the mockup's four structured rows (âge, type, ville…). */}
+        <AccountRow
+          label="Mon profil"
+          value={profile || "Non précisé"}
+          valueLines={1}
+          onPress={context.data ? () => setSheet("profile") : undefined}
+        />
+      </AccountSection>
+
+      <AccountSection title="Apparence">
+        <ThemeChoice />
+      </AccountSection>
+
+      <AccountSection title="Routine">
+        <AccountRow
+          label="Historique des versions"
+          value={latest ? `V${latest.version}` : "Aucune"}
+          onPress={latest ? () => router.navigate({ pathname: "/routine", params: { history: "1" } }) : undefined}
+        />
+      </AccountSection>
+
+      <AccountSection title="Mes données">
+        <AccountRow label="Exporter mes données" onPress={onExport} />
+        <AccountRow label="Confidentialité" onPress={() => router.push("/privacy")} />
+        <AccountRow label="Mentions légales" onPress={() => router.push("/legal")} />
+      </AccountSection>
+      <ErrorText error={exportError} />
+
+      <AccountSection>
+        <AccountRow label="Se déconnecter" onPress={() => supabase.auth.signOut()} />
+        <AccountRow label="Supprimer mon compte" danger onPress={() => setSheet("delete")} />
+      </AccountSection>
+
+      {email ? (
+        <Text variant="cap" className="text-center">
+          Connexion : {maskEmail(email)}
+        </Text>
+      ) : null}
+
+      {sheet === "profile" && context.data ? (
+        <ProfileSheet profile={profile} symptoms={context.data.symptoms} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === "delete" ? <DeleteSheet onClose={() => setSheet(null)} /> : null}
+    </Screen>
+  );
+}

@@ -1,0 +1,383 @@
+# Roadmap
+
+Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 26/09/2026).
+
+## Contrainte structurante
+
+**Pas de monétisation avant 2027.** L'ouverture d'une micro-entreprise avec ACRE/ARCE doit
+attendre 2027, et facturer sans structure n'est pas envisageable. Donc jusque-là :
+
+- version **web, gratuite, sans aucun paiement** — pas de Stripe, pas d'abonnement, pas
+  d'achat in-app, rien à préparer côté facturation ;
+- pas de store : sans revenu, le coût de conformité (règles santé, contenu IA, achats
+  in-app) n'achète rien ;
+- **le corollaire qui fait mal** : chaque utilisateur coûte de l'argent en appels modèle
+  et rien ne rentre. Le bridage n'est pas une précaution, c'est la condition de survie du
+  projet en 2026.
+
+Ce que 2026 doit produire : des utilisateurs, une boucle d'évaluation qui tourne, et une
+longue traîne SEO qui se construit. De quoi monétiser en 2027 sur un produit déjà validé
+plutôt que sur une intuition.
+
+---
+
+## Lot 1 — Ouvrir au public (bloquant, rien ne part sans ça)
+
+- [x] **Supabase dès le départ** : Postgres + auth + RLS dans un seul service. La RLS fait
+      le cloisonnement par utilisateur sans l'écrire à la main.
+- [x] **Migrer le store SQLite vers Postgres** avec un `user_id`. Le blob JSON mono-ligne
+      convenait à un fichier local, plus à plusieurs utilisateurs.
+- [x] **Quotas par utilisateur et par jour** : nombre d'analyses, nombre de messages de
+      chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
+- [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
+      redéploiement.
+- [ ] **Alerte de budget Azure** : à créer dans le portail Azure (Cost Management →
+      Budgets), rien à coder. Reportée tant que le seul utilisateur est le propriétaire ;
+      à faire **avant** d'inviter qui que ce soit, le plafond global ne remplaçant pas
+      une alerte sur la facture réelle.
+- [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
+      partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
+      — sinon le chat devient un LLM gratuit pour le premier venu.
+- [x] **Masquer les données personnelles dans les traces Langfuse** (paramètre `mask` du
+      SDK). Aujourd'hui symptômes et profil partent en clair : sur des inconnus, ce sont
+      des données de santé chez un tiers.
+- [x] **Positionnement non médical** : reformuler l'UX et les prompts en « suggestions » et
+      « pistes », jamais « diagnostic ». Avertissement visible.
+- [x] **Anonymisation** : ne demander aucune donnée identifiante, profil en texte libre
+      sans nom. Moins on stocke, moins il y a à protéger.
+- [x] **RGPD, même sans monétisation** : politique de confidentialité et suppression de
+      compte dans l'onglet « Mon compte », sous-traitants déclarés (Azure, Langfuse,
+      Supabase — base en `eu-west-1`, vérifié).
+- [x] **SMTP applicatif** : Resend, expéditeur `noreply@mail.tony-lucas.com`. Le service
+      intégré de Supabase ne livrait qu'aux membres de l'organisation.
+- [x] **Délivrabilité** : DMARC de `tony-lucas.com` (couvre le sous-domaine), modèle de
+      confirmation en français en place (`supabase/templates/confirmation.html`). Le reste
+      est de la réputation de domaine neuf, qui se construit avec le temps.
+
+### Avant de déployer
+
+- [x] **Plafond global quotidien** : 100 analyses et 1 000 messages par jour pour
+      l'ensemble des comptes, en plus des 5 et 30 par compte. Le quota par compte seul ne
+      bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
+      compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
+- [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
+      éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
+      à un compte. Voir le README.
+- [x] **Ne pas montrer les erreurs techniques** : `showErrorDetails = "none"`, messages
+      génériques à l'écran et détail dans les logs. Seuls les messages de Supabase Auth,
+      écrits pour l'utilisateur final, restent affichés. `make run` rétablit les détails
+      en local.
+- [x] **Export des données** (RGPD, portabilité) : bouton dans « Mon compte », JSON qui
+      se recharge tel quel.
+- [x] **Mots de passe** : longueur minimale 10. La protection contre les mots de passe
+      compromis (HaveIBeenPwned) n'existe pas en plan gratuit : à activer si le projet
+      passe en Pro.
+- [x] **Mentions légales** (LCEN) : éditeur, hébergeurs de l'app (Fly.io) et des données
+      (Supabase), sur l'écran de connexion et dans « Mon compte ». Fly.io ne publie pas
+      de numéro de téléphone, seul `legal@fly.io` est donné.
+- [x] **Politique de confidentialité complétée** (RGPD art. 13) : responsable du
+      traitement, finalités, bases légales, durée de conservation, transferts, droits,
+      recours CNIL.
+- [x] **Consentement explicite aux données de santé** (RGPD art. 9.2.a) : case
+      obligatoire à l'inscription, date enregistrée dans le compte
+      (`health_data_consent_at`). Sans elle, aucun compte n'est créé.
+- [x] **Traitement du modèle dans l'UE** : ressource Foundry en `swedencentral`, et
+      déploiement `gpt-6-luna` passé de `GlobalStandard` (traitement possible partout
+      dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
+      groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
+- [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
+      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
+      `routine-review` v1. Posture et garde-fou présents une fois chacun.
+
+- [x] **Déployer** : Fly.io, https://skincare-agent.fly.dev, une machine à Paris, 512 Mo.
+      Streamlit tel quel — ne pas réécrire l'UI pour obtenir cinq utilisateurs, la
+      réécrire quand ces cinq-là diront que c'est l'UI le problème.
+- [ ] **Site URL Supabase** sur `https://skincare-agent.fly.dev` (`localhost:8501` en
+      Redirect URL pour le développement).
+- [ ] **Domaine à soi** (facultatif) : `fly certs add` sur un sous-domaine de
+      `tony-lucas.com`.
+
+### Résultat structuré
+
+- [ ] **Structurer la réponse de l'agent pour l'écran de résultat des maquettes** : causes
+      avec vraisemblance, ajustements avec priorité, jour et moment typés, nom saisi
+      conservé. Schéma cible, compatibilité des analyses passées et ordre dans
+      [RESULTAT.md](RESULTAT.md). À faire avant les garde-fous. Étape 1 (schéma, prompts,
+      compatibilité) faite le 25/09/2026 ; reste l'affichage.
+- [ ] **Suggestions à la saisie d'un produit** (écran V2 « Ajout d'un produit ») : proposer
+      les produits dont la fiche est déjà dans le cache partagé (« Fiche déjà prête »), et
+      garder le libellé tel quel sinon. `product_names()` existe ; il plafonne à 1000
+      lignes (voir la dette), donc une recherche par préfixe côté base quand le cache
+      grossit.
+
+### Garde-fous de l'analyse
+
+- [ ] **Tous les cas où une analyse ne peut pas aboutir normalement** : entrée vide ou
+      démesurée, produit introuvable ou médicament, signe médical, mineur, contenu
+      inapproprié, pannes de service. Liste complète, décisions et ordre de mise en œuvre
+      dans [GUARDRAILS.md](GUARDRAILS.md). Principe : le front évite d'appeler l'agent pour
+      rien, le serveur refait les contrôles qui engagent le coût ou la loi.
+
+## Front V2 — Expo + NativeWind (en cours)
+
+Le vrai front remplace Streamlit (supprimé du dépôt le 26/09/2026), d'après la page V2 des
+[maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk). Export web d'abord ; le
+code reste compatible natif, pour que l'app mobile ne soit qu'un build (lot 5).
+
+Règles déjà tranchées :
+- **Aucun secret dans le front** : supabase-js avec l'URL et la clé publishable.
+- **Lectures en direct dans Supabase** (une table par ressource, `products`, quotas), **écritures
+  toujours par l'API** avec le jeton de la personne. Les comptes connectés n'ont que la
+  lecture.
+- **Les libellés viennent des données** (`when`, `level`, `status_label`), jamais
+  recalculés côté front.
+- **La routine reste stockée sur 7 jours** ; « chaque jour + exceptions » se déduit à
+  l'affichage.
+
+- [x] **Extraire l'API** (FastAPI, `api.py`, 26/09/2026) : `GET /store`, `PUT /routine`,
+      `PUT /context`, `POST /analyses`, `POST /chat`. Le front lit Supabase en direct,
+      toute écriture passe par l'API ; les comptes connectés n'ont plus que la lecture
+      (migration `server_only_writes`), le serveur écrit avec la clé secrète. Les libellés
+      (`when`, `level`, `status_label`) sont sérialisés avec les modèles. Vérifié de bout
+      en bout avec un compte temporaire, un vrai jeton et Azure.
+- [x] **Plan et squelette** (26/09/2026) : plan dans [FRONT.md](FRONT.md), app Expo dans
+      `front/` (projet npm autonome), NativeWind avec les tokens de la maquette V2 en
+      variables clair/sombre, Bricolage Grotesque, onglets Ma peau · Routine · Chat.
+      Types générés par `make types` (OpenAPI de l'API, tables Supabase), client
+      `openapi-fetch`. `models.py` découpé en paquet `models/`, routes de l'API typées.
+      **Streamlit supprimé** (`app.py`, `.streamlit/`, dépendances) : l'image sert
+      désormais l'API seule. La production sur Fly fait encore tourner l'ancienne image
+      Streamlit jusqu'au prochain déploiement de l'API et à l'hébergement du front.
+      Reste : la largeur condensée des titres de la maquette (`font-stretch: 75%`) n'est
+      pas appliquée, largeur normale pour l'instant (voir FRONT.md).
+- [x] **Connexion** (26/09/2026) : inscription avec consentement santé obligatoire,
+      e-mail à confirmer (renvoi du lien après 60 s), connexion, session supabase-js,
+      déconnexion. Erreurs de Supabase Auth traduites en français. Reste : pas de « mot
+      de passe oublié » (absent des maquettes) ; sur natif, rien ne transforme le lien de
+      confirmation en session (le web le fait seul).
+- [ ] **Écrans**, dans l'ordre du parcours :
+  - [x] Routine et Ajout d'un produit (26/09/2026) : « Chaque jour » + « Les jours qui
+        changent », vue d'un jour, historique des versions en lecture. La base est ce qui
+        figure sur les 7 jours, avec l'état qu'il a la plupart des jours (sinon désactiver
+        le Rétinol un mardi le sortirait de la base). Les taps et ajouts modifient un
+        brouillon ; « Enregistrer » crée la version, « Annuler » le jette. Ma peau signale
+        un brouillon non enregistré.
+  - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
+        modifiables, relance en évaluation quand la routine a changé.
+  - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
+        L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
+        l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration
+        poussée et types régénérés le 26/09/2026 ; l'API doit être déployée avec elle
+        avant que le front puisse lancer une analyse.
+  - [x] Résultat et Évaluation d'une routine (26/09/2026).
+  - [x] Chat (26/09/2026) : un fil par version de routine analysée. Réponses mises en
+        forme en Markdown (`react-native-marked`) ; seuls les liens `http(s)` s'ouvrent,
+        aucune image n'est chargée.
+  - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
+        Système / Clair / Sombre, export JSON, suppression, mentions légales et
+        confidentialité. Reste : les champs structurés de la maquette V1 (âge, type de
+        peau, ville, grossesse) n'existent pas côté serveur, le profil reste un texte
+        libre ; « Utiliser un crédit offert » n'a pas d'endpoint.
+  - [ ] Faire relire à Tony les textes écrits sans maquette (titre de connexion, chat
+        vide, suggestions du chat, accueil sans analyse, écrans d'erreur 401 et 422) et
+        la confidentialité réécrite (export, stockage sur l'appareil au lieu du cookie).
+  - [ ] Vérifier chaque écran rendu, avec un compte connecté et de vraies données, contre
+        les maquettes : rien n'a encore été regardé à l'écran.
+- [x] **États** (26/09/2026) : premier lancement, quota du jour, service saturé (503
+      `service_busy`) ou suspendu, session expirée, analyse échouée, hors ligne pendant
+      une analyse. Reste : pas d'écran hors ligne général (seuls l'analyse et les erreurs
+      de chargement le signalent) ; le panneau « Arrêtée à 5 produits sur 8 » attend la
+      progression en direct.
+- [ ] **Héberger l'API et le front web** (Fly), régler `SKINCARE_CORS_ORIGINS`, la
+      *Site URL* et les *Redirect URLs* de Supabase (encore réglées pour Streamlit), puis
+      retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
+      mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
+- [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
+      la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
+- [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
+      sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
+      graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
+      l'API et le front ci-dessus ; l'écran d'attente simple tient lieu d'ici là.
+- [ ] *Plus tard* : refus pour signe médical (étape 4 de [GUARDRAILS.md](GUARDRAILS.md)),
+      suggestions de produits à la saisie.
+
+## Lot 2 — La boucle d'itération
+
+L'outillage est déjà à moitié en place : chaque génération est tracée et liée à la version
+de prompt qui l'a produite. Il manque le signal.
+
+- [ ] **Signaux implicites**, gratuits et non biaisés, déduits de données déjà stockées :
+      - `analysis_rerun_within_5min` — relancer aussitôt = la réponse n'allait pas ;
+      - `chat_followup_count` — trois questions = l'analyse n'était pas claire ;
+      - `adjustment_applied` — l'ajustement se retrouve dans la version suivante de la
+        routine. **Le vrai signal de valeur** : le conseil a-t-il été suivi, pas a-t-il plu.
+- [ ] **Pouce haut/bas** sur une analyse, envoyé comme score Langfuse. Explicite, rare,
+      biaisé vers les mécontents, mais sans ambiguïté.
+- [ ] **Nommer les scores d'après le signal observé**, jamais d'après la qualité espérée
+      (`analysis_rerun`, pas `quality`).
+- [ ] **File d'annotation Langfuse** : écrire les critères *avant* d'annoter (le score
+      est-il cohérent avec les causes ? l'ajustement est-il faisable ? une
+      contre-indication a-t-elle été ratée ?), puis annoter les échecs et les cas ambigus,
+      pas un échantillon aléatoire. 60 traces choisies valent mieux que 500 au hasard.
+- [ ] **Juge LLM calibré** : le construire, vérifier qu'il est d'accord avec les
+      annotations manuelles, et seulement alors le laisser noter tout le reste.
+- [ ] **Label `staging` distinct de `production`** sur les prompts. Aujourd'hui modifier un
+      prompt change le comportement de tous les utilisateurs en 5 minutes, sans test.
+- [ ] **Jeu d'évaluation** qui barre la route à une régression avant publication d'un
+      prompt.
+- [ ] *À un moment* : faire caler les critères d'évaluation par un dermatologue, ne
+      serait-ce qu'une session sur 30 cas. L'annotation ne vaut que ce que vaut
+      l'expertise de celui qui annote.
+
+## Lot 3 — Acquisition, sans budget
+
+- [ ] **Une page publique par produit**, générée depuis le cache produits. Objectif :
+      capter une recherche qui existe déjà (« composition [produit] », « [produit]
+      ingrédients », « [produit] comédogène »). La page est l'hameçon, l'app est le
+      produit. Le contenu se construit tout seul pendant l'usage.
+- [ ] Communautés où l'on est déjà présent, subreddits skincare (apporter de la valeur
+      avant toute promo), contenu court (la portée organique y est encore réelle).
+- [ ] Product Hunt : un coup unique pour les premiers utilisateurs, pas un canal. Ne rien
+      bâtir dessus.
+- [ ] **Pas de publicité payante.** Elle amplifie un produit qui convertit déjà ; avant
+      ça, elle achète du bruit et empêche de distinguer un mauvais ciblage d'un produit
+      qui ne retient pas.
+
+## Lot 4 — 2027, monétisation
+
+- [ ] Ouverture de la micro-entreprise, ACRE/ARCE — à caler avec un conseiller France
+      Travail, et en fonction de la date de fin des droits.
+- [ ] Chat limité en gratuit, payant au-delà. Le même mécanisme sert de garde-fou de coût
+      et de proposition commerciale.
+- [ ] Paiement web (le portage salarial ne couvre pas la vente d'un abonnement à des
+      particuliers : pas de mission, pas de client pro).
+- [ ] Conditions générales, mentions légales, TVA.
+
+## Lot 5 — Natif et stores, seulement si la traction le justifie
+
+Le front Expo existe déjà (voir « Front V2 ») : le natif n'est plus qu'un build, plus
+ce qui suit.
+
+- [ ] Analyse en tâche de fond + notification push : une minute de spinner sur mobile,
+      c'est une désinstallation.
+- [ ] Store : comptes développeur, règles santé, politique contenu IA (moyen de signaler
+      une réponse problématique), achat in-app obligatoire pour du contenu numérique,
+      « Sign in with Apple » si une connexion tierce est proposée.
+- [ ] Ne **pas** emballer la PWA dans une coquille web : Apple rejette les wrappers au
+      titre de la fonctionnalité minimale. La route du store, c'est une vraie UI native.
+
+## Fonctionnalités à venir, pas encore planifiées
+
+- [ ] **Page « Mes produits »** : tous les produits de la personne, qu'elle gère à un seul
+      endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans
+      les mettre dans une routine (le flacon en réserve, le produit mis de côté).
+      Aujourd'hui un produit n'existe qu'à l'intérieur d'une version de routine
+      (`routine_items`, qui suffit à amorcer la liste) : il faut une table propre au
+      compte (`user_products`), alimentée
+      automatiquement par la routine, et dans laquelle l'ajout à la routine vient piocher
+      (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
+      de « Mes produits ».
+- [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
+      page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
+      mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).
+- [ ] *Plus tard* : **questions de profil, à l'onboarding puis dans le chat**. Quelques
+      questions à l'inscription (type de peau, sensibilité, contexte), dont les réponses se
+      retrouvent et se modifient dans le profil ; ensuite, l'assistant du chat peut en poser
+      d'autres, avec des réponses proposées à toucher plutôt qu'à écrire. Ces réponses
+      alimentent les analyses. Suppose des champs de profil structurés (aujourd'hui un seul
+      texte libre) ; mêmes règles que le reste : aucune donnée identifiante, posture non
+      médicale.
+
+---
+
+## Dette technique connue
+
+- [x] **Sortir du blob `stores.data`** (26/09/2026, option A de [STOCKAGE.md](STOCKAGE.md)) :
+      `profiles`, `routine_versions` + `routine_items`, `analyses` (résultat en `jsonb`),
+      `chat_messages` ; `stores` supprimée sans reprise (un seul compte). Le front lit une
+      ressource par requête, avec un cache react-query par ressource. Vérifié sur un
+      Supabase local (migration, RLS, advisors, API et écrans avec un compte de test).
+- [ ] **Pousser la migration `store_tables`** (`make db`, puis `make types`) et déployer
+      l'API dans la foulée : la migration supprime `stores` et vide `analysis_jobs`, et
+      l'API précédente ne sait lire que le blob.
+- [ ] **Fiche produit enregistrée sous le nom choisi par le modèle** : la recherche met
+      en cache la fiche sous le nom saisi *et* sous `info.name`, que le modèle a écrit à
+      partir d'un libellé choisi par l'utilisateur. Une injection réussie pourrait donc
+      déposer une fiche fausse sous le nom d'un vrai produit, lue par tous. Bornée par le
+      cadrage `[[[ ]]]` et la consigne, pas impossible. Parade : ne mettre en cache que
+      sous le nom saisi, ou relire les fiches avant de les partager.
+- [x] **Jeton expiré pendant une longue analyse** (26/09/2026) : l'analyse tourne en tâche
+      de fond et lit puis écrit avec la clé secrète, filtrée sur l'utilisateur vérifié à
+      l'arrivée (`Database.detached`) ; le jeton ne sert plus qu'à la requête initiale.
+
+- [ ] **Le nœud `research` est séquentiel** : un appel modèle par produit, l'un après
+      l'autre, d'où une analyse d'environ une minute. Le paralléliser est le gain le plus
+      immédiat.
+- [x] **Deux onglets ouverts, une écriture perdue** (26/09/2026) : réglé par les tables,
+      chaque ajout est une insertion. Reste un cas bénin : deux enregistrements identiques
+      simultanés de la routine font deux versions identiques.
+- [ ] **Une analyse échouée ou interrompue consomme son crédit.** Côté serveur, c'est
+      désormais une tâche (26/09/2026, table `analysis_jobs`) :
+      `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
+      `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
+      crédit débité). Un redémarrage sur Fly clôt les tâches orphelines au démarrage
+      (seulement là, `FLY_MACHINE_ID` : une API locale partage la base de production ;
+      une seule machine, une vraie file s'il y en a plusieurs). Une fin tardive ne
+      rouvre jamais une tâche déjà close, et une analyse enregistrée n'est jamais
+      marquée en échec. Le front traite une tâche `running` de plus de 10 min comme
+      échouée, et chaque appel au modèle a un délai de 120 s. Reste : rembourser le
+      crédit d'une analyse échouée.
+      Réglés au passage : le **double clic sur « Lancer l'analyse »** ne consomme plus deux
+      crédits (le front ignore le second tap, la base refuse la seconde tâche avant tout
+      débit), et le **rechargement** ne relance plus rien : l'URL porte `?job=<id>`, plus
+      de `?run=` à retirer. Plafonds connus : tâches de fond dans le processus d'une seule
+      machine, aucun crédit rendu en cas d'échec, table `analysis_jobs` jamais purgée.
+- [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
+      boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
+      brouillon vit en mémoire : un rechargement de la page le perd.
+- [ ] **Trous des types générés** : `ProductInfo.entered_name` (en `SkipJsonSchema`)
+      manque au schéma OpenAPI, le front le lit par un type local ; la colonne `result`
+      d'`analyses` est un `Json` pour Supabase, que `lib/rows.ts` convertit sans
+      vérification. À déclarer dans le schéma de sortie de l'API.
+- [ ] **Petits manques des composants partagés**, contournés par des copies locales :
+      `Chip` sans icône après le libellé, `Button` sans variante « danger », `Tag` sans
+      variante « seulement ce jour ».
+- [ ] **Dates par `Intl`** (`toLocaleDateString('fr-FR')`) : à vérifier sous Hermes
+      avant le build natif.
+- [ ] `front/AGENTS.md` et `front/CLAUDE.md` viennent du modèle Expo, en anglais : à
+      traduire ou supprimer.
+- [ ] **Le rapprochement de produits charge toute la table** et PostgREST la coupe à
+      1 000 lignes : passé ce seuil, un produit pourtant en cache cesse d'être trouvé,
+      silencieusement. À basculer côté serveur (`pg_trgm` + une RPC).
+- [ ] **`config.toml` n'est pas aligné sur le projet distant** : un `supabase config
+      push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
+      en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
+- [ ] **Rien ne purge l'historique.** Versions, analyses, messages et `analysis_jobs`
+      s'accumulent. Ce n'est plus relu en entier à chaque écran, et une purge par
+      ancienneté est désormais une simple requête planifiée : reste à fixer la durée de
+      conservation (la politique de confidentialité en annonce une). Le front charge encore
+      toutes les versions avec leurs étiquettes et tous les messages d'une version
+      (commentaires `ponytail:`), à paginer si ça grossit.
+- [ ] **Le cache produits est global** en multi-utilisateur — c'est le meilleur levier
+      de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
+      partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À
+      auditer ou versionner.
+- [ ] **La recherche web est déléguée au modèle** (commentaire `ponytail:` dans
+      `agent.py`). Brancher un vrai outil de recherche si la qualité des sources déçoit.
+- [ ] `LANGFUSE_BASE_URL` est lu par le SDK, mais la doc Langfuse parle de
+      `LANGFUSE_HOST`. Sans conséquence aujourd'hui, à renommer avant tout passage sur une
+      instance auto-hébergée.
+
+## Écarté, et pourquoi
+
+- **Le store en 2026** : coût de conformité intégral avant le premier utilisateur, délai de
+  review entre chaque idée, découverte nulle pour une app inconnue.
+- **Ionic / Capacitor** : le wrapper web est de toute façon rejeté par Apple, et la route
+  native se fera en React Native.
+- **La publicité payante** : voir lot 3.
+- **Le portage salarial** pour monétiser : ne couvre pas la vente à des particuliers.
+- **Une API météo** pour le climat : le modèle déduit climat et ensoleillement de la ville
+  saisie. Une dépendance, une clé et un point de panne pour une information déjà obtenue.
+- **Les photos de peau** : ça fait basculer d'un cran (stockage d'images de santé,
+  modération, exigences de sécurité). À décider consciemment, pas par glissement.

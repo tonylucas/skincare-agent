@@ -1,0 +1,65 @@
+// Per-icon imports: Metro does not tree-shake the lucide barrel.
+import ArrowUp from "lucide-react-native/icons/arrow-up";
+import Check from "lucide-react-native/icons/check";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import ChevronUp from "lucide-react-native/icons/chevron-up";
+import Eye from "lucide-react-native/icons/eye";
+import EyeOff from "lucide-react-native/icons/eye-off";
+import History from "lucide-react-native/icons/rotate-ccw-clock";
+import Info from "lucide-react-native/icons/info";
+import Mail from "lucide-react-native/icons/mail";
+import Moon from "lucide-react-native/icons/moon";
+import Plus from "lucide-react-native/icons/plus";
+import Search from "lucide-react-native/icons/search";
+import ShieldPlus from "lucide-react-native/icons/shield-plus";
+import Sun from "lucide-react-native/icons/sun";
+import X from "lucide-react-native/icons/x";
+import type { LucideProps } from "lucide-react-native";
+import { cssInterop } from "nativewind";
+import type { ComponentType } from "react";
+
+import { ChatGlyph, RetryGlyph, RoutineGlyph, SkinGlyph, UserGlyph } from "./mockupIcons";
+
+// The mockup's own drawing where lucide differs visibly (tab bar, account, retry),
+// otherwise the closest lucide glyph.
+const ICONS = {
+  sun: Sun,
+  moon: Moon,
+  skin: SkinGlyph,
+  routine: RoutineGlyph,
+  chat: ChatGlyph,
+  user: UserGlyph,
+  retry: RetryGlyph,
+  back: ChevronLeft,
+  forward: ChevronRight,
+  down: ChevronDown,
+  up: ChevronUp,
+  plus: Plus,
+  history: History,
+  info: Info,
+  send: ArrowUp,
+  close: X,
+  search: Search,
+  check: Check,
+  doctor: ShieldPlus,
+  eye: Eye,
+  eyeOff: EyeOff,
+  mail: Mail,
+};
+
+// Lets `className="text-accent"` set the stroke colour, on native as on web.
+for (const icon of Object.values(ICONS) as ComponentType<LucideProps>[]) {
+  cssInterop(icon, { className: { target: "style", nativeStyleToProp: { color: true } } });
+}
+
+export type IconName = keyof typeof ICONS;
+
+type IconProps = { name: IconName; size?: number; className?: string };
+
+/** Decorative icon (stroke 1.75 as in the mockup): the control around it carries the label. */
+export function Icon({ name, size = 24, className = "text-ink" }: IconProps) {
+  const Glyph = ICONS[name] as ComponentType<LucideProps & { className?: string }>;
+  return <Glyph size={size} strokeWidth={1.75} className={className} aria-hidden />;
+}

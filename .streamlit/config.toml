@@ -1,6 +1,0 @@
-[client]
-# An uncaught exception shows a generic message in the browser; the type, the message and
-# the traceback go to the server logs only. A raw message can carry an endpoint or an
-# infrastructure detail, and strangers will be reading this page. `make run` sets "full"
-# for local development.
-showErrorDetails = "none"

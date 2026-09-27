@@ -9,11 +9,8 @@ dependencies = [
     "langchain-azure-ai>=1.2.10",
     "langfuse>=4.15.4",
     "langgraph>=1.2.11",
-    "pandas>=3.0.6",
     "pydantic>=2.13.5",
     "python-dotenv>=1.2.3",
-    "streamlit>=1.64.0",
-    "streamlit-cookies-manager-v2>=0.3.1",
     "supabase>=2.31.0",
     "uvicorn>=0.53.0",
 ]
@@ -30,6 +27,8 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
+# The code blocks in the docs are aligned pseudo-code, not code to format.
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint.isort]
 # The supabase/ folder at the root holds migrations, not a Python package: without this,
@@ -41,5 +40,4 @@ dev = [
     "httpx>=0.28.1",
     "pytest>=9.1.1",
     "ruff>=0.16.8",
-    "watchdog>=6.0.0",
 ]

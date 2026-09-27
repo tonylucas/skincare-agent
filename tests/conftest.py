@@ -3,6 +3,10 @@ object replaces Supabase entirely — no network, no local Postgres, no service 
 
 from __future__ import annotations
 
+import copy
+import uuid
+from datetime import UTC, datetime
+
 import pytest
 
 
@@ -10,22 +14,120 @@ class FakeDatabase:
     """In-memory stand-in for `skincare.supa.Database`, one per test."""
 
     def __init__(self) -> None:
-        self.store: dict | None = None
+        # The account's tables, one list of rows each, as PostgREST returns them.
+        self.profile: dict | None = None
+        self.version_rows: list[dict] = []
+        self.analysis_rows: list[dict] = []
+        self.message_rows: list[dict] = []
         self.products: dict[str, dict] = {}
         self.aliases: dict[str, str] = {}
         self.used = {"analyses": 0, "chat_messages": 0}
         self.service_exhausted = False  # stands for the service-wide daily ceiling
         self.ceilings = {"analyses": 5, "chat_messages": 30}
         self.granted = {"analyses": 0, "chat_messages": 0}
-        self.deleted = False
+        self.jobs: list[dict] = []
 
-    refresh_token = "jeton-de-test"
+    def detached(self) -> FakeDatabase:
+        return self
 
-    def read_store(self) -> dict | None:
-        return self.store
+    def read_profile(self) -> dict | None:
+        return dict(self.profile) if self.profile else None
 
-    def write_store(self, data: dict) -> None:
-        self.store = data
+    def write_profile(self, symptoms: str, profile: str) -> None:
+        self.profile = {"symptoms": symptoms, "profile": profile}
+
+    def latest_version(self) -> dict | None:
+        return copy.deepcopy(self.version_rows[-1]) if self.version_rows else None
+
+    def version(self, number: int) -> dict | None:
+        row = next((v for v in self.version_rows if v["number"] == number), None)
+        return copy.deepcopy(row)
+
+    def versions(self) -> list[dict]:
+        return copy.deepcopy(self.version_rows)
+
+    def save_version(self, items: list[dict]) -> int:
+        number = len(self.version_rows) + 1
+        self.version_rows.append(
+            {
+                "number": number,
+                "created_at": datetime.now(UTC),
+                "routine_items": copy.deepcopy(items),
+            }
+        )
+        return number
+
+    def rename_product(self, version: int, old: str, new: str) -> None:
+        for row in self.version_rows:
+            if row["number"] == version:
+                for item in row["routine_items"]:
+                    if item["name"] == old:
+                        item["name"] = new
+
+    def insert_analysis(self, row: dict) -> str:
+        # Same foreign key as the table: an analysis needs an existing version.
+        assert any(v["number"] == row["routine_version"] for v in self.version_rows)
+        stored = {**copy.deepcopy(row), "id": str(uuid.uuid4())}
+        self.analysis_rows.append(stored)
+        return stored["id"]
+
+    def analyses(self, *, version=None, kind=None, limit=None) -> list[dict]:
+        rows = [
+            a
+            for a in self.analysis_rows
+            if (version is None or a["routine_version"] == version)
+            and (kind is None or a["kind"] == kind)
+        ]
+        rows = sorted(rows, key=lambda a: a["created_at"], reverse=True)
+        return copy.deepcopy(rows[:limit] if limit is not None else rows)
+
+    def messages(self, version: int, limit: int | None = None) -> list[dict]:
+        rows = [m for m in self.message_rows if m["routine_version"] == version]
+        return copy.deepcopy(rows[-limit:] if limit is not None else rows)
+
+    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+        at = datetime.now(UTC)
+        for role, content in messages:
+            self.message_rows.append(
+                {"routine_version": version, "role": role, "content": content, "created_at": at}
+            )
+
+    def all_messages(self) -> list[dict]:
+        return copy.deepcopy(self.message_rows)
+
+    def start_job(self, kind: str, routine_version: int) -> dict | None:
+        """Same refusal as the partial unique index: one running job per account."""
+        if any(job["status"] == "running" for job in self.jobs):
+            return None
+        job = {
+            "id": str(uuid.uuid4()),
+            "kind": kind,
+            "status": "running",
+            "routine_version": routine_version,
+            "error": None,
+            "analysis_id": None,
+            "created_at": datetime.now(UTC),
+            "finished_at": None,
+        }
+        self.jobs.append(job)
+        return dict(job)
+
+    def _end_job(self, job_id: str, **fields) -> None:
+        job = next(job for job in self.jobs if job["id"] == job_id)
+        if job["status"] == "running":  # same guard as the real update
+            job.update(fields, finished_at=datetime.now(UTC))
+
+    def finish_job(self, job_id: str, analysis_id: str) -> None:
+        self._end_job(job_id, status="done", analysis_id=analysis_id)
+
+    def fail_job(self, job_id: str, error: str) -> None:
+        self._end_job(job_id, status="failed", error=error)
+
+    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+        stale = [j for j in self.jobs if j["status"] == "running" and j["created_at"] < before]
+        for job in stale:
+            self._end_job(job["id"], status="failed", error=error)
+        return bool(stale)
 
     def product(self, key: str) -> dict | None:
         row = self.products.get(key)
@@ -62,26 +164,10 @@ class FakeDatabase:
     def limits(self) -> dict[str, int]:
         return dict(self.ceilings)
 
-    def credits(self) -> dict[str, int]:
-        return {kind: n for kind, n in self.granted.items() if n}
-
-    def usage_today(self) -> dict:
-        return dict(self.used)
-
-    def delete_account(self) -> None:
-        self.deleted = True
-
 
 @pytest.fixture
 def db() -> FakeDatabase:
     return FakeDatabase()
-
-
-@pytest.fixture(autouse=True)
-def no_browser_cookie(monkeypatch):
-    """Without a secret the app keeps no cookie, which is what the tests want: the fake
-    database is injected straight into the session."""
-    monkeypatch.setenv("SKINCARE_COOKIE_SECRET", "")
 
 
 @pytest.fixture(autouse=True)

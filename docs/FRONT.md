@@ -1,0 +1,161 @@
+# Front V2 — Expo + NativeWind
+
+Le vrai front, qui remplace Streamlit, d'après la page **V2** des
+[maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk). Écrit le 26/09/2026.
+Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
+
+## Principes
+
+- **Expo + NativeWind, TypeScript.** Seul l'export web sort pour l'instant ; le code
+  reste compatible natif : aucune API web sans équivalent natif.
+- **Aucun secret dans le front** : supabase-js avec `EXPO_PUBLIC_SUPABASE_URL` et la clé
+  publishable.
+- **Lectures en direct dans Supabase**, une requête par ressource (`profiles`,
+  `routine_versions` avec `routine_items`, `analyses`, `chat_messages`, `analysis_jobs`,
+  `products`, `quota_limits`, `quota_credits`, `usage`). Les comptes connectés n'ont que la lecture.
+- **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
+  `PUT /routine`, `PUT /context`, `POST /analyses`, `POST /chat`. Suppression de compte :
+  `rpc('delete_account')`.
+- **Les libellés viennent des données** (`Adjustment.when`, `Analysis.level`,
+  `CauseReview.status_label`) : jamais recalculés. La couleur d'une note se choisit
+  d'après `level`, pas d'après le score.
+- **La routine reste stockée sur 7 jours** ; « chaque jour + exceptions » se déduit à
+  l'affichage (`lib/routine.ts`, testé). Base = les produits présents les 7 jours, avec
+  l'état qu'ils ont la plupart des jours : un Rétinol désactivé le mardi reste dans
+  « Chaque jour » et le mardi affiche « sans Rétinol ». Les modifications restent un
+  brouillon (`lib/routineDraft.tsx`, partagé par l'onglet Routine et l'ajout, gardé d'un
+  onglet à l'autre) ; seul « Enregistrer » renvoie les 7 jours par `PUT /routine` et crée
+  une version, « Annuler » jette le brouillon. Le brouillon garde la version dont il part :
+  les renommages qu'une analyse rejoue sur cette version s'y reportent, et tout autre
+  changement venu d'ailleurs affiche « vérifie avant d'enregistrer » (`settleDraft`).
+- **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
+  `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
+  (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
+  partir, recharger, revenir. La base refuse une deuxième analyse en cours (409 : le front
+  ouvre celle qui tourne). Une tâche `running` depuis plus de 10 min (le `STALE_AFTER` de
+  l'API) compte comme échouée (`jobStatus`) : Ma peau propose de relancer, et ce
+  `POST` la récupère. Un double tap est ignoré tant que le premier `POST` n'a pas
+  répondu, et la base refuse de toute façon le second. La progression en direct
+  (CopilotKit / AG-UI), le refus pour signe médical et les suggestions de produits
+  viendront plus tard.
+- **Réponses du chat en Markdown** (gras, listes, titres ramenés à la taille du texte,
+  liens), aux couleurs des tokens. Seuls les liens `http(s)://` s'ouvrent, les autres
+  restent du texte ; les images ne s'affichent pas, pour qu'une réponse ne fasse charger
+  aucune adresse tierce. Les bulles de la personne restent du texte brut.
+- **Bibliothèques de référence plutôt que code maison.**
+
+## Où, et avec quoi
+
+`front/`, projet npm autonome. Le seul lien avec Python est le schéma OpenAPI.
+
+| Besoin | Bibliothèque |
+| --- | --- |
+| Navigation, onglets | `expo-router` (Ma peau · Routine · Chat ; Compte par l'icône) |
+| Style | `nativewind` + Tailwind, tokens en variables clair/sombre |
+| Auth et lectures | `@supabase/supabase-js` + `@react-native-async-storage/async-storage` |
+| Cache, mutations, états de chargement | `@tanstack/react-query` |
+| Types de l'API | `openapi-typescript` (génération) + `openapi-fetch` (client) |
+| Types des tables | `supabase gen types typescript` |
+| Police | `@expo-google-fonts/bricolage-grotesque` |
+| Icônes | `lucide-react-native` |
+| Réponses du chat en Markdown | `react-native-marked` (`components/chat/MarkdownText.tsx`) |
+| Tests | `jest-expo` |
+
+Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
+`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL`.
+
+## Client API typé
+
+- Les routes FastAPI déclarent leur modèle de réponse (`Store` pour l'export,
+  `AnalysisJob`…) : sans
+  cela, `/openapi.json` ne décrit rien. Les champs calculés (`when`, `level`,
+  `status_label`) figurent dans le schéma de sérialisation.
+- `make types` exporte `app.openapi()` sans serveur, génère `front/src/api/schema.d.ts`
+  avec `openapi-typescript`, et `front/src/lib/database.types.ts` avec
+  `supabase gen types`. Les deux fichiers générés sont commités.
+- Les lignes lues dans Supabase sont converties vers les modèles de l'API
+  (`lib/rows.ts`, testé) : une version et ses étiquettes deviennent un
+  `RoutineVersion`, une ligne d'`analyses` et son `result` un `Analysis` (plus son `id`).
+  Les écrans gardent donc une seule forme de données. Hooks : `useProfile`,
+  `useRoutineVersions`, `useAnalyses` (sans les fiches produits), `useAnalysis(id)`
+  (entière, jamais relue : une analyse ne change pas), `useChatMessages(version)`. Cache
+  par ressource, détail dans [STOCKAGE.md](STOCKAGE.md).
+- Les messages `detail` de l'API sont déjà en français et s'affichent tels quels.
+  Les deux 503 se distinguent par `code` : `service_busy` (plafond global du jour
+  atteint) contre service suspendu (`SKINCARE_PAUSED`).
+
+## Design
+
+Tokens repris tels quels de la maquette V2 : couleurs clair/sombre (`bg`, `surface`,
+`sunken`, `ink`, `ink2`, `ink3`, `line`, `accent`, `accentSoft`, `onInk`,
+`night`/`nightInk`, `dawn`/`dawnInk`, `low`/`mid`/`high` et leurs `Soft`), Bricolage
+Grotesque, échelle typographique (display 36/38, title 30/32, head 21/26, body 17/25,
+callout 15/22, cap 13/18), bandelette de note en 10 segments, bandes matin (aube) et
+soir (nuit), rayons 18 (cartes), 24 (bandes), 16 (boutons).
+
+- **Largeur normale de Bricolage** pour commencer : la maquette condense les titres
+  (`font-stretch: 75%`), ce que les polices statiques ne proposent pas et que React
+  Native ne sait pas faire avec un axe variable. À revoir en générant des instances
+  statiques condensées si l'écart se voit trop.
+- **Mode sombre** : suit le système par défaut, forçable clair ou sombre depuis la page
+  Compte (Système / Clair / Sombre), choix gardé sur l'appareil (AsyncStorage) et
+  appliqué avant le premier affichage.
+- Les icônes de la barre d'onglets, du compte et de la relance reprennent les tracés de
+  la maquette (`components/mockupIcons.tsx`) ; les autres viennent de lucide.
+- Les écrans V1 sans équivalent V2 (inscription, e-mail non confirmé, compte, états)
+  sont repris dans le style V2.
+
+## Structure
+
+```
+front/
+  src/app/                  routes expo-router : (auth) sign-in, sign-up, confirm-email ;
+                            (tabs) index (Ma peau), routine, chat ; add-product, analysis,
+                            account, privacy, legal
+  src/components/           briques de la maquette : ScoreStrip, Badge, MomentPill, Band, Tag…
+  src/components/<écran>/   composants propres à un écran : auth, home, routine, analysis,
+                            chat, account
+  src/api/                  schema.d.ts généré, client, erreurs, types dérivés
+  src/lib/                  supabase (+ database.types.ts généré), session, routine
+                            (base + exceptions), thème, formats de date
+  src/hooks/                lectures (une par ressource, quotas) et mutations
+```
+
+Fichiers courts, un composant par fichier. `privacy` et `legal` restent hors de la
+garde de connexion, pour être lisibles depuis l'inscription.
+
+Paramètres d'URL de `analysis` : `?job=<id>` suit une tâche (attente, échec, puis
+résultat), `?at=<created_at>` ouvre une analyse enregistrée, `analysis` seul affiche le
+refus d'un lancement (quota, pause, hors ligne). `app/analysis.tsx` ne fait qu'aiguiller
+vers `components/analysis/` (`AnalysisRun`, `AnalysisStored`, `AnalysisRefused`).
+`chat?version=N` ouvre le fil d'une version.
+
+## Écarts au plan
+
+- **Profil** : la maquette V1 du Compte a des champs âge, type de peau, ville, grossesse ;
+  le serveur n'a qu'un texte libre `profile`, que la page Compte affiche et modifie.
+- **États** : pas d'écran hors ligne général ; l'analyse et les erreurs de chargement
+  signalent l'absence de réseau. « Utiliser un crédit offert », « Me prévenir… » et le
+  panneau de progression partielle ne sont pas construits (pas d'endpoint, pas de
+  progression en direct).
+- **Analyse en cours** : aucune étape n'est cochée pendant l'attente, l'appel ne rapporte
+  rien avant la fin ; le pied de page ne promet pas de notification.
+- **Connexion** : un écran de connexion sans maquette, calqué sur l'inscription ; pas de
+  « mot de passe oublié ». Mot de passe de 10 caractères minimum,
+  comme le projet Supabase (la maquette dit 8).
+- Les textes écrits sans maquette sont listés dans la ROADMAP, à relire.
+
+## Ordre
+
+1. Squelette : Expo, NativeWind, tokens, police, onglets, `make types`, modèles de
+   réponse de l'API, suppression de Streamlit.
+2. Connexion : inscription avec consentement santé obligatoire, e-mail à confirmer,
+   session, déconnexion.
+3. Routine et Ajout d'un produit (seule vraie logique côté front, donc testée).
+4. Accueil.
+5. Analyse en cours (attente simple).
+6. Résultat.
+7. Évaluation d'une routine.
+8. Chat.
+9. Compte : quotas et crédits, profil, export, suppression, mentions légales,
+   confidentialité, bascule clair/sombre.

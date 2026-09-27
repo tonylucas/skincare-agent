@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens, copied from the V2 mockup (.s and .s.dark). */
+:root {
+  --bg: #eef1ed;
+  --surface: #ffffff;
+  --sunken: #e1e6e1;
+  --ink: #15302a;
+  --ink2: #4a5a54;
+  --ink3: #5c6b65;
+  --line: #d2d9d3;
+  --accent: #2b45c9;
+  --accent-soft: #e3e7fa;
+  --on-ink: #f4f7f4;
+  --night: #1c2663;
+  --night-ink: #eef0ff;
+  --night-line: rgba(238, 240, 255, 0.24);
+  --dawn: #fbeec2;
+  --dawn-ink: #574100;
+  --low: #b3372d;
+  --low-soft: #f6e0dc;
+  --mid: #955600;
+  --mid-soft: #f5e7cf;
+  --high: #246b45;
+  --high-soft: #d9ece0;
+  --scrim: rgba(21, 48, 42, 0.44);
+  /* Tags inside bands (.band.am .tag / .band.pm .tag). */
+  --dawn-tag: rgba(255, 255, 255, 0.78);
+  --dawn-tag-ink: #15302a;
+  --night-tag: rgba(255, 255, 255, 0.1);
+}
+
+.dark:root {
+  --bg: #0e1613;
+  --surface: #17211d;
+  --sunken: #22302a;
+  --ink: #e7eeea;
+  --ink2: #b2bfb9;
+  --ink3: #9aa8a2;
+  --line: #2b3a34;
+  --accent: #9daeff;
+  --accent-soft: #1f2754;
+  --on-ink: #0e1613;
+  --night: #161e52;
+  --night-ink: #e3e7ff;
+  --dawn: #3a2f0f;
+  --dawn-ink: #ffe08e;
+  --low: #ff968a;
+  --low-soft: #3d211e;
+  --mid: #f0b45e;
+  --mid-soft: #3a2a14;
+  --high: #82d2a2;
+  --high-soft: #173327;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --dawn-tag: rgba(255, 255, 255, 0.08);
+  --dawn-tag-ink: #ffe08e;
+}
+
+/* Type scale (.t-* in the mockup). Colour stays with the Text component. */
+@layer components {
+  .t-display {
+    @apply font-sans-semibold text-[36px] leading-[38px] tracking-[-0.54px];
+  }
+  .t-title {
+    @apply font-sans-semibold text-[30px] leading-[32px] tracking-[-0.3px];
+  }
+  .t-head {
+    @apply font-sans-semibold text-[21px] leading-[26px];
+  }
+  .t-body {
+    @apply font-sans text-[17px] leading-[25px];
+  }
+  .t-callout {
+    @apply font-sans text-[15px] leading-[22px];
+  }
+  .t-cap {
+    @apply font-sans text-[13px] leading-[18px];
+  }
+}

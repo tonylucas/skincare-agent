@@ -1,27 +1,29 @@
 """HTTP API for the React/Expo front. Messages meant for the person stay in French.
 
-The front reads straight from Supabase, but every write comes through here: the store is
-one JSON blob per user, and two writers would overwrite each other's changes.
+The front reads straight from Supabase, but every write comes through here: logged-in
+users only read, so the API's length limits and quotas cannot be bypassed.
 """
 
 import logging
 import os
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from skincare import chat, supa
+from skincare import chat, repository, supa
 
-# Before the agent imports the Langfuse SDK: see the same line in app.py.
+# Before the agent imports the Langfuse SDK: its client is a singleton built from the
+# environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
-from skincare.agent import run_analysis
+from skincare import jobs
+from skincare.jobs import AnalysisJob
 from skincare.llm import get_llm
-from skincare.models import DAYS, Day, DayRoutine
-from skincare.storage import UnreadableStore, load_store, save_store
+from skincare.models import DAYS, Day, DayRoutine, Store
 from skincare.supa import Database
 
 logger = logging.getLogger(__name__)
@@ -31,15 +33,37 @@ MAX_TEXT = 2000
 MAX_NAME = 120
 MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per analysis
 
-app = FastAPI(title="Skincare API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # A restart killed whatever ran in the background: close those jobs, or their owners
+    # stay blocked by the one-running-analysis index. Only on Fly (which sets
+    # FLY_MACHINE_ID): a local API shares the production database, and its sweep would
+    # fail the live runs of every account.
+    if os.getenv("FLY_MACHINE_ID"):
+        try:
+            supa.interrupt_running_jobs(jobs.INTERRUPTED)
+        except Exception:
+            # Never block the startup on it: the stale check in jobs.start is the fallback.
+            logger.exception("Impossible de clore les analyses interrompues.")
+    yield
 
 
-@app.exception_handler(UnreadableStore)
-def unreadable_store(request, error):
-    logger.error("Données du compte illisibles.", exc_info=error)
+app = FastAPI(title="Skincare API", lifespan=lifespan)
+
+
+class CodedError(HTTPException):
+    """An HTTPException whose body also carries a `code`, for statuses with several causes."""
+
+    def __init__(self, status_code: int, detail: str, code: str):
+        super().__init__(status_code, detail)
+        self.code = code
+
+
+@app.exception_handler(CodedError)
+def coded_error(request, error: CodedError):
     return JSONResponse(
-        status_code=500,
-        content={"detail": "Tes données n'ont pas pu être relues. Rien n'a été modifié."},
+        status_code=error.status_code, content={"detail": error.detail, "code": error.code}
     )
 
 
@@ -74,7 +98,10 @@ def book(db: Database, kind: str) -> None:
     """Spend one unit of quota, or refuse the request with the reason the app shows."""
     reason = db.consume(kind)
     if reason == "global":
-        raise HTTPException(503, "Le service gratuit a atteint sa limite du jour. Reviens demain.")
+        # 503 like the kill switch; the code lets the front tell a busy day from a pause.
+        raise CodedError(
+            503, "Le service gratuit a atteint sa limite du jour. Reviens demain.", "service_busy"
+        )
     if reason != "ok":
         noun = "analyses" if kind == "analyses" else "messages"
         raise HTTPException(
@@ -116,102 +143,99 @@ class ChatIn(BaseModel):
     question: str = Field(min_length=1, max_length=MAX_TEXT)
 
 
+# Response models: they put every shape the front reads into the OpenAPI schema, from
+# which its TypeScript types are generated (`make types`).
+class RoutineOut(BaseModel):
+    version: int | None
+
+
+class ChatOut(BaseModel):
+    reply: str
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/store")
-def read_store(db: DB) -> dict:
-    return load_store(db).model_dump(mode="json")
+@app.get("/export")
+def export(db: DB) -> Store:
+    """The whole account in one document (GDPR portability); the screens read Supabase."""
+    return repository.export(db)
 
 
 @app.put("/routine")
-def save_routine(body: RoutineIn, db: DB) -> dict:
+def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the latest one."""
-    store = load_store(db)
     # All seven days, in order: a partial week would never compare equal to the last one.
-    version = store.save_version({day: body.days.get(day, DayRoutine()) for day in DAYS})
-    if version is None:
-        return {"version": None}
-    save_store(db, store)
-    return {"version": version.version}
+    days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
+    return RoutineOut(version=repository.save_version(db, days))
 
 
 @app.put("/context", status_code=204)
 def save_context(body: ContextIn, db: DB) -> None:
-    store = load_store(db)
-    store.symptoms, store.profile = body.symptoms, body.profile
-    save_store(db, store)
+    db.write_profile(body.symptoms, body.profile)
 
 
-@app.post("/analyses")
-def analyse(body: AnalysisIn, db: DB, llm: LLM) -> dict:
+@app.post("/analyses", status_code=202)
+def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
+    """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
-    store = load_store(db)
-    current = store.current()
+    current = repository.current_version(db)
     # Checked before the quota: the app charges a credit for an analysis of nothing.
     if not current.products():
         raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
-    baseline = store.last_symptom_analysis() if body.kind == "review" else None
+    baseline = repository.last_symptom_analysis(db) if body.kind == "review" else None
     if body.kind == "review" and baseline is None:
         raise HTTPException(
             422,
             "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
             "routine est censée te sortir.",
         )
+    # The job before the quota: the database refuses a second running one, so a double
+    # click or a second tab spends no credit.
+    job = jobs.start(db, body.kind, current.version)
+    if job is None:
+        raise HTTPException(409, "Une analyse est déjà en cours.")
     # Booked before the model is called: the quota caps the bill, so the attempt spends it.
-    book(db, "analyses")
     try:
-        analysis = run_analysis(
-            db, current, store.symptoms, store.profile, baseline=baseline, llm=llm
-        )
-    except Exception:
-        logger.exception("L'analyse a échoué.")
-        raise HTTPException(502, "L'analyse a échoué. Réessaie dans un instant.") from None
-    # The run takes up to a minute: saving `store` would erase whatever was written
-    # meanwhile. So reload, and replay the product renames onto the same version.
-    # ponytail: last write wins in the few ms between reload and save; a compare-and-swap
-    # on a revision column if two devices ever collide there.
-    fresh = load_store(db)
-    target = fresh.get_version(current.version)
-    for product in analysis.products:
-        if product.entered_name and target is not None:
-            target.rename(product.entered_name, product.name)
-    fresh.analyses.append(analysis)
-    save_store(db, fresh)
-    return analysis.model_dump(mode="json")
+        book(db, "analyses")
+    except Exception as refusal:
+        # Closed at once, or the account stays blocked until the stale check frees it.
+        try:
+            db.fail_job(job.id, getattr(refusal, "detail", jobs.FAILED))
+        except Exception:
+            # The refusal is what the person needs to see; the stale check frees the job.
+            logger.exception("Impossible de marquer l'analyse en échec.")
+        raise
+    symptoms, profile = repository.load_context(db)
+    background.add_task(jobs.run, db, job.id, current, symptoms, profile, baseline, llm)
+    return job
 
 
 @app.post("/chat")
-def ask(body: ChatIn, db: DB, llm: LLM) -> dict:
+def ask(body: ChatIn, db: DB, llm: LLM) -> ChatOut:
     if supa.paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
-    store = load_store(db)
-    version = store.get_version(body.routine_version)
+    version = repository.get_version(db, body.routine_version)
     if version is None:
         raise HTTPException(404, "Version introuvable.")
-    analyses = store.analyses_for(version.version)
-    if not analyses:
+    latest = repository.latest_analysis_for(db, version.version)
+    if latest is None:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
-    latest = max(analyses, key=lambda a: a.created_at)
     book(db, "chat_messages")
     try:
         reply = chat.answer(
             body.question,
-            store.messages_for(version.version),
+            repository.messages_for(db, version.version, limit=chat.HISTORY_WINDOW),
             chat.build_context(version, latest),
             llm=llm,
         )
     except Exception:
         logger.exception("La réponse du chat a échoué.")
         raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
-    # Reloaded for the same reason as an analysis: the store may have moved meanwhile.
-    fresh = load_store(db)
-    fresh.add_message(version.version, "user", body.question)
-    fresh.add_message(version.version, "assistant", reply)
-    save_store(db, fresh)
-    return {"reply": reply}
+    repository.add_exchange(db, version.version, body.question, reply)
+    return ChatOut(reply=reply)
