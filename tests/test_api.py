@@ -253,6 +253,33 @@ def test_chat_answers_and_spends_quota(client, db):
     assert client.post("/chat", json=question).status_code == 429
 
 
+def test_a_trial_is_evaluated_adopted_or_deleted(client, db):
+    seed(db, "Cleanser")
+    client.post("/analyses", json={"kind": "symptoms"})
+    trial = {"days": {"monday": {"morning": [{"name": "Toner"}]}}, "trial": True}
+    assert client.put("/routine", json=trial).json() == {"version": 2}
+
+    body = {"kind": "symptoms", "routine_version": 2}
+    assert client.post("/analyses", json=body).status_code == 422
+    body = {"kind": "review", "routine_version": 2}
+    assert client.post("/analyses", json=body).status_code == 202
+    assert db.analysis_rows[-1]["routine_version"] == 2
+    assert repository.current_version(db).version == 1
+
+    assert client.delete("/routine/1").status_code == 409  # the routine is never deleted
+    assert client.post("/routine/2/adopt").status_code == 204
+    assert repository.current_version(db).version == 2
+    assert client.delete("/routine/2").status_code == 409  # adopted: no longer a trial
+
+    assert client.put("/routine", json={**trial, "days": {}}).json() == {"version": 3}
+    assert client.delete("/routine/3").status_code == 204
+    assert client.delete("/routine/3").status_code == 404
+    assert client.post("/routine/3/adopt").status_code == 404
+    assert (
+        client.post("/analyses", json={"kind": "review", "routine_version": 3}).status_code == 404
+    )
+
+
 def test_the_schema_carries_the_computed_labels():
     """The front's types are generated from it: without them it would re-derive labels."""
     schemas = api.app.openapi()["components"]["schemas"]

@@ -162,12 +162,17 @@ class Database:
         ).execute()
 
     # -- routine versions, one row per product tag --------------------------------
-    _VERSION = "number, created_at, routine_items(day, moment, position, name, active)"
+    _VERSION = (
+        "number, created_at, adopted_at, deleted_at,"
+        " routine_items(day, moment, position, name, active)"
+    )
 
-    def latest_version(self) -> dict | None:
+    def current_version(self) -> dict | None:
+        """The routine: the latest adopted version (a deleted one never was adopted)."""
         rows = (
             self._mine("routine_versions", self._VERSION)
-            .order("number", desc=True)
+            .not_.is_("adopted_at", "null")
+            .order("adopted_at", desc=True)
             .limit(1)
             .execute()
             .data
@@ -175,19 +180,48 @@ class Database:
         return rows[0] if rows else None
 
     def version(self, number: int) -> dict | None:
-        rows = self._mine("routine_versions", self._VERSION).eq("number", number).execute().data
+        """A version that was not deleted."""
+        rows = (
+            self._mine("routine_versions", self._VERSION)
+            .eq("number", number)
+            .is_("deleted_at", "null")
+            .execute()
+            .data
+        )
         return rows[0] if rows else None
 
     def versions(self) -> list[dict]:
         return self._mine("routine_versions", self._VERSION).order("number").execute().data
 
-    def save_version(self, items: list[dict]) -> int:
+    def save_version(self, items: list[dict], trial: bool = False) -> int:
         """The next version and its items, in one transaction (see the SQL function)."""
         return (
             _writer()
-            .rpc("save_routine_version", {"p_user_id": self.user_id, "p_items": items})
+            .rpc(
+                "save_routine_version",
+                {"p_user_id": self.user_id, "p_items": items, "p_trial": trial},
+            )
             .execute()
             .data
+        )
+
+    def adopt_version(self, number: int) -> bool:
+        """Make a version the routine; False when it does not exist or was deleted."""
+        return self._update_version(number, {"adopted_at": _now()}).execute().data != []
+
+    def delete_trial(self, number: int) -> bool:
+        """Soft-delete a trial; False unless it is a live, never adopted version."""
+        query = self._update_version(number, {"deleted_at": _now()}).is_("adopted_at", "null")
+        return query.execute().data != []
+
+    def _update_version(self, number: int, fields: dict):
+        return (
+            _writer()
+            .table("routine_versions")
+            .update(fields)
+            .eq("user_id", self.user_id)
+            .eq("number", number)
+            .is_("deleted_at", "null")
         )
 
     def rename_product(self, version: int, old: str, new: str) -> None:

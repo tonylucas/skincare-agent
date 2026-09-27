@@ -36,6 +36,9 @@ def _empty_week() -> dict[str, DayRoutine]:
 class RoutineVersion(BaseModel):
     version: int
     created_at: datetime = Field(default_factory=utc_now)
+    # When it became the routine, None for a trial; a deleted trial stays in the export.
+    adopted_at: datetime | None = None
+    deleted_at: datetime | None = None
     days: dict[str, DayRoutine] = Field(default_factory=_empty_week)
 
     def products(self) -> list[str]:

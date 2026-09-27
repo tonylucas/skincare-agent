@@ -90,3 +90,29 @@ def test_messages_are_kept_per_version_and_the_export_holds_everything(db):
     assert [v.version for v in store.versions] == [1, 2]
     assert [c.routine_version for c in store.conversations] == [1]
     assert (store.symptoms, store.profile) == ("rougeurs", "30 ans")
+
+
+def test_a_trial_leaves_the_routine_until_adopted(db):
+    repository.save_version(db, week(morning=["Cleanser", "SPF"]))
+    assert repository.save_version(db, week(morning=["Cleanser", "SPF"]), trial=True) is None
+    # Same products in another order: a trial of its own.
+    assert repository.save_version(db, week(morning=["SPF", "Cleanser"]), trial=True) == 2
+    assert repository.current_version(db).version == 1
+
+    assert db.adopt_version(2)
+    assert repository.current_version(db).version == 2
+    assert db.adopt_version(1)  # back to an older routine
+    assert repository.current_version(db).version == 1
+
+
+def test_editing_a_trial_replaces_it_unless_it_was_evaluated(db):
+    repository.save_version(db, week(morning=["A"]))
+    repository.save_version(db, week(morning=["B"]), trial=True)
+
+    assert repository.save_version(db, week(morning=["B"]), trial=True, replaces=2) == 2
+    assert repository.save_version(db, week(morning=["C"]), trial=True, replaces=2) == 3
+    assert repository.get_version(db, 2) is None  # deleted, and 3 keeps its number
+
+    repository.record_analysis(db, Analysis(kind="review", routine_version=3, symptoms="x"))
+    assert repository.save_version(db, week(morning=["D"]), trial=True, replaces=3) == 4
+    assert repository.get_version(db, 3) is not None

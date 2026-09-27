@@ -36,26 +36,47 @@ class FakeDatabase:
     def write_profile(self, symptoms: str, profile: str) -> None:
         self.profile = {"symptoms": symptoms, "profile": profile}
 
-    def latest_version(self) -> dict | None:
-        return copy.deepcopy(self.version_rows[-1]) if self.version_rows else None
+    def current_version(self) -> dict | None:
+        adopted = [v for v in self.version_rows if v["adopted_at"] is not None]
+        return copy.deepcopy(max(adopted, key=lambda v: v["adopted_at"])) if adopted else None
 
     def version(self, number: int) -> dict | None:
-        row = next((v for v in self.version_rows if v["number"] == number), None)
-        return copy.deepcopy(row)
+        return copy.deepcopy(self._live(number))
 
     def versions(self) -> list[dict]:
         return copy.deepcopy(self.version_rows)
 
-    def save_version(self, items: list[dict]) -> int:
+    def save_version(self, items: list[dict], trial: bool = False) -> int:
         number = len(self.version_rows) + 1
+        now = datetime.now(UTC)
         self.version_rows.append(
             {
                 "number": number,
-                "created_at": datetime.now(UTC),
+                "created_at": now,
+                "adopted_at": None if trial else now,
+                "deleted_at": None,
                 "routine_items": copy.deepcopy(items),
             }
         )
         return number
+
+    def _live(self, number: int) -> dict | None:
+        return next(
+            (v for v in self.version_rows if v["number"] == number and not v["deleted_at"]), None
+        )
+
+    def adopt_version(self, number: int) -> bool:
+        row = self._live(number)
+        if row:
+            row["adopted_at"] = datetime.now(UTC)
+        return row is not None
+
+    def delete_trial(self, number: int) -> bool:
+        row = self._live(number)
+        if row and row["adopted_at"] is None:
+            row["deleted_at"] = datetime.now(UTC)
+            return True
+        return False
 
     def rename_product(self, version: int, old: str, new: str) -> None:
         for row in self.version_rows:

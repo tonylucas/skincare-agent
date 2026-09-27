@@ -33,13 +33,19 @@ def version_of(row: dict) -> RoutineVersion:
     for item in sorted(row.get("routine_items") or [], key=lambda i: i["position"]):
         days[item["day"]][item["moment"]].append({"name": item["name"], "active": item["active"]})
     return RoutineVersion.model_validate(
-        {"version": row["number"], "created_at": row["created_at"], "days": days}
+        {
+            "version": row["number"],
+            "created_at": row["created_at"],
+            "adopted_at": row.get("adopted_at"),
+            "deleted_at": row.get("deleted_at"),
+            "days": days,
+        }
     )
 
 
 def current_version(db: Database) -> RoutineVersion:
-    """Latest version, or a throwaway V1 until the first save."""
-    row = db.latest_version()
+    """The routine (latest adopted version), or a throwaway V1 until the first save."""
+    row = db.current_version()
     return version_of(row) if row else RoutineVersion(version=1)
 
 
@@ -48,14 +54,27 @@ def get_version(db: Database, number: int) -> RoutineVersion | None:
     return version_of(row) if row else None
 
 
-def save_version(db: Database, days: dict[str, DayRoutine]) -> int | None:
-    """A new version, or None when the week is identical to the latest one."""
-    latest = db.latest_version()
+def save_version(
+    db: Database, days: dict[str, DayRoutine], trial: bool = False, replaces: int | None = None
+) -> int | None:
+    """A new version, or None when the week is identical to the routine.
+
+    A routine change is adopted at once; a trial is not. `replaces` is the trial being
+    edited: kept as is when unchanged, else deleted once its successor is saved, unless
+    it was evaluated meanwhile (then both stay).
+    """
+    current = db.current_version()
     # ponytail: compared here, not in the SQL function: two identical saves racing make two
     # identical versions, which is harmless. Move the check into the function if it matters.
-    if latest and version_of(latest).days == days:
+    if current and version_of(current).days == days:
         return None
-    return db.save_version(items_of(days))
+    old = get_version(db, replaces) if trial and replaces is not None else None
+    if old and old.adopted_at is None and old.days == days:
+        return old.version
+    number = db.save_version(items_of(days), trial)
+    if old and old.adopted_at is None and not db.analyses(version=old.version, limit=1):
+        db.delete_trial(old.version)
+    return number
 
 
 # -- profile ------------------------------------------------------------------------
