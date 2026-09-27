@@ -23,7 +23,7 @@ class FakeLLM:
         self.prompts: list[str] = []
         self.score = score
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, **kwargs):
         return RunnableLambda(lambda value: self._answer(schema, value.to_string()))
 
     def _answer(self, schema, prompt: str):

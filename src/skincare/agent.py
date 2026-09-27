@@ -8,7 +8,7 @@ from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
-from skincare.llm import get_llm
+from skincare.llm import WEB_SEARCH, get_llm
 from skincare.models import (
     Adjustment,
     Analysis,
@@ -65,10 +65,9 @@ def build_graph(llm, db: Database):
     """Compile the research -> diagnose -> recommend graph around an injected chat model."""
 
     def research(state: _State) -> _State:
-        # ponytail: web search is delegated to the model itself (Azure Foundry is expected to
-        # browse). Wire a real search tool (tool-calling) if source quality proves insufficient.
         template = prompts.template("skincare/product-research")
-        chain = template | llm.with_structured_output(ProductInfo)
+        # The search runs on Azure's side, within the same call as the structured answer.
+        chain = template | llm.with_structured_output(ProductInfo, tools=[WEB_SEARCH])
         infos = []
         renames: dict[str, str] = {}
         for name in state["version"].products()[:MAX_PRODUCTS]:

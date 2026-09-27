@@ -89,6 +89,18 @@ plutôt que sur une intuition.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
+- [x] **Recherche web réelle des produits** (27/09/2026) : le modèle passe de Chat
+      Completions à la Responses API (`AzureAIOpenAIApiChatModel`, `store=False` : rien
+      n'est conservé chez Azure), et le nœud `research` lie l'outil `web_search`
+      (contexte `low`, pages françaises) dans le même appel que la sortie structurée.
+      Avant, « appuie-toi sur des sources en ligne » ne déclenchait aucune recherche : le
+      modèle répondait de mémoire (« tolederm uriage yeux » introuvable). Environ 11 000
+      tokens en entrée par produit : quota de `gpt-6-luna` monté de 10 000 à 200 000
+      tokens/min. Vérifié en réel (produits, diagnostic, recommandation, chat).
+- [ ] **Où tourne la recherche web** : le modèle reste en zone UE, mais l'outil
+      `web_search` s'appuie sur un moteur externe dont la localisation n'est pas
+      vérifiée. Seul le nom du produit part, sans donnée personnelle : à confirmer et
+      mentionner dans la politique de confidentialité si besoin.
 
 - [x] **Déployer** : Fly.io, https://skincare-agent.fly.dev, une machine à Paris, 512 Mo.
       Streamlit tel quel — ne pas réécrire l'UI pour obtenir cinq utilisateurs, la
