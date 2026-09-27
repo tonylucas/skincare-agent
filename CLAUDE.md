@@ -18,7 +18,7 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 ## Commandes
 
-`make test`, `make lint`, `make format`, `make api` (FastAPI), `make db` (migrations),
+`make test`, `make test-db` (RLS et droits, pgTAP sur la base locale), `make lint`, `make format`, `make api` (FastAPI), `make db` (migrations),
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
 tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
 `uv run`.
@@ -51,7 +51,8 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   reste la frontière : pas de filtre `user_id` côté application pour la sécurité.
   Nouvelle migration avec `supabase migration new`, poussée avec
   `supabase db push --yes </dev/null`, vérifiée en direct (`supabase db query --linked`
-  dans `begin … rollback`) puis `supabase db advisors --linked`. **Jamais
+  dans `begin … rollback`) puis `supabase db advisors --linked`. Une table, une vue ou
+  une fonction nouvelle passe par `supabase/tests/database/rls.test.sql` (`make test-db`). **Jamais
   `supabase config push`** : `supabase/config.toml` ne reflète pas le projet distant.
 - **Prompts** : le texte de `prompts.py` sert de repli, la version Langfuse `production`
   gagne. Modifier un prompt, c'est le republier sur Langfuse, sinon l'ancien reste en
