@@ -346,6 +346,14 @@ ce qui suit.
       renvoient à la même fiche, et le renommage de l'analyse en faisait deux lignes au
       même nom (clé React en double dans l'éditeur). `RoutineVersion.rename` et
       `rename_product` retirent désormais l'ancien nom là où le nouveau est déjà.
+- [x] **Une écriture ratée du cache produits faisait échouer l'analyse** (27/09/2026) :
+      `supa._fill_cache` avale l'erreur, mais `product_cache.put` relisait la fiche et
+      plantait sur `None`, perdant la recherche web payée. `put` rend désormais la
+      recherche telle quelle, sans `key` (rien à lier dans Mes produits).
+- [ ] **Les requêtes de `supa.Database` ne sont pas testées** : `FakeDatabase` est
+      supposé recopier les règles SQL, rien ne le vérifie. Une suite de contrat jouant les
+      scénarios de `test_account.py` sur les deux adapters (le réel contre `supabase
+      start`, sauté sans base locale) rendrait la dérive visible.
 - [ ] **Rien n'interdit un nom en double dans un moment en base** : une contrainte
       `unique (user_id, version, day, moment, name)` sur `routine_items`, après
       nettoyage de la version 5 du compte de test qui en contient déjà.

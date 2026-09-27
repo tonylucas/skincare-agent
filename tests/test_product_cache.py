@@ -95,6 +95,16 @@ def test_a_research_stores_one_sheet_and_keeps_the_typed_name_as_an_alias(db):
     assert product_cache.get(db, "gel nettoyant assainissant avène cicalfate+").name == CICALFATE
 
 
+def test_a_research_survives_a_failed_cache_write(db, monkeypatch):
+    # The real adapter swallows write errors (supa._fill_cache): nothing is stored.
+    monkeypatch.setattr(db, "add_product", lambda *args: None)
+
+    stored = product_cache.put(db, "cicalfate", sheet(CICALFATE))
+
+    assert stored.name == CICALFATE and stored.notes == f"fiche de {CICALFATE}"
+    assert stored.key == ""  # no sheet to link Mes produits to (foreign key)
+
+
 def test_a_research_that_finds_a_known_product_reuses_its_sheet(catalog):
     before = dict(catalog.products)
     # A spelling nothing resolved (the brand misspelled, too short to fuzz); the research
