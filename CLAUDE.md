@@ -59,11 +59,11 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   schéma : le modèle les suit mieux que le prompt.
 - **Schéma du résultat** : les modèles de `models/` sont à la fois le schéma que le
   modèle remplit et le format stocké (colonnes d'`analyses` et son `result` en `jsonb`,
-  voir `repository.py`). Les champs remplis par le code sont cachés au modèle
+  voir le mapping de `supa.py`). Les champs remplis par le code sont cachés au modèle
   (`SkipJsonSchema`, `computed_field`). Un champ ajouté au résultat doit avoir une valeur
   par défaut : les analyses déjà enregistrées doivent toujours se relire.
-- **Tests** : sans réseau. `FakeDatabase` (`tests/conftest.py`) remplace Supabase, un
-  faux modèle remplace Azure. Vérifier un changement de prompt ou de schéma par un appel
+- **Tests** : sans réseau. `FakeDatabase` (`tests/conftest.py`), l'adaptateur en mémoire
+  d'`account.Account`, remplace Supabase, un faux modèle remplace Azure. Vérifier un changement de prompt ou de schéma par un appel
   réel au modèle avant de le dire fini.
 - **Posture non médicale** : jamais de diagnostic, de pathologie ni de médicament ; le
   texte saisi par la personne est toujours encadré (`<<< >>>`, `[[[ ]]]`).

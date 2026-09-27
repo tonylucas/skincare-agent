@@ -1,0 +1,248 @@
+"""The account's data, in domain models: the one interface the API, the jobs and the agent
+use to read and write it.
+
+Two adapters implement the storage methods: `supa.Database` on Supabase, and the tests'
+`FakeDatabase` in memory. Rows, columns and PostgREST shapes stay inside the Supabase
+adapter; nothing here or above it sees a dict of a table. The rules that combine several
+of those methods (what a save does to a trial, which products cannot leave Mes produits,
+what recording an analysis writes) are written once, below the storage methods, and so
+run the same on both adapters.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from datetime import datetime
+
+from skincare import product_cache
+from skincare.models import (
+    MOMENTS,
+    Analysis,
+    AnalysisJob,
+    ChatMessage,
+    Conversation,
+    DayRoutine,
+    RoutineVersion,
+    Store,
+)
+
+
+def names_in(days: dict[str, DayRoutine]) -> set[str]:
+    """Every product name of a week, disabled ones included."""
+    return {item.name for day in days.values() for moment in MOMENTS for item in day.items(moment)}
+
+
+class Account(ABC):
+    """Every read and write of one account."""
+
+    @abstractmethod
+    def detached(self) -> Account:
+        """The same account, for work that outlives the request (a background analysis)."""
+
+    # -- profile: the two free texts ---------------------------------------------
+    @abstractmethod
+    def context(self) -> tuple[str, str]:
+        """(symptoms, profile), empty until the first PUT /context."""
+
+    @abstractmethod
+    def write_context(self, symptoms: str, profile: str) -> None: ...
+
+    # -- routine versions ----------------------------------------------------------
+    @abstractmethod
+    def current_version(self) -> RoutineVersion | None:
+        """The latest adopted version (a deleted one never was adopted)."""
+
+    @abstractmethod
+    def version(self, number: int) -> RoutineVersion | None:
+        """A version that was not deleted."""
+
+    @abstractmethod
+    def versions(self) -> list[RoutineVersion]:
+        """All of them, deleted trials included, oldest first."""
+
+    @abstractmethod
+    def insert_version(self, days: dict[str, DayRoutine], trial: bool) -> int:
+        """The next version, adopted unless a trial; its products enter Mes produits."""
+
+    @abstractmethod
+    def adopt_version(self, number: int) -> bool:
+        """Make a version the routine; False when it does not exist or was deleted."""
+
+    @abstractmethod
+    def delete_trial(self, number: int) -> bool:
+        """Soft-delete a trial; False unless it is a live, never adopted version."""
+
+    @abstractmethod
+    def rename_product(self, version: int, old: str, new: str) -> None:
+        """Same rule as `RoutineVersion.rename`: where `new` is already, `old` is dropped."""
+
+    # -- "Mes produits": the account's product list, beyond any version -----------
+    @abstractmethod
+    def own_product(self, name: str, key: str | None = None) -> None:
+        """Add the product to the list; with `key`, also link it to its sheet."""
+
+    @abstractmethod
+    def disown_product(self, name: str) -> None: ...
+
+    # -- analyses ------------------------------------------------------------------
+    @abstractmethod
+    def insert_analysis(self, analysis: Analysis) -> str:
+        """Store it and return its id."""
+
+    @abstractmethod
+    def analyses(
+        self, *, version: int | None = None, kind: str | None = None, limit: int | None = None
+    ) -> list[Analysis]:
+        """Newest first."""
+
+    # -- chat ------------------------------------------------------------------------
+    @abstractmethod
+    def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:
+        """Oldest first; with `limit`, the latest ones."""
+
+    @abstractmethod
+    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+        """(role, content) pairs, in one write: a question is never stored without its
+        answer."""
+
+    @abstractmethod
+    def conversations(self) -> list[Conversation]:
+        """Every version's messages, oldest first."""
+
+    # -- analysis jobs -----------------------------------------------------------------
+    @abstractmethod
+    def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
+        """A running job, or None when this account already has one running."""
+
+    @abstractmethod
+    def finish_job(self, job_id: str, analysis_id: str) -> None:
+        """Only a running job: a late end never overwrites one already closed."""
+
+    @abstractmethod
+    def fail_job(self, job_id: str, error: str) -> None:
+        """Only a running job, as `finish_job`."""
+
+    @abstractmethod
+    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+        """Fail this account's running jobs started before `before`; True if any was."""
+
+    # -- product research cache, shared by every account --------------------------------
+    @abstractmethod
+    def product(self, key: str) -> dict | None: ...
+
+    @abstractmethod
+    def product_names(self) -> list[tuple[str, str]]:
+        """(key, name) of every sheet."""
+
+    @abstractmethod
+    def add_product(self, key: str, name: str, info: dict) -> None:
+        """First write wins: a second one of the same product is a no-op."""
+
+    @abstractmethod
+    def alias(self, key: str) -> str | None: ...
+
+    @abstractmethod
+    def add_alias(self, key: str, canonical: str) -> None: ...
+
+    # -- quotas ------------------------------------------------------------------------
+    @abstractmethod
+    def consume(self, kind: str) -> str:
+        """Book one analysis or one chat message: "ok", "user" or "global".
+
+        "user" means this account's daily quota is spent, "global" the whole service's.
+        """
+
+    @abstractmethod
+    def limits(self) -> dict[str, int]:
+        """Today's per-account ceiling for each kind, for display only."""
+
+    # == rules, written once on top of the storage methods ==============================
+    def routine(self) -> RoutineVersion:
+        """The routine (latest adopted version), or a throwaway V1 until the first save."""
+        return self.current_version() or RoutineVersion(version=1)
+
+    def save_routine(
+        self, days: dict[str, DayRoutine], trial: bool = False, replaces: int | None = None
+    ) -> int | None:
+        """A new version, or None when the week is identical to the routine.
+
+        A routine change is adopted at once; a trial is not. `replaces` is the trial being
+        edited: kept as is when unchanged, else deleted once its successor is saved, unless
+        it was evaluated meanwhile (then both stay). The names just entered find their
+        sheet now, not at the next analysis.
+        """
+        current = self.current_version()
+        # ponytail: compared here, not in the SQL function: two identical saves racing make
+        # two identical versions, which is harmless. Move the check into SQL if it matters.
+        if current and current.days == days:
+            return None
+        old = self.version(replaces) if trial and replaces is not None else None
+        if old and old.adopted_at is None and old.days == days:
+            return old.version
+        number = self.insert_version(days, trial)
+        if old and old.adopted_at is None and not self.analyses(version=old.version, limit=1):
+            self.delete_trial(old.version)
+        self.link_products(names_in(days))
+        return number
+
+    def link_products(self, names: set[str]) -> None:
+        """Point each entered name of Mes produits at the sheet it resolves to, if any.
+
+        No model involved: a name nothing resolves stays unlinked until an analysis finds it.
+        """
+        catalog = self.product_names()
+        for name in names:
+            key = product_cache.resolve(self, name, catalog)
+            if key:
+                self.own_product(name, key)
+
+    def products_in_use(self) -> set[str]:
+        """Names in the routine or a live trial: they cannot leave Mes produits."""
+        current = self.current_version()
+        return {
+            name
+            for version in self.versions()
+            if version.deleted_at is None
+            and (
+                version.adopted_at is None
+                or (current is not None and version.version == current.version)
+            )
+            for name in names_in(version.days)
+        }
+
+    def record_analysis(self, analysis: Analysis) -> str:
+        """Store a finished run: its product renames onto its version, then the analysis.
+
+        Renaming is not a routine change, so it stays on the same version. Neither write
+        touches anything else, so nothing written meanwhile (a save, a message) is lost.
+        """
+        for product in analysis.products:
+            if product.entered_name and product.entered_name != product.name:
+                self.rename_product(analysis.routine_version, product.entered_name, product.name)
+                # Mes produits shows the name found; a trial still holding the typed one
+                # shows it through products_in_use, the list's other source.
+                self.disown_product(product.entered_name)
+            # Every product researched or found in the cache now points at its sheet.
+            self.own_product(product.name, product.key or None)
+        return self.insert_analysis(analysis)
+
+    def last_symptom_analysis(self) -> Analysis | None:
+        """The analysis a review is judged against: the latest one of a lived-with routine.
+
+        A review of a review would judge a plan against a plan.
+        """
+        return next(iter(self.analyses(kind="symptoms", limit=1)), None)
+
+    def latest_analysis(self, version: int) -> Analysis | None:
+        return next(iter(self.analyses(version=version, limit=1)), None)
+
+    def export(self) -> Store:
+        """Everything the account holds, in one document (GDPR portability)."""
+        symptoms, profile = self.context()
+        return Store(
+            versions=self.versions(),
+            analyses=list(reversed(self.analyses())),
+            conversations=self.conversations(),
+            symptoms=symptoms,
+            profile=profile,
+        )

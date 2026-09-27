@@ -35,9 +35,10 @@ des versions et des analyses reste consultable.
 - **Supabase** (Postgres + auth + RLS) comme unique service de données
   (`supa.py`, schéma dans `supabase/migrations/`). Chaque requête détient un client
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques
-  RLS, jamais par un filtre applicatif. `supa.Database` est la seule surface d'accès aux
-  données — une dizaine d'opérations, ce qui la rend auditable et remplaçable en test.
-- **Une table par agrégat** (`repository.py`, choix et alternatives dans
+  RLS, jamais par un filtre applicatif. `account.Account` est la seule interface d'accès aux
+  données : elle parle en modèles et porte les règles, `supa.Database` en est
+  l'adaptateur Supabase et `FakeDatabase` l'adaptateur en mémoire des tests.
+- **Une table par agrégat** (mapping dans `supa.py`, choix et alternatives dans
   [docs/STOCKAGE.md](docs/STOCKAGE.md)) : `profiles` (symptômes et profil),
   `routine_versions` et `routine_items` (une ligne par étiquette), `analyses` (colonnes
   pour ce qu'on filtre ou trie, le reste du résultat en `jsonb`, validé par Pydantic),

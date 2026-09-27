@@ -354,6 +354,14 @@ ce qui suit.
 - [x] **Noms des tables et commentaires de colonnes** (27/09/2026, migration `db_naming`) :
       `quota_usage`, `quota_usage_global`, `profiles.about` ; un `comment` sur chaque
       colonne dont le nom ne dit pas tout.
+- [x] **Une seule interface pour les données du compte** (27/09/2026) : `account.Account`
+      parle en modèles et porte les règles (enregistrer une routine, produits utilisés,
+      enregistrer une analyse, export) ; `supa.Database` et le `FakeDatabase` des tests
+      en sont les deux adaptateurs. Les lignes et leur mapping restent dans `supa.py` ;
+      `repository.py` disparaît et l'API n'appelle plus que `db`.
+- [ ] **`supa.Database` n'est testé qu'à travers son mapping** : les requêtes elles-mêmes
+      (filtres `user_id` sous `detached()`, `rename_product` non atomique) ne tournent
+      que contre Supabase. Candidat suivant : le renommage en une fonction SQL.
 - [ ] **`products` indexée par `normalized`** : si les règles de `normalize()` changent,
       les clés existantes (et `user_products.product_key`) ne se recalculent plus. Passer
       à un `id` + `unique(normalized)` à ce moment-là ; l'alias qui pointe vers lui-même

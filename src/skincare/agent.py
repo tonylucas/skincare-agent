@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
@@ -17,7 +17,9 @@ from skincare.models import (
     ProductInfo,
     RoutineVersion,
 )
-from skincare.supa import Database
+
+if TYPE_CHECKING:
+    from skincare.account import Account
 
 # One analysis costs one model call per distinct product. Without a ceiling, five
 # analyses a day is not a ceiling on the bill: a week holds as many product rows as
@@ -61,7 +63,7 @@ class _State(TypedDict, total=False):
     adjustments: list[Adjustment]
 
 
-def build_graph(llm, db: Database):
+def build_graph(llm, db: Account):
     """Compile the research -> diagnose -> recommend graph around an injected chat model."""
 
     def research(state: _State) -> _State:
@@ -182,7 +184,7 @@ def _products_text(products: list[ProductInfo]) -> str:
 
 
 def run_analysis(
-    db: Database,
+    db: Account,
     version: RoutineVersion,
     symptoms: str,
     profile: str = "",
@@ -199,7 +201,7 @@ def run_analysis(
 
     Side effect: `version` adopts the product names found online, in place. Renaming a
     product is not a routine change, so it stays on the same version; each product's
-    `entered_name` lets the caller replay the rename (`repository.record_analysis`).
+    `entered_name` lets the caller replay the rename (`Account.record_analysis`).
 
     `llm` is keyword-only: a positional argument landing there would only fail deep inside
     the graph, with an unreadable AttributeError instead of at the call site.

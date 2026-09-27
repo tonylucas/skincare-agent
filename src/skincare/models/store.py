@@ -10,7 +10,7 @@ from skincare.models.routine import RoutineVersion
 
 
 class Store(BaseModel):
-    """Everything an account holds. Stored table by table (see `repository.py`), only
+    """Everything an account holds. Stored table by table (see `supa.py`), only
     assembled for the export."""
 
     versions: list[RoutineVersion] = Field(default_factory=list)

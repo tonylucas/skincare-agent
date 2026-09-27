@@ -1,4 +1,4 @@
-"""Domain models, stored table by table (see `repository.py`).
+"""Domain models, stored table by table (see `supa.py`).
 
 Re-exported here so `from skincare.models import X` works whatever module X lives in.
 """
@@ -17,6 +17,7 @@ from skincare.models.analysis import (
 )
 from skincare.models.chat import ChatMessage, Conversation
 from skincare.models.common import DAY_LABELS, DAYS, MOMENT_LABELS, MOMENTS, Day, Moment
+from skincare.models.job import AnalysisJob
 from skincare.models.routine import DayRoutine, RoutineItem, RoutineVersion
 from skincare.models.store import Store
 
@@ -31,6 +32,7 @@ __all__ = [
     "SHORT_SENTENCE",
     "Adjustment",
     "Analysis",
+    "AnalysisJob",
     "Cause",
     "CauseReview",
     "ChatMessage",

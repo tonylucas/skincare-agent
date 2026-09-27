@@ -14,11 +14,14 @@ from __future__ import annotations
 import re
 import unicodedata
 from itertools import combinations
+from typing import TYPE_CHECKING
 
 from rapidfuzz import fuzz
 
 from skincare.models import ProductInfo
-from skincare.supa import Database
+
+if TYPE_CHECKING:
+    from skincare.account import Account
 
 # Words that say nothing of which product it is: a name made only of them matches nothing.
 GENERIC = frozenset(
@@ -191,7 +194,7 @@ def same_product(a: str, b: str) -> bool:
     return not any(word in DISTINCTIVE or any(c.isdigit() for c in word) for word in extra)
 
 
-def resolve(db: Database, name: str, catalog: list[tuple[str, str]] | None = None) -> str | None:
+def resolve(db: Account, name: str, catalog: list[tuple[str, str]] | None = None) -> str | None:
     """The key of the sheet this name refers to, or None. `catalog` is `db.product_names()`,
     passed in to resolve many names with one read."""
     key = normalize(name)
@@ -214,14 +217,14 @@ def resolve(db: Database, name: str, catalog: list[tuple[str, str]] | None = Non
     return min(matches, key=lambda m: len(m[1]))[0] if matches else None
 
 
-def get(db: Database, name: str) -> ProductInfo | None:
+def get(db: Account, name: str) -> ProductInfo | None:
     """The cached research for this product, whatever its spelling, with its `key`."""
     key = resolve(db, name)
     info = db.product(key) if key else None
     return ProductInfo.model_validate({**info, "key": key}) if info else None
 
 
-def put(db: Database, entered: str, info: ProductInfo) -> ProductInfo:
+def put(db: Account, entered: str, info: ProductInfo) -> ProductInfo:
     """Store a research once: under the sheet it turns out to be, if one exists, else as a
     new sheet under the name found. Returns the stored sheet, with its `key`."""
     key = resolve(db, info.name) or normalize(info.name)

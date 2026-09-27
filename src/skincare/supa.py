@@ -4,9 +4,8 @@ The client carries the user's JWT, so every query below is already restricted to
 user by the policies in `supabase/migrations`. Nothing here filters by `user_id` for
 security — an application-side filter is a bug waiting to happen, not a boundary.
 
-The `Database` object is deliberately a thin, closed set of operations rather than a
-raw client passed around: it is what the tests replace, and it keeps the SQL surface
-small enough to audit.
+`Database` is the Supabase adapter of `account.Account`: a closed set of queries rather
+than a raw client passed around, which keeps the SQL surface small enough to audit.
 
 Writes are the exception: users only read. The product research cache is shared by every
 account, so no user may write it; and the account's data (profile, routine versions,
@@ -18,7 +17,8 @@ value the caller sends. That key exists server-side only (the API), never in a f
 background analysis also reads through it (`Database.detached`), which is why the
 account's reads filter on `user_id` too.
 
-Rows go in and out as plain dicts; `repository.py` maps them to the domain models.
+Rows never leave this module: the mapping functions below turn them into the domain
+models and back, and the rest of the code only sees `Account`.
 """
 
 from __future__ import annotations
@@ -29,6 +29,18 @@ from datetime import UTC, datetime
 
 from dotenv import load_dotenv
 from supabase import Client, PostgrestAPIError, create_client
+
+from skincare.account import Account
+from skincare.models import (
+    DAYS,
+    MOMENTS,
+    Analysis,
+    AnalysisJob,
+    ChatMessage,
+    Conversation,
+    DayRoutine,
+    RoutineVersion,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +123,53 @@ def _fill_cache(table: str, row: dict) -> None:
         logger.warning("Écriture du cache des produits impossible.", exc_info=True)
 
 
+# -- rows <-> models ------------------------------------------------------------------
+# What an analysis shows in one piece and never changes afterwards: the `result` column.
+# Everything else of Analysis is a column of its own.
+RESULT_FIELDS = {"products", "causes", "cause_reviews", "new_causes", "adjustments"}
+
+
+def items_of(days: dict[str, DayRoutine]) -> list[dict]:
+    """The week as `routine_items` rows; `position` keeps the order of each moment."""
+    return [
+        {"day": day, "moment": moment, "position": i, "name": item.name, "active": item.active}
+        for day in DAYS
+        for moment in MOMENTS
+        for i, item in enumerate(days.get(day, DayRoutine()).items(moment))
+    ]
+
+
+def version_of(row: dict) -> RoutineVersion:
+    # Plain dicts, validated once below: Pydantic does not revalidate model instances.
+    days: dict[str, dict[str, list[dict]]] = {day: {m: [] for m in MOMENTS} for day in DAYS}
+    for item in sorted(row.get("routine_items") or [], key=lambda i: i["position"]):
+        days[item["day"]][item["moment"]].append({"name": item["name"], "active": item["active"]})
+    return RoutineVersion.model_validate(
+        {
+            "version": row["number"],
+            "created_at": row["created_at"],
+            "adopted_at": row.get("adopted_at"),
+            "deleted_at": row.get("deleted_at"),
+            "days": days,
+        }
+    )
+
+
+def analysis_row(analysis: Analysis) -> dict:
+    """Columns plus `result`. Computed labels (`level`, `when`, `status_label`) are
+    serialized with the data: the front reads them, it never recomputes them."""
+    data = analysis.model_dump(mode="json")
+    return {
+        **{key: value for key, value in data.items() if key not in RESULT_FIELDS},
+        "result": {key: data[key] for key in RESULT_FIELDS},
+    }
+
+
+def analysis_of(row: dict) -> Analysis:
+    columns = {key: value for key, value in row.items() if key not in ("id", "user_id", "result")}
+    return Analysis.model_validate({**columns, **(row.get("result") or {})})
+
+
 def from_access_token(token: str) -> Database:
     """A user's session for an HTTP API that receives their access token (JWT).
 
@@ -125,19 +184,18 @@ def from_access_token(token: str) -> Database:
     return Database(client, response.user.id)
 
 
-class Database:
-    """Every read and write of one logged-in user."""
+class Database(Account):
+    """Every read and write of one logged-in user, on Supabase."""
 
     def __init__(self, client: Client, user_id: str) -> None:
         self.client = client
         self.user_id = user_id
 
     def detached(self) -> Database:
-        """The same user, read through the secret key instead of their JWT.
+        """Read through the secret key instead of the user's JWT, which may expire mid-run.
 
-        For work that outlives the request (a background analysis): the access token may
-        expire mid-run. Only reads that filter on `user_id` explicitly are safe on it,
-        which every account read below does.
+        Only reads that filter on `user_id` explicitly are safe on it, which every account
+        read below does.
         """
         return Database(_writer(), self.user_id)
 
@@ -146,11 +204,11 @@ class Database:
         return self.client.table(table).select(columns).eq("user_id", self.user_id)
 
     # -- profile: the two free texts ---------------------------------------------
-    def read_profile(self) -> dict | None:
-        rows = self._mine("profiles", "symptoms, profile:about").execute().data
-        return rows[0] if rows else None
+    def context(self) -> tuple[str, str]:
+        rows = self._mine("profiles", "symptoms, about").execute().data
+        return (rows[0]["symptoms"], rows[0]["about"]) if rows else ("", "")
 
-    def write_profile(self, symptoms: str, profile: str) -> None:
+    def write_context(self, symptoms: str, profile: str) -> None:
         _writer().table("profiles").upsert(
             {
                 "user_id": self.user_id,
@@ -167,8 +225,7 @@ class Database:
         " routine_items(day, moment, position, name, active)"
     )
 
-    def current_version(self) -> dict | None:
-        """The routine: the latest adopted version (a deleted one never was adopted)."""
+    def current_version(self) -> RoutineVersion | None:
         rows = (
             self._mine("routine_versions", self._VERSION)
             .not_.is_("adopted_at", "null")
@@ -177,10 +234,9 @@ class Database:
             .execute()
             .data
         )
-        return rows[0] if rows else None
+        return version_of(rows[0]) if rows else None
 
-    def version(self, number: int) -> dict | None:
-        """A version that was not deleted."""
+    def version(self, number: int) -> RoutineVersion | None:
         rows = (
             self._mine("routine_versions", self._VERSION)
             .eq("number", number)
@@ -188,29 +244,28 @@ class Database:
             .execute()
             .data
         )
-        return rows[0] if rows else None
+        return version_of(rows[0]) if rows else None
 
-    def versions(self) -> list[dict]:
-        return self._mine("routine_versions", self._VERSION).order("number").execute().data
+    def versions(self) -> list[RoutineVersion]:
+        rows = self._mine("routine_versions", self._VERSION).order("number").execute().data
+        return [version_of(row) for row in rows]
 
-    def save_version(self, items: list[dict], trial: bool = False) -> int:
-        """The next version and its items, in one transaction (see the SQL function)."""
+    def insert_version(self, days: dict[str, DayRoutine], trial: bool) -> int:
+        # The version and its items in one transaction, see the SQL function.
         return (
             _writer()
             .rpc(
                 "save_routine_version",
-                {"p_user_id": self.user_id, "p_items": items, "p_trial": trial},
+                {"p_user_id": self.user_id, "p_items": items_of(days), "p_trial": trial},
             )
             .execute()
             .data
         )
 
     def adopt_version(self, number: int) -> bool:
-        """Make a version the routine; False when it does not exist or was deleted."""
         return self._update_version(number, {"adopted_at": _now()}).execute().data != []
 
     def delete_trial(self, number: int) -> bool:
-        """Soft-delete a trial; False unless it is a live, never adopted version."""
         query = self._update_version(number, {"deleted_at": _now()}).is_("adopted_at", "null")
         return query.execute().data != []
 
@@ -225,8 +280,6 @@ class Database:
         )
 
     def rename_product(self, version: int, old: str, new: str) -> None:
-        """Same rule as `RoutineVersion.rename`: where `new` is already, `old` is dropped."""
-
         def items():
             return _writer().table("routine_items")
 
@@ -251,7 +304,6 @@ class Database:
 
     # -- "Mes produits": the account's product list, beyond any version -----------
     def own_product(self, name: str, key: str | None = None) -> None:
-        """Add the product to the list; with `key`, also link it to its sheet."""
         row = {"user_id": self.user_id, "name": name}
         _writer().table("user_products").upsert(
             {**row, "product_key": key} if key else row,
@@ -266,14 +318,13 @@ class Database:
         ).execute()
 
     # -- analyses: columns for what is queried, `result` for the rest -------------
-    def insert_analysis(self, row: dict) -> str:
-        rows = _writer().table("analyses").insert({**row, "user_id": self.user_id}).execute().data
-        return rows[0]["id"]
+    def insert_analysis(self, analysis: Analysis) -> str:
+        row = {**analysis_row(analysis), "user_id": self.user_id}
+        return _writer().table("analyses").insert(row).execute().data[0]["id"]
 
     def analyses(
         self, *, version: int | None = None, kind: str | None = None, limit: int | None = None
-    ) -> list[dict]:
-        """Newest first."""
+    ) -> list[Analysis]:
         query = self._mine("analyses").order("created_at", desc=True)
         if version is not None:
             query = query.eq("routine_version", version)
@@ -281,11 +332,10 @@ class Database:
             query = query.eq("kind", kind)
         if limit is not None:
             query = query.limit(limit)
-        return query.execute().data
+        return [analysis_of(row) for row in query.execute().data]
 
     # -- chat, one row per message -----------------------------------------------
-    def messages(self, version: int, limit: int | None = None) -> list[dict]:
-        """Oldest first; with `limit`, the latest ones."""
+    def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:
         query = (
             self._mine("chat_messages", "role, content, created_at")
             .eq("routine_version", version)
@@ -294,10 +344,9 @@ class Database:
         )
         if limit is not None:
             query = query.limit(limit)
-        return list(reversed(query.execute().data))
+        return [ChatMessage.model_validate(row) for row in reversed(query.execute().data)]
 
     def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
-        """In one insert: a question is never stored without its answer."""
         _writer().table("chat_messages").insert(
             [
                 {"user_id": self.user_id, "routine_version": version, "role": r, "content": c}
@@ -305,18 +354,23 @@ class Database:
             ]
         ).execute()
 
-    def all_messages(self) -> list[dict]:
-        return (
+    def conversations(self) -> list[Conversation]:
+        rows = (
             self._mine("chat_messages", "routine_version, role, content, created_at")
             .order("created_at")
             .order("id")
             .execute()
             .data
         )
+        conversations: dict[int, Conversation] = {}
+        for row in rows:
+            version = row["routine_version"]
+            conversations.setdefault(version, Conversation(routine_version=version))
+            conversations[version].messages.append(ChatMessage.model_validate(row))
+        return list(conversations.values())
 
     # -- analysis jobs, written with the secret key like the store ----------------
-    def start_job(self, kind: str, routine_version: int) -> dict | None:
-        """Insert a running job, or None when this account already has one running."""
+    def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
         try:
             rows = (
                 _writer()
@@ -329,7 +383,7 @@ class Database:
             if error.code == "23505":  # unique_violation: the one-running-job index
                 return None
             raise
-        return rows[0]
+        return AnalysisJob.model_validate(rows[0])
 
     def finish_job(self, job_id: str, analysis_id: str) -> None:
         self._end_job(job_id, status="done", analysis_id=analysis_id)
@@ -344,7 +398,6 @@ class Database:
         ).eq("user_id", self.user_id).eq("status", "running").execute()
 
     def fail_stale_jobs(self, before: datetime, error: str) -> bool:
-        """Fail this account's running jobs started before `before`; True if any was."""
         rows = (
             _writer()
             .table("analysis_jobs")
@@ -371,8 +424,6 @@ class Database:
         return [(row["normalized"], row["name"]) for row in rows]
 
     def add_product(self, key: str, name: str, info: dict) -> None:
-        # Whoever researched it first wins: a second write of the same product is a
-        # no-op rather than an error.
         _fill_cache("products", {"normalized": key, "name": name, "info": info})
 
     def alias(self, key: str) -> str | None:
@@ -390,18 +441,11 @@ class Database:
 
     # -- quotas ------------------------------------------------------------------
     def consume(self, kind: str) -> str:
-        """Book one analysis or one chat message: "ok", "user" or "global".
-
-        "user" means this account's daily quota is spent, "global" the whole service's.
-        Checked and incremented in SQL: a check done here would race with a second tab,
-        and a ceiling the client could pass as an argument is not a ceiling.
-        """
+        # Checked and incremented in SQL: a check done here would race with a second tab,
+        # and a ceiling the client could pass as an argument is not a ceiling.
         return self.client.rpc("consume_quota", {"kind": kind}).execute().data
 
     def limits(self) -> dict[str, int]:
-        """Today's per-account ceiling for each kind, as set in the quota_limits table.
-
-        Display only: the ceiling is enforced by consume_quota, which reads the same row.
-        """
+        # Display only: the ceiling is enforced by consume_quota, which reads the same row.
         rows = self.client.table("quota_limits").select("kind, per_user").execute().data
         return {row["kind"]: row["per_user"] for row in rows}
