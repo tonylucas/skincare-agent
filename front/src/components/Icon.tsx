@@ -13,6 +13,7 @@ import History from "lucide-react-native/icons/rotate-ccw-clock";
 import Info from "lucide-react-native/icons/info";
 import Mail from "lucide-react-native/icons/mail";
 import Moon from "lucide-react-native/icons/moon";
+import Package from "lucide-react-native/icons/package";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import ShieldPlus from "lucide-react-native/icons/shield-plus";
@@ -53,6 +54,7 @@ const ICONS = {
   grip: Grip,
   flask: Flask,
   trash: Trash,
+  box: Package,
 };
 
 // Lets `className="text-accent"` set the stroke colour, on native as on web.

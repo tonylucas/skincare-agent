@@ -36,6 +36,8 @@ export async function fetchLatestJob(queryClient: QueryClient): Promise<Analysis
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.analyses }),
       queryClient.invalidateQueries({ queryKey: queryKeys.versions }),
+      // Its renames reach Mes produits too.
+      queryClient.invalidateQueries({ queryKey: queryKeys.ownedProducts }),
     ]);
   }
   return job;

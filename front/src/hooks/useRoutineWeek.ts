@@ -27,6 +27,8 @@ export function useRoutineWeek() {
         const version = { version: res.version, created_at: now, adopted_at: now, days };
         queryClient.setQueryData<RoutineVersion[]>(queryKeys.versions, (v) => v && [...v, version]);
       }
+      // A saved version enters its products into Mes produits.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ownedProducts });
       await queryClient.invalidateQueries({ queryKey: queryKeys.versions });
       // Edits made while the save was in flight stay pending, on top of the saved week.
       setDraft((current) => (!current || current.week === days ? null : { base: days, week: current.week }));

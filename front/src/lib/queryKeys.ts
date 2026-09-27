@@ -6,5 +6,7 @@ export const queryKeys = {
   analysis: (id: string) => ["analysis", id] as const,
   chat: (version: number) => ["chat", version] as const,
   quotas: ["account", "quotas"] as const,
+  ownedProducts: ["products", "owned"] as const,
+  productInfo: (name: string) => ["products", "info", name] as const,
   latestJob: ["analysisJobs", "latest"] as const,
 };
