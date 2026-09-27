@@ -413,6 +413,15 @@ export type Database = {
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
       delete_account: { Args: never; Returns: undefined }
+      rename_product: {
+        Args: {
+          p_new: string
+          p_old: string
+          p_user_id: string
+          p_version: number
+        }
+        Returns: undefined
+      }
       save_routine_version: {
         Args: { p_items: Json; p_trial?: boolean; p_user_id: string }
         Returns: number
