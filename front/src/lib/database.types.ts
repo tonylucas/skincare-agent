@@ -316,17 +316,23 @@ export type Database = {
       }
       routine_versions: {
         Row: {
+          adopted_at: string | null
           created_at: string
+          deleted_at: string | null
           number: number
           user_id: string
         }
         Insert: {
+          adopted_at?: string | null
           created_at?: string
+          deleted_at?: string | null
           number: number
           user_id: string
         }
         Update: {
+          adopted_at?: string | null
           created_at?: string
+          deleted_at?: string | null
           number?: number
           user_id?: string
         }
@@ -379,7 +385,7 @@ export type Database = {
       consume_quota: { Args: { kind: string }; Returns: string }
       delete_account: { Args: never; Returns: undefined }
       save_routine_version: {
-        Args: { p_items: Json; p_user_id: string }
+        Args: { p_items: Json; p_trial?: boolean; p_user_id: string }
         Returns: number
       }
     }
