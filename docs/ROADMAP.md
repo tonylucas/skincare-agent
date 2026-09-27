@@ -281,6 +281,13 @@ ce qui suit.
 - [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
       page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
       mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).
+- [ ] *Plus tard* : **questions de profil, à l'onboarding puis dans le chat**. Quelques
+      questions à l'inscription (type de peau, sensibilité, contexte), dont les réponses se
+      retrouvent et se modifient dans le profil ; ensuite, l'assistant du chat peut en poser
+      d'autres, avec des réponses proposées à toucher plutôt qu'à écrire. Ces réponses
+      alimentent les analyses. Suppose des champs de profil structurés (aujourd'hui un seul
+      texte libre) ; mêmes règles que le reste : aucune donnée identifiante, posture non
+      médicale.
 
 ---
 
