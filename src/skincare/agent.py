@@ -72,16 +72,13 @@ def build_graph(llm, db: Database):
         infos = []
         renames: dict[str, str] = {}
         for name in state["version"].products()[:MAX_PRODUCTS]:
-            info = product_cache.get(db, name, llm)
+            info = product_cache.get(db, name)
             if info is None:
                 info = chain.invoke(
                     {"product_name": prompts.quote(name, prompts.UNTRUSTED_MARKERS)}
                 )
-                product_cache.put(db, name, info)
-                if info.name != name:
-                    # The canonical spelling becomes a cache entry of its own, so the
-                    # next routine that uses it hits without any fuzzy matching.
-                    product_cache.put(db, info.name, info)
+                # Stored once: an existing sheet for the name found wins over the new one.
+                info = product_cache.put(db, name, info)
             if info.name != name:
                 renames[name] = info.name
                 info = info.model_copy(update={"entered_name": name})
