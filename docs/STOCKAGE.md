@@ -1,6 +1,6 @@
 # Sortir du blob `stores.data`
 
-**Mis en œuvre le 26/09/2026 : option A** (migration `store_tables`, `repository.py`,
+**Mis en œuvre le 26/09/2026 : option A** (migration `store_tables`, `repository.py` — fondu depuis dans `account.py` et `supa.py` —,
 hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en le faisant :
 
 - **Les versions ont pour clé `(user_id, number)`**, le numéro affiché (« V7 »), plutôt

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, jobs, product_cache, repository, supa
+from skincare import api, jobs, product_cache, supa
 from skincare.llm import get_llm
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
 
@@ -46,8 +46,8 @@ def week(*names: str) -> dict[str, DayRoutine]:
 
 
 def seed(db, *names: str) -> None:
-    db.write_profile("rougeurs", "")
-    repository.save_version(db, week(*names))
+    db.write_context("rougeurs", "")
+    db.save_routine(week(*names))
 
 
 def test_a_request_needs_a_valid_token(db, monkeypatch):
@@ -84,14 +84,14 @@ def test_routine_is_bounded_and_blank_names_dropped(client, db):
 
     days = {"monday": {"morning": [{"name": "  Cleanser "}, {"name": "  "}]}}
     assert client.put("/routine", json={"days": days}).json() == {"version": 1}
-    current = repository.current_version(db)
+    current = db.routine()
     assert current.days["monday"].active_names("morning") == ["Cleanser"]
 
 
 def test_context_is_capped(client, db):
     assert client.put("/context", json={"symptoms": "x" * 2001}).status_code == 422
     assert client.put("/context", json={"symptoms": "rougeurs"}).status_code == 204
-    assert repository.load_context(db) == ("rougeurs", "")
+    assert db.context() == ("rougeurs", "")
 
 
 def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, db):
@@ -102,13 +102,13 @@ def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, d
     assert response.status_code == 202
     job = response.json()
     assert (job["status"], job["kind"], job["routine_version"]) == ("running", "symptoms", 1)
-    assert len(db.analysis_rows) == 1
-    assert db.analysis_rows[0]["score"] == 6
-    assert db.jobs[0]["status"] == "done"
-    assert db.jobs[0]["analysis_id"] == db.analysis_rows[0]["id"]
-    assert db.jobs[0]["finished_at"] is not None
-    assert client.get("/export").json() == repository.export(db).model_dump(mode="json")
-    assert repository.current_version(db).products() == ["renseigne"]
+    assert len(db.stored_analyses) == 1
+    assert db.analyses()[0].score == 6
+    assert db.jobs[0].status == "done"
+    assert [db.jobs[0].analysis_id] == list(db.stored_analyses)
+    assert db.jobs[0].finished_at is not None
+    assert client.get("/export").json() == db.export().model_dump(mode="json")
+    assert db.routine().products() == ["renseigne"]
     assert db.used["analyses"] == 1
 
 
@@ -127,11 +127,11 @@ def test_one_running_analysis_per_account_costs_no_second_credit(client, db):
 def test_a_stale_running_job_is_reclaimed(client, db):
     seed(db, "Cleanser")
     db.start_job("symptoms", 1)
-    db.jobs[0]["created_at"] -= timedelta(minutes=11)
+    db.jobs[0].created_at -= timedelta(minutes=11)
 
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
-    assert [j["status"] for j in db.jobs] == ["failed", "done"]
-    assert db.jobs[0]["error"] == jobs.INTERRUPTED
+    assert [j.status for j in db.jobs] == ["failed", "done"]
+    assert db.jobs[0].error == jobs.INTERRUPTED
 
 
 def test_startup_fails_the_jobs_a_restart_killed(monkeypatch):
@@ -159,13 +159,13 @@ def test_analysis_keeps_what_was_edited_during_the_run(client, db, llm):
     seed(db, "Cleanser")
 
     def edit():
-        db.write_profile("modifié pendant l'analyse", "")
-        repository.save_version(db, week("Toner"))
+        db.write_context("modifié pendant l'analyse", "")
+        db.save_routine(week("Toner"))
 
     llm.during = edit
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
 
-    store = repository.export(db)
+    store = db.export()
     assert store.symptoms == "modifié pendant l'analyse"
     assert [v.products() for v in store.versions] == [["renseigne"], ["Toner"]]
     assert store.analyses[0].routine_version == 1
@@ -187,8 +187,8 @@ def test_quota_and_kill_switch(client, db, monkeypatch):
     assert response.status_code == 429
     assert "Limite de 5 analyses" in response.json()["detail"]
     # The job was opened before the quota said no: closed at once, so it blocks nothing.
-    assert db.jobs[-1]["status"] == "failed"
-    assert db.jobs[-1]["error"] == response.json()["detail"]
+    assert db.jobs[-1].status == "failed"
+    assert db.jobs[-1].error == response.json()["detail"]
 
     db.used["analyses"], db.service_exhausted = 0, True
     response = client.post("/analyses", json={"kind": "symptoms"})
@@ -224,8 +224,8 @@ def test_a_saved_analysis_is_never_marked_failed(client, db, monkeypatch):
 
     monkeypatch.setattr(db, "finish_job", flaky)
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
-    assert db.jobs[0]["status"] == "done"
-    assert len(db.analysis_rows) == 1
+    assert db.jobs[0].status == "done"
+    assert len(db.stored_analyses) == 1
 
 
 def test_agent_failure_does_not_leak(client, db, llm):
@@ -236,9 +236,9 @@ def test_agent_failure_does_not_leak(client, db, llm):
 
     llm.during = boom
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
-    assert db.jobs[0]["status"] == "failed"
-    assert db.jobs[0]["error"] == jobs.FAILED
-    assert db.analysis_rows == []
+    assert db.jobs[0].status == "failed"
+    assert db.jobs[0].error == jobs.FAILED
+    assert db.stored_analyses == {}
 
 
 def test_chat_answers_and_spends_quota(client, db):
@@ -248,7 +248,7 @@ def test_chat_answers_and_spends_quota(client, db):
     client.post("/analyses", json={"kind": "symptoms"})
 
     assert client.post("/chat", json=question).json() == {"reply": "Espace le rétinol."}
-    assert [m.role for m in repository.messages_for(db, 1)] == ["user", "assistant"]
+    assert [m.role for m in db.messages(1)] == ["user", "assistant"]
     db.used["chat_messages"] = 30
     assert client.post("/chat", json=question).status_code == 429
 
@@ -263,12 +263,12 @@ def test_a_trial_is_evaluated_adopted_or_deleted(client, db):
     assert client.post("/analyses", json=body).status_code == 422
     body = {"kind": "review", "routine_version": 2}
     assert client.post("/analyses", json=body).status_code == 202
-    assert db.analysis_rows[-1]["routine_version"] == 2
-    assert repository.current_version(db).version == 1
+    assert db.analyses()[0].routine_version == 2
+    assert db.routine().version == 1
 
     assert client.delete("/routine/1").status_code == 409  # the routine is never deleted
     assert client.post("/routine/2/adopt").status_code == 204
-    assert repository.current_version(db).version == 2
+    assert db.routine().version == 2
     assert client.delete("/routine/2").status_code == 409  # adopted: no longer a trial
 
     assert client.put("/routine", json={**trial, "days": {}}).json() == {"version": 3}
@@ -293,7 +293,7 @@ def test_the_schema_carries_the_computed_labels():
 def test_mes_produits_keeps_what_left_the_routine_and_refuses_what_is_in_use(client, db):
     seed(db, "Cleanser", "Retinol")
     assert db.owned == {"Cleanser", "Retinol"}
-    repository.save_version(db, week("Cleanser"))
+    db.save_routine(week("Cleanser"))
     assert db.owned == {"Cleanser", "Retinol"}  # removed from the routine, still owned
 
     assert client.post("/products", json={"name": "  Masque  "}).status_code == 204

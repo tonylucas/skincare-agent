@@ -15,16 +15,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from skincare import chat, repository, supa
+from skincare import chat, supa
+from skincare.account import Account
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare import jobs
-from skincare.jobs import AnalysisJob
 from skincare.llm import get_llm
-from skincare.models import DAYS, MOMENTS, Day, DayRoutine, Store
-from skincare.supa import Database
+from skincare.models import DAYS, AnalysisJob, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +77,7 @@ app.add_middleware(
 )
 
 
-def get_db(authorization: Annotated[str, Header()] = "") -> Database:
+def get_db(authorization: Annotated[str, Header()] = "") -> Account:
     """The Supabase client of the caller, carrying their JWT so RLS partitions the data."""
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
@@ -90,11 +89,11 @@ def get_db(authorization: Annotated[str, Header()] = "") -> Database:
         raise HTTPException(401, "Session expirée, reconnecte-toi.") from None
 
 
-DB = Annotated[Database, Depends(get_db)]
+DB = Annotated[Account, Depends(get_db)]
 LLM = Annotated[object, Depends(get_llm)]
 
 
-def book(db: Database, kind: str) -> None:
+def book(db: Account, kind: str) -> None:
     """Spend one unit of quota, or refuse the request with the reason the app shows."""
     reason = db.consume(kind)
     if reason == "global":
@@ -179,7 +178,7 @@ def health() -> dict:
 @app.get("/export")
 def export(db: DB) -> Store:
     """The whole account in one document (GDPR portability); the screens read Supabase."""
-    return repository.export(db)
+    return db.export()
 
 
 @app.put("/routine")
@@ -187,13 +186,7 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the routine."""
     # All seven days, in order: a partial week would never compare equal to the routine.
     days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
-    version = repository.save_version(db, days, body.trial, body.replaces)
-    if version is not None:
-        # The names just entered find their sheet now, not at the next analysis.
-        repository.link_products(
-            db, {i.name for d in days.values() for m in MOMENTS for i in d.items(m)}
-        )
-    return RoutineOut(version=version)
+    return RoutineOut(version=db.save_routine(days, body.trial, body.replaces))
 
 
 @app.post("/routine/{number}/adopt", status_code=204)
@@ -206,7 +199,7 @@ def adopt_version(number: int, db: DB) -> None:
 @app.delete("/routine/{number}", status_code=204)
 def delete_trial(number: int, db: DB) -> None:
     """Soft-delete a trial. The other versions keep their number."""
-    version = repository.get_version(db, number)
+    version = db.version(number)
     if version is None:
         raise HTTPException(404, "Version introuvable.")
     if version.adopted_at is not None or not db.delete_trial(number):
@@ -217,13 +210,13 @@ def delete_trial(number: int, db: DB) -> None:
 def own_product(body: ProductIn, db: DB) -> None:
     """Add a product to Mes produits without putting it in a routine."""
     db.own_product(body.name)
-    repository.link_products(db, {body.name})
+    db.link_products({body.name})
 
 
 @app.delete("/products", status_code=204)
 def disown_product(name: str, db: DB) -> None:
     """Remove a product from Mes produits; one still in the routine or a trial stays."""
-    if name in repository.products_in_use(db):
+    if name in db.products_in_use():
         raise HTTPException(
             409, "Ce produit est encore dans ta routine ou un essai : retire-le d'abord de là."
         )
@@ -232,7 +225,7 @@ def disown_product(name: str, db: DB) -> None:
 
 @app.put("/context", status_code=204)
 def save_context(body: ContextIn, db: DB) -> None:
-    db.write_profile(body.symptoms, body.profile)
+    db.write_context(body.symptoms, body.profile)
 
 
 @app.post("/analyses", status_code=202)
@@ -240,17 +233,17 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
     """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
-    version = repository.current_version(db)
+    version = db.routine()
     if body.routine_version is not None and body.routine_version != version.version:
         if body.kind == "symptoms":
             raise HTTPException(422, "Une analyse de tes symptômes porte sur ta routine actuelle.")
-        version = repository.get_version(db, body.routine_version)
+        version = db.version(body.routine_version)
         if version is None:
             raise HTTPException(404, "Version introuvable.")
     # Checked before the quota: the app charges a credit for an analysis of nothing.
     if not version.products():
         raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
-    baseline = repository.last_symptom_analysis(db) if body.kind == "review" else None
+    baseline = db.last_symptom_analysis() if body.kind == "review" else None
     if body.kind == "review" and baseline is None:
         raise HTTPException(
             422,
@@ -273,7 +266,7 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")
         raise
-    symptoms, profile = repository.load_context(db)
+    symptoms, profile = db.context()
     background.add_task(jobs.run, db, job.id, version, symptoms, profile, baseline, llm)
     return job
 
@@ -282,10 +275,10 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
 def ask(body: ChatIn, db: DB, llm: LLM) -> ChatOut:
     if supa.paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
-    version = repository.get_version(db, body.routine_version)
+    version = db.version(body.routine_version)
     if version is None:
         raise HTTPException(404, "Version introuvable.")
-    latest = repository.latest_analysis_for(db, version.version)
+    latest = db.latest_analysis(version.version)
     if latest is None:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
@@ -294,12 +287,12 @@ def ask(body: ChatIn, db: DB, llm: LLM) -> ChatOut:
     try:
         reply = chat.answer(
             body.question,
-            repository.messages_for(db, version.version, limit=chat.HISTORY_WINDOW),
+            db.messages(version.version, limit=chat.HISTORY_WINDOW),
             chat.build_context(version, latest),
             llm=llm,
         )
     except Exception:
         logger.exception("La réponse du chat a échoué.")
         raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
-    repository.add_exchange(db, version.version, body.question, reply)
+    db.add_messages(version.version, [("user", body.question), ("assistant", reply)])
     return ChatOut(reply=reply)

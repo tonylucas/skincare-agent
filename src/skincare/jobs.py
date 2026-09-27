@@ -7,14 +7,10 @@ its outcome. Messages meant for the person stay in French.
 
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Literal
 
-from pydantic import BaseModel
-
+from skincare.account import Account
 from skincare.agent import run_analysis
-from skincare.models import Analysis, RoutineVersion
-from skincare.repository import record_analysis
-from skincare.supa import Database
+from skincare.models import Analysis, AnalysisJob, RoutineVersion
 
 logger = logging.getLogger(__name__)
 
@@ -24,30 +20,18 @@ INTERRUPTED = "L’analyse a été interrompue. Réessaie."
 STALE_AFTER = timedelta(minutes=10)
 
 
-class AnalysisJob(BaseModel):
-    # No defaults: every field is required in the schema, as in a row of the table.
-    id: str
-    kind: Literal["symptoms", "review"]
-    status: Literal["running", "done", "failed"]
-    routine_version: int
-    error: str | None
-    analysis_id: str | None
-    created_at: datetime
-    finished_at: datetime | None
-
-
-def start(db: Database, kind: str, routine_version: int) -> AnalysisJob | None:
+def start(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
     """Insert the running job, or None when one is genuinely running already."""
-    row = db.start_job(kind, routine_version)
+    job = db.start_job(kind, routine_version)
     # ponytail: a task killed without a restart (never seen) leaves its row running;
     # the age check frees the account on the next attempt rather than never.
-    if row is None and db.fail_stale_jobs(datetime.now(UTC) - STALE_AFTER, INTERRUPTED):
-        row = db.start_job(kind, routine_version)
-    return AnalysisJob.model_validate(row) if row else None
+    if job is None and db.fail_stale_jobs(datetime.now(UTC) - STALE_AFTER, INTERRUPTED):
+        job = db.start_job(kind, routine_version)
+    return job
 
 
 def run(
-    db: Database,
+    db: Account,
     job_id: str,
     current: RoutineVersion,
     symptoms: str,
@@ -62,7 +46,7 @@ def run(
         db = db.detached()
         analysis = run_analysis(db, current, symptoms, profile, baseline=baseline, llm=llm)
         # Inserts and targeted updates only: whatever was written during the run stays.
-        saved = record_analysis(db, analysis)
+        saved = db.record_analysis(analysis)
         db.finish_job(job_id, saved)
     except Exception:
         logger.exception("L'analyse a échoué.")
