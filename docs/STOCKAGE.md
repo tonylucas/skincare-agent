@@ -22,6 +22,10 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
   l'être, contrainte `routine_versions_deleted_trial`). `save_routine_version` prend
   `p_trial`.
 
+- **Mes produits** (27/09/2026, migration `user_products`) : `user_products (user_id, name)`,
+  remplie à chaque version enregistrée et depuis les versions existantes ; le front y ajoute
+  les noms de la routine et des essais vivants.
+
 Le reste du document est le plan tel qu'il a été choisi.
 
 Plan de migration du stockage des données de chaque compte : aujourd'hui une ligne

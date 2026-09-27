@@ -286,7 +286,7 @@ ce qui suit.
 
 ## Fonctionnalités à venir, pas encore planifiées
 
-- [ ] **Page « Mes produits »** : tous les produits de la personne, qu'elle gère à un seul
+- [x] **Page « Mes produits »** (27/09/2026) : tous les produits de la personne, qu'elle gère à un seul
       endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans
       les mettre dans une routine (le flacon en réserve, le produit mis de côté).
       Aujourd'hui un produit n'existe qu'à l'intérieur d'une version de routine
@@ -298,7 +298,13 @@ ce qui suit.
       Maquette : page V4 (27/09/2026). Accès par un bouton « Mes produits » dans l'en-tête
       de Routine ; produits groupés par usage (routine, essai seulement, chez soi) avec
       leurs étapes ; l'ajout à un moment propose d'abord « Tes produits ». Un produit
-      encore dans la routine ou un essai ne se retire pas de la liste.
+      encore dans la routine ou un essai ne se retire pas de la liste. Faite : table
+      `user_products` remplie par `save_routine_version` et par les renommages d'une
+      analyse, `POST /products` et `DELETE /products`, écrans `/products` et `/product`,
+      « Tes produits » dans l'ajout. Écarts avec la maquette : pas de compteur sur le
+      bouton (le titre ne tenait plus), pas de « Renommer ». Reste : renommer un produit,
+      proposer les fiches du catalogue partagé à la saisie, retrouver la fiche d'un nom
+      tapé autrement que le nom trouvé (clé normalisée).
 - [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
       page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
       mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).

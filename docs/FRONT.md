@@ -15,7 +15,8 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   `products`, `quota_limits`, `quota_credits`, `usage`). Les comptes connectés n'ont que la lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
   `PUT /routine` (un essai avec `trial`), `POST /routine/{n}/adopt`, `DELETE /routine/{n}`,
-  `PUT /context`, `POST /analyses`, `POST /chat`. Suppression de compte :
+  `PUT /context`, `POST /analyses`, `POST /chat`, `POST /products`, `DELETE /products`.
+  Suppression de compte :
   `rpc('delete_account')`.
 - **Les libellés viennent des données** (`Adjustment.when`, `Analysis.level`,
   `CauseReview.status_label`) : jamais recalculés. La couleur d'une note se choisit
@@ -33,6 +34,10 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   « Chaque jour » range les produits de la base dans chaque jour, aux places qu'ils
   occupaient ; réordonner un jour ne touche que lui (`reorder`). L'ordre de la base est
   celui de la plupart des jours.
+- **Mes produits** (`lib/products.ts`, testé) : la liste stockée plus les noms de la
+  routine et des essais vivants, groupés par usage ; chaque produit dit son moment et son
+  étape. On y va par le bouton de l'en-tête de Routine ; l'ajout à un moment propose
+  d'abord « Tes produits ».
 - **La routine actuelle et les essais** : la routine est la dernière version adoptée
   (`adopted_at`), les autres versions jamais adoptées sont des essais (`lib/versions.ts`).
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
