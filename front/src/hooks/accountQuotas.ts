@@ -20,7 +20,7 @@ export function useAccountQuotas() {
       const [limits, usage, credits] = await Promise.all([
         supabase.from("quota_limits").select("kind, per_user"),
         // "today" is resolved by Postgres, the same clock as consume_quota's current_date.
-        supabase.from("usage").select("analyses, chat_messages").eq("day", "today").maybeSingle(),
+        supabase.from("quota_usage").select("analyses, chat_messages").eq("day", "today").maybeSingle(),
         supabase.from("quota_credits").select("kind, remaining"),
       ]);
       if (limits.error || usage.error || credits.error) {

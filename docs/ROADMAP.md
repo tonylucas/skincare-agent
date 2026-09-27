@@ -351,6 +351,14 @@ ce qui suit.
       source, et servies depuis le cache sans nouvel appel. À purger pour qu'elles
       soient refaites avec `web_search`.
 
+- [x] **Noms des tables et commentaires de colonnes** (27/09/2026, migration `db_naming`) :
+      `quota_usage`, `quota_usage_global`, `profiles.about` ; un `comment` sur chaque
+      colonne dont le nom ne dit pas tout.
+- [ ] **`products` indexée par `normalized`** : si les règles de `normalize()` changent,
+      les clés existantes (et `user_products.product_key`) ne se recalculent plus. Passer
+      à un `id` + `unique(normalized)` à ce moment-là ; l'alias qui pointe vers lui-même
+      (« produits différents ») devra alors vivre ailleurs.
+
 - [x] **Sortir du blob `stores.data`** (26/09/2026, option A de [STOCKAGE.md](STOCKAGE.md)) :
       `profiles`, `routine_versions` + `routine_items`, `analyses` (résultat en `jsonb`),
       `chat_messages` ; `stores` supprimée sans reprise (un seul compte). Le front lit une

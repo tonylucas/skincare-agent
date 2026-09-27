@@ -27,6 +27,11 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
   les noms de la routine et des essais vivants. `product_key` pointe vers
   `products(normalized)`, voir [PRODUITS.md](PRODUITS.md).
 
+- **Noms** (27/09/2026, migration `db_naming`) : `usage` et `usage_global` deviennent
+  `quota_usage` et `quota_usage_global`, `profiles.profile` devient `profiles.about`
+  (`analyses.profile` garde son nom, champ du modèle `Analysis`). Chaque colonne porte un
+  `comment` en base.
+
 Le reste du document est le plan tel qu'il a été choisi.
 
 Plan de migration du stockage des données de chaque compte : aujourd'hui une ligne

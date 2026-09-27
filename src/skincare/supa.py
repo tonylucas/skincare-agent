@@ -147,7 +147,7 @@ class Database:
 
     # -- profile: the two free texts ---------------------------------------------
     def read_profile(self) -> dict | None:
-        rows = self._mine("profiles", "symptoms, profile").execute().data
+        rows = self._mine("profiles", "symptoms, profile:about").execute().data
         return rows[0] if rows else None
 
     def write_profile(self, symptoms: str, profile: str) -> None:
@@ -155,7 +155,7 @@ class Database:
             {
                 "user_id": self.user_id,
                 "symptoms": symptoms,
-                "profile": profile,
+                "about": profile,
                 "updated_at": _now(),
             },
             on_conflict="user_id",

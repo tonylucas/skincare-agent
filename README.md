@@ -188,7 +188,7 @@ La suite est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
 (`supabase link` au préalable). Les politiques RLS sont la frontière de sécurité :
 
-- `profiles`, `routine_versions`, `routine_items`, `analyses`, `chat_messages`, `usage` :
+- `profiles`, `routine_versions`, `routine_items`, `analyses`, `chat_messages`, `quota_usage` :
   lisibles par leur seul propriétaire, **jamais modifiables par un compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
   écrirait n'importe quelle taille de texte, que chaque analyse enverrait au modèle.
   Le serveur écrit donc avec la clé secrète, en filtrant sur l'identifiant renvoyé par
