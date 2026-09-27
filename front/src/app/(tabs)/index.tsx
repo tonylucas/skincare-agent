@@ -28,6 +28,7 @@ import { useAnalyses } from "@/hooks/useAnalyses";
 import { useProfile } from "@/hooks/useProfile";
 import { useRoutineVersions } from "@/hooks/useRoutineVersions";
 import { formatToday } from "@/lib/format";
+import { currentOf, routineAnalyses } from "@/lib/versions";
 
 const FILL_FIRST =
   "Décris d’abord ce que tu observes : l’analyse part de tes symptômes.";
@@ -88,16 +89,19 @@ export default function Home() {
   }
 
   const { symptoms, profile: skin } = profile.data;
-  const latest = latestAnalysis(analyses.data);
+  // The routine's analyses only: a trial's evaluation shows with the trial.
+  const ofRoutine = routineAnalyses(analyses.data, versions.data);
+  const latest = latestAnalysis(ofRoutine);
+  const current = currentOf(versions.data);
   const adjustment = firstAdjustment(latest?.adjustments);
-  const currentVersion = versions.data.at(-1)?.version ?? null;
-  const canAnalyse = hasActiveProduct(versions.data.at(-1));
+  const currentVersion = current?.version ?? null;
+  const canAnalyse = hasActiveProduct(current);
   const hasSymptoms = !!symptoms.trim();
   const reviewVersion =
     latest &&
     currentVersion !== null &&
     currentVersion !== latest.routine_version &&
-    reviewBaseline(analyses.data)
+    reviewBaseline(ofRoutine)
       ? currentVersion
       : null;
 

@@ -16,6 +16,7 @@ import { exportAccount } from "@/hooks/accountExport";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
 import { useProfile } from "@/hooks/useProfile";
 import { useRoutineVersions } from "@/hooks/useRoutineVersions";
+import { currentOf } from "@/lib/versions";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -30,7 +31,7 @@ export default function Account() {
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [exportError, setExportError] = useState<Error | null>(null);
 
-  const latest = versions.data?.at(-1);
+  const latest = currentOf(versions.data ?? []);
   const profile = context.data?.profile ?? "";
   const email = session?.user.email;
 

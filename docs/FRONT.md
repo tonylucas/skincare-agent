@@ -14,7 +14,8 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   `routine_versions` avec `routine_items`, `analyses`, `chat_messages`, `analysis_jobs`,
   `products`, `quota_limits`, `quota_credits`, `usage`). Les comptes connectés n'ont que la lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
-  `PUT /routine`, `PUT /context`, `POST /analyses`, `POST /chat`. Suppression de compte :
+  `PUT /routine` (un essai avec `trial`), `POST /routine/{n}/adopt`, `DELETE /routine/{n}`,
+  `PUT /context`, `POST /analyses`, `POST /chat`. Suppression de compte :
   `rpc('delete_account')`.
 - **Les libellés viennent des données** (`Adjustment.when`, `Analysis.level`,
   `CauseReview.status_label`) : jamais recalculés. La couleur d'une note se choisit
@@ -28,6 +29,14 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   une version, « Annuler » jette le brouillon. Le brouillon garde la version dont il part :
   les renommages qu'une analyse rejoue sur cette version s'y reportent, et tout autre
   changement venu d'ailleurs affiche « vérifie avant d'enregistrer » (`settleDraft`).
+- **L'ordre compte** : chaque moment est une liste d'étapes (`position`). Réordonner
+  « Chaque jour » range les produits de la base dans chaque jour, aux places qu'ils
+  occupaient ; réordonner un jour ne touche que lui (`reorder`). L'ordre de la base est
+  celui de la plupart des jours.
+- **La routine actuelle et les essais** : la routine est la dernière version adoptée
+  (`adopted_at`), les autres versions jamais adoptées sont des essais (`lib/versions.ts`).
+  Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
+  (`/trial`), encadré en accent ; Ma peau n'affiche que les analyses de la routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
   `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
   (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
@@ -58,6 +67,7 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 | Types des tables | `supabase gen types typescript` |
 | Police | `@expo-google-fonts/bricolage-grotesque` |
 | Icônes | `lucide-react-native` |
+| Glisser-déposer des étapes | `react-native-sortables` (sur `react-native-gesture-handler` et `reanimated`) |
 | Réponses du chat en Markdown | `react-native-marked` (`components/chat/MarkdownText.tsx`) |
 | Tests | `jest-expo` |
 

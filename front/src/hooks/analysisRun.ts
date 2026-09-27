@@ -12,6 +12,9 @@ export type AnalysisKind = AnalysisJob["kind"];
 
 const START_KEY = ["analysis", "start"] as const;
 
+/** What to analyse: a review may name the version it evaluates (a trial), else the routine. */
+type StartVariables = { kind: AnalysisKind; version?: number };
+
 /** The waiting screen of a job. */
 export const jobHref = (job: AnalysisJob) =>
   ({ pathname: "/analysis", params: { job: job.id } }) as const;
@@ -25,9 +28,9 @@ export function useStartAnalysis() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: START_KEY,
-    mutationFn: async (kind: AnalysisKind): Promise<AnalysisJob> => {
+    mutationFn: async ({ kind, version }: StartVariables): Promise<AnalysisJob> => {
       try {
-        return await unwrap(api.POST("/analyses", { body: { kind } }));
+        return await unwrap(api.POST("/analyses", { body: { kind, routine_version: version } }));
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 409) throw error;
         const latest = await fetchLatestJob(queryClient);
@@ -49,10 +52,10 @@ export function runMeta(kind: AnalysisKind, version: number | undefined): string
 }
 
 /** The last refused start (quota, pause, offline…), for /analysis without a job; null after a reload. */
-export function useStartError(): { kind: AnalysisKind; error: Error } | null {
+export function useStartError(): (StartVariables & { error: Error }) | null {
   const failed = useMutationState({
     filters: { mutationKey: START_KEY, status: "error" },
-    select: (m) => ({ kind: m.state.variables as AnalysisKind, error: m.state.error as Error }),
+    select: (m) => ({ ...(m.state.variables as StartVariables), error: m.state.error as Error }),
   });
   return failed.at(-1) ?? null;
 }
@@ -63,10 +66,10 @@ export function useStartError(): { kind: AnalysisKind; error: Error } | null {
  */
 export function useLaunchAnalysis(open: typeof router.push = router.push) {
   const mutation = useStartAnalysis();
-  const launch = (kind: AnalysisKind) => {
+  const launch = (kind: AnalysisKind, version?: number) => {
     // In-flight guard against a double tap; the database refuses a second running job anyway.
     if (mutation.isPending) return;
-    mutation.mutate(kind, {
+    mutation.mutate({ kind, version }, {
       onSuccess: (job) => open(jobHref(job)),
       onError: () => open("/analysis"),
     });

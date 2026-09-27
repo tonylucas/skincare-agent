@@ -11,6 +11,7 @@ import { PlateRow } from "@/components/PlateRow";
 import { ChoiceGroup } from "@/components/routine/ChoiceGroup";
 import { Sheet } from "@/components/Sheet";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
+import { useDraftState } from "@/lib/routineDraft";
 import { DAYS } from "@/lib/days";
 import { MOMENTS, addItem, type Moment, type Scope } from "@/lib/routine";
 
@@ -24,10 +25,16 @@ const today = () => DAYS[(new Date().getDay() + 6) % 7];
 
 /** V2-Ajout-produit: presented as a transparent modal over the routine. */
 export default function AddProduct() {
-  const params = useLocalSearchParams<{ moment?: Moment; day?: Day }>();
+  // ?trial=1 (from the trial editor) adds to the trial's draft instead of the routine's.
+  const params = useLocalSearchParams<{ moment?: Moment; day?: Day; trial?: string }>();
   const fromDay = DAYS.find((d) => d.day === params.day);
   const other = fromDay ?? today();
-  const { versions, week, edit } = useRoutineWeek();
+  const routine = useRoutineWeek();
+  const { trial, setTrial } = useDraftState();
+  const target =
+    params.trial && trial
+      ? { week: trial.week, edit: (week: typeof trial.week) => setTrial({ ...trial, week }) }
+      : routine;
   const [name, setName] = useState("");
   const [moments, setMoments] = useState<Moment[]>([params.moment === "evening" ? "evening" : "morning"]);
   const [scope, setScope] = useState<Scope>(fromDay?.day ?? "all");
@@ -35,12 +42,12 @@ export default function AddProduct() {
   const where = WHERE[moments.length === 2 ? "both" : moments[0]];
   const label = name.trim();
   // Never build on a routine that has not loaded: saving it would erase the stored one.
-  const ready = !!versions.data && !!label;
+  const ready = !!routine.versions.data && (!params.trial || !!trial) && !!label;
 
   const submit = () => {
     if (!ready) return;
     // Into the draft only: the routine shows the new tag, saved on "Enregistrer".
-    edit(moments.reduce((w, m) => addItem(w, m, label, scope), week));
+    target.edit(moments.reduce((w, m) => addItem(w, m, label, scope), target.week));
     router.back();
   };
   const toggleMoment = (m: Moment) =>

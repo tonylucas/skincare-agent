@@ -1,0 +1,129 @@
+import { Pressable, Text, View } from "react-native";
+import Sortable from "react-native-sortables";
+
+import { Band } from "@/components/Band";
+import { Icon } from "@/components/Icon";
+import type { Moment } from "@/lib/routine";
+
+/** A product at its step. `marked` outlines it: only on this day, or changed by a trial. */
+export type Step = { name: string; active: boolean; /** Not in the base: only on this day. */ only?: boolean; marked?: boolean };
+
+// [row, step number, text] per band, after the mockup's .oitem and .onum.
+const STYLES = {
+  morning: {
+    row: "bg-dawn-tag",
+    plain: "",
+    marked: "border-[1.5px] border-accent",
+    num: "bg-dawn-ink",
+    numText: "text-dawn",
+    text: "text-dawn-tag-ink",
+    band: "text-dawn-ink",
+  },
+  evening: {
+    row: "bg-night-tag",
+    plain: "border border-night-line",
+    marked: "border-[1.5px] border-night-ink",
+    num: "bg-night-ink",
+    numText: "text-night",
+    text: "text-night-ink",
+    band: "text-night-ink",
+  },
+};
+
+type OrderedBandProps = {
+  moment: Moment;
+  /** "chaque jour", or the day's name. */
+  caption: string;
+  steps: Step[];
+  /** The names in their new order, once a product is dropped or moved from a screen reader. */
+  onReorder: (names: string[]) => void;
+  onPress: (step: Step) => void;
+  /** Spoken label of a product: what touching it does. */
+  stepLabel: (step: Step) => string;
+  onAdd: () => void;
+};
+
+/**
+ * One moment of the routine as the steps it is applied in: numbered, reordered by
+ * dragging the grip (react-native-sortables), then "Ajouter un produit". A disabled
+ * product keeps its place but no number: it is not applied that day.
+ */
+export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, onAdd }: OrderedBandProps) {
+  const style = STYLES[moment];
+  const numbers = new Map<string, number>();
+  for (const step of steps) if (step.active) numbers.set(step.name, numbers.size + 1);
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= steps.length) return;
+    const names = steps.map((s) => s.name);
+    names.splice(to, 0, names.splice(from, 1)[0]);
+    onReorder(names);
+  };
+
+  return (
+    <Band moment={moment === "morning" ? "am" : "pm"} title={moment === "morning" ? "Matin" : "Soir"} caption={caption}>
+      <View className="w-full gap-1.5">
+        <Sortable.Grid
+          columns={1}
+          rowGap={6}
+          data={steps}
+          keyExtractor={(step) => step.name}
+          customHandle
+          activeItemScale={1.02}
+          onDragEnd={({ data }) => onReorder(data.map((step) => step.name))}
+          renderItem={({ item: step, index }) => {
+            const n = numbers.get(step.name);
+            return (
+              <View
+                className={`min-h-12 flex-row items-center gap-3 rounded-[14px] pl-2.5 pr-1 ${style.row} ${step.marked ? style.marked : style.plain}`}
+              >
+                <View className={`h-6 w-6 items-center justify-center rounded-full ${n ? style.num : "opacity-40"}`}>
+                  <Text className={`font-sans-bold text-[13px] leading-4 ${n ? style.numText : style.text}`}>{n ?? "–"}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={stepLabel(step)}
+                  onPress={() => onPress(step)}
+                  className="min-h-12 flex-1 justify-center active:opacity-70"
+                >
+                  {/* Canonical names run long: one line, cut at the end; the label keeps it whole. */}
+                  <Text
+                    numberOfLines={1}
+                    className={`font-sans-medium text-[15px] leading-5 ${style.text} ${step.active ? "" : "line-through opacity-70"}`}
+                  >
+                    {step.name}
+                  </Text>
+                </Pressable>
+                <Sortable.Handle>
+                  <View
+                    accessible
+                    accessibilityRole="adjustable"
+                    accessibilityLabel={`Déplacer ${step.name}, étape ${index + 1} sur ${steps.length}`}
+                    accessibilityActions={[
+                      { name: "decrement", label: "Descendre" },
+                      { name: "increment", label: "Monter" },
+                    ]}
+                    onAccessibilityAction={(e) => move(index, index + (e.nativeEvent.actionName === "increment" ? -1 : 1))}
+                    className="h-11 w-10 items-center justify-center opacity-75"
+                  >
+                    <Icon name="grip" size={20} className={style.text} />
+                  </View>
+                </Sortable.Handle>
+              </View>
+            );
+          }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={moment === "morning" ? "Ajouter un produit au matin" : "Ajouter un produit au soir"}
+          onPress={onAdd}
+          className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] active:opacity-70 ${
+            moment === "morning" ? "border-dawn-ink" : "border-night-ink"
+          }`}
+        >
+          <Icon name="plus" size={18} className={style.band} />
+          <Text className={`font-sans-semibold text-[15px] leading-5 ${style.band}`}>Ajouter un produit</Text>
+        </Pressable>
+      </View>
+    </Band>
+  );
+}

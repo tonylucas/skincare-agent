@@ -4,6 +4,7 @@ test("a version's tag rows become days, in position order, disabled tags kept", 
   const version = versionFromRow({
     number: 3,
     created_at: "2026-09-26T10:00:00Z",
+    adopted_at: null,
     routine_items: [
       { day: "monday", moment: "morning", position: 1, name: "SPF", active: false },
       { day: "monday", moment: "morning", position: 0, name: "Gel", active: true },

@@ -9,21 +9,22 @@ import { sameWeek, type Week } from "@/lib/routine";
 import { useRoutineDraft } from "./useRoutineDraft";
 
 /**
- * The routine shown for editing: the unsaved draft, or else the latest stored version.
+ * The routine shown for editing: the unsaved draft, or else the stored routine.
  * `edit` only changes the draft; `save` stores it as a new version (PUT /routine, all 7
  * days) and `discard` drops it.
  */
 export function useRoutineWeek() {
   const queryClient = useQueryClient();
-  const { versions, latest, stored, draft, setDraft, dirty, stale } = useRoutineDraft();
+  const { versions, current, stored, draft, setDraft, dirty, stale } = useRoutineDraft();
   const week = dirty ? draft!.week : stored;
 
   const mutation = useMutation({
-    mutationFn: (days: Week) => unwrap(api.PUT("/routine", { body: { days } })),
+    mutationFn: (days: Week) => unwrap(api.PUT("/routine", { body: { days, trial: false } })),
     onSuccess: async (res, days) => {
       // Written into the cache first: if the refetch fails, the saved week still shows.
       if (res.version !== null) {
-        const version = { version: res.version, created_at: new Date().toISOString(), days };
+        const now = new Date().toISOString();
+        const version = { version: res.version, created_at: now, adopted_at: now, days };
         queryClient.setQueryData<RoutineVersion[]>(queryKeys.versions, (v) => v && [...v, version]);
       }
       await queryClient.invalidateQueries({ queryKey: queryKeys.versions });
@@ -34,7 +35,7 @@ export function useRoutineWeek() {
 
   return {
     versions,
-    latest,
+    current,
     week,
     dirty,
     stale,

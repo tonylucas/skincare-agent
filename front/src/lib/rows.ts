@@ -4,7 +4,12 @@ import type { Analysis, DayRoutine, RoutineVersion, StoredAnalysis } from "@/api
 // shape. Labels (`level`, `when`, `status_label`) are already in the rows: never recomputed.
 
 export type ItemRow = { day: string; moment: string; position: number; name: string; active: boolean };
-export type VersionRow = { number: number; created_at: string; routine_items: ItemRow[] };
+export type VersionRow = {
+  number: number;
+  created_at: string;
+  adopted_at: string | null;
+  routine_items: ItemRow[];
+};
 
 /** A version and its tag rows as the API's RoutineVersion (7 days, tags in order). */
 export function versionFromRow(row: VersionRow): RoutineVersion {
@@ -13,7 +18,7 @@ export function versionFromRow(row: VersionRow): RoutineVersion {
     const day = (days[item.day] ??= { morning: [], evening: [] });
     (item.moment === "morning" ? day.morning! : day.evening!).push({ name: item.name, active: item.active });
   }
-  return { version: row.number, created_at: row.created_at, days };
+  return { version: row.number, created_at: row.created_at, adopted_at: row.adopted_at, days };
 }
 
 /** An `analyses` row: its columns, plus the `result` document (or its selected parts). */
