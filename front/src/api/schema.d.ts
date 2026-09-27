@@ -51,11 +51,51 @@ export interface paths {
         get?: never;
         /**
          * Save Routine
-         * @description A new version, or `version: null` when the week is identical to the latest one.
+         * @description A new version, or `version: null` when the week is identical to the routine.
          */
         put: operations["save_routine_routine_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/{number}/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt Version
+         * @description Make a version the routine: a trial, or an older routine to go back to.
+         */
+        post: operations["adopt_version_routine__number__adopt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Trial
+         * @description Soft-delete a trial. The other versions keep their number.
+         */
+        delete: operations["delete_trial_routine__number__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -221,6 +261,8 @@ export interface components {
              * @enum {string}
              */
             kind: "symptoms" | "review";
+            /** Routine Version */
+            routine_version?: number | null;
         };
         /** AnalysisJob */
         AnalysisJob: {
@@ -379,6 +421,13 @@ export interface components {
             days: {
                 [key: string]: components["schemas"]["DayRoutine"];
             };
+            /**
+             * Trial
+             * @default false
+             */
+            trial: boolean;
+            /** Replaces */
+            replaces?: number | null;
         };
         /**
          * RoutineItem
@@ -407,6 +456,10 @@ export interface components {
              * Format: date-time
              */
             created_at?: string;
+            /** Adopted At */
+            adopted_at?: string | null;
+            /** Deleted At */
+            deleted_at?: string | null;
             /** Days */
             days?: {
                 [key: string]: components["schemas"]["DayRoutine"];
@@ -533,6 +586,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RoutineOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_version_routine__number__adopt_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_trial_routine__number__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

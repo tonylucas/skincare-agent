@@ -9,8 +9,8 @@ export type Item = RoutineItem;
 export type Week = Record<Day, { morning: Item[]; evening: Item[] }>;
 /** Where an edit applies: every day, or a single one. */
 export type Scope = Day | "all";
-/** What one day changes against the base, in active products. */
-export type Exception = { added: string[]; removed: string[] };
+/** What one day changes against the base: active products, and their order. */
+export type Exception = { added: string[]; removed: string[]; reordered: boolean };
 export type DayTag = Item & { /** Not part of the base: only on this day. */ only: boolean };
 
 export const MOMENTS: readonly Moment[] = ["morning", "evening"];
@@ -82,42 +82,47 @@ export function isEmptyWeek(week: Week): boolean {
 }
 
 /**
- * Products present on all 7 days, in order of first appearance. A product disabled on
- * some days stays in the base (the mockup's "sans Rétinol" on Tuesday): its base state
+ * Products present on all 7 days, in the order most days apply them. A product disabled
+ * on some days stays in the base (the mockup's "sans Rétinol" on Tuesday): its base state
  * is the one it has on most days.
  */
 export function baseOf(week: Week, moment: Moment): Item[] {
   const names = new Map<string, number>();
   for (const day of WEEK) for (const item of week[day][moment]) names.set(item.name, 0);
-  const base: Item[] = [];
-  for (const name of names.keys()) {
-    const found = WEEK.map((day) => week[day][moment].find((i) => i.name === name));
-    if (found.some((i) => !i)) continue;
-    const activeDays = found.filter((i) => i!.active).length;
-    base.push({ name, active: activeDays * 2 > WEEK.length });
-  }
-  return base;
+  const inBase = [...names.keys()].filter((name) => WEEK.every((day) => week[day][moment].some((i) => i.name === name)));
+  // Each day's order of those products; the most frequent wins, the earliest day on a tie.
+  const orders = WEEK.map((day) => week[day][moment].map((i) => i.name).filter((n) => inBase.includes(n)));
+  const count = (order: string[]) => orders.filter((o) => o.join("\n") === order.join("\n")).length;
+  const order = orders.reduce((best, o) => (count(o) > count(best) ? o : best), orders[0]);
+  return order.map((name) => {
+    const activeDays = WEEK.filter((day) => week[day][moment].find((i) => i.name === name)!.active).length;
+    return { name, active: activeDays * 2 > WEEK.length };
+  });
 }
 
 const activeNames = (items: Item[]) => items.filter((i) => i.active).map((i) => i.name);
 
-/** Active products added on that day, and base products it goes without. */
+/** Active products added on that day, base products it goes without, and a changed order. */
 export function exceptionOf(week: Week, moment: Moment, day: Day, base = baseOf(week, moment)): Exception {
   const onDay = activeNames(week[day][moment]);
   const inBase = activeNames(base);
+  const baseNames = base.map((b) => b.name);
+  const dayOrder = week[day][moment].map((i) => i.name).filter((n) => baseNames.includes(n));
   return {
     added: onDay.filter((n) => !inBase.includes(n)),
     removed: inBase.filter((n) => !onDay.includes(n)),
+    reordered: dayOrder.join("\n") !== baseNames.join("\n"),
   };
 }
 
-export const hasChange = (e: Exception) => e.added.length > 0 || e.removed.length > 0;
+export const hasChange = (e: Exception) => e.added.length > 0 || e.removed.length > 0 || e.reordered;
 
-/** "+ Exfoliant AHA 7 %, sans Rétinol 0,2 %". */
-export function describeException({ added, removed }: Exception): string {
+/** "+ Exfoliant AHA 7 %, sans Rétinol 0,2 %, dans un autre ordre". */
+export function describeException({ added, removed, reordered }: Exception): string {
   const parts = [];
   if (added.length) parts.push(`+ ${added.join(", ")}`);
   if (removed.length) parts.push(`sans ${removed.join(", sans ")}`);
+  if (reordered) parts.push(parts.length ? "dans un autre ordre" : "Dans un autre ordre");
   return parts.join(", ");
 }
 
@@ -127,33 +132,22 @@ export function changedDays(week: Week): Day[] {
   return WEEK.filter((day) => MOMENTS.some((m) => hasChange(exceptionOf(week, m, day, bases[m]))));
 }
 
-/** A single day's tags: the base first, in base order, then what only this day has. */
+/** A single day's products in the order it applies them; `only` marks those outside the base. */
 export function dayTags(week: Week, moment: Moment, day: Day): DayTag[] {
-  const base = baseOf(week, moment);
-  const items = week[day][moment];
-  const inBase = base.map((b) => ({ ...(items.find((i) => i.name === b.name) ?? b), only: false }));
-  const only = items.filter((i) => !base.some((b) => b.name === i.name)).map((i) => ({ ...i, only: true }));
-  return [...inBase, ...only];
+  const base = baseOf(week, moment).map((b) => b.name);
+  return week[day][moment].map((i) => ({ ...i, only: !base.includes(i.name) }));
 }
 
-/** The week back from its base and exceptions (inverse of baseOf + exceptionOf). */
-export function rebuildWeek(
-  base: Record<Moment, Item[]>,
-  exceptions: Record<Day, Record<Moment, Exception>>,
-): Week {
-  const week = toWeek(undefined);
-  for (const day of WEEK) {
-    for (const m of MOMENTS) {
-      const { added, removed } = exceptions[day][m];
-      const kept = base[m].map((b) => ({
-        name: b.name,
-        active: (b.active && !removed.includes(b.name)) || added.includes(b.name),
-      }));
-      const extra = added.filter((n) => !base[m].some((b) => b.name === n));
-      week[day][m] = [...kept, ...extra.map((name) => ({ name, active: true }))];
-    }
-  }
-  return week;
+/**
+ * Products of `items` that differ from `from` (the routine a trial starts from): new,
+ * enabled or disabled, or at another step.
+ */
+export function changedFrom(from: Item[], items: Item[]): Set<string> {
+  return new Set(
+    items
+      .filter((item, i) => from[i]?.name !== item.name || from[i].active !== item.active)
+      .map((item) => item.name),
+  );
 }
 
 function edit(week: Week, moment: Moment, scope: Scope, change: (items: Item[]) => Item[]): Week {
@@ -182,6 +176,44 @@ export function setActive(week: Week, moment: Moment, name: string, active: bool
       ? items.map((i) => (i.name === name ? { ...i, active } : i))
       : [...items, { name, active }],
   );
+}
+
+/**
+ * `items` plus what `saved` had and they lost, back at its saved place and flagged
+ * `removed`: an unsaved removal stays on screen, struck out, until it is saved or undone.
+ */
+export function withRemoved<T extends Item>(saved: T[], items: T[]): (T & { removed: boolean })[] {
+  const out = items.map((item) => ({ ...item, removed: false }));
+  saved.forEach((item, index) => {
+    if (!items.some((i) => i.name === item.name)) out.splice(index, 0, { ...item, removed: true });
+  });
+  return out;
+}
+
+/** Puts back a product the draft removed, where `saved` had it, on each day of the scope. */
+export function restoreItem(week: Week, saved: Week, moment: Moment, name: string, scope: Scope): Week {
+  const next = toWeek(week);
+  for (const day of scope === "all" ? WEEK : [scope]) {
+    const items = next[day][moment];
+    const index = saved[day][moment].findIndex((i) => i.name === name);
+    if (index < 0 || items.some((i) => i.name === name)) continue;
+    next[day] = { ...next[day], [moment]: [...items.slice(0, index), saved[day][moment][index], ...items.slice(index)] };
+  }
+  return next;
+}
+
+/**
+ * The moment's products in the order `names` gives. On a single day, that day's list. For
+ * every day, `names` is the new base order: each day puts its base products in that order,
+ * in the slots they held, and keeps what only it has where it was.
+ */
+export function reorder(week: Week, moment: Moment, names: string[], scope: Scope): Week {
+  return edit(week, moment, scope, (items) => {
+    const moved = names.filter((n) => items.some((i) => i.name === n));
+    const byName = new Map(items.map((i) => [i.name, i]));
+    let next = 0;
+    return items.map((item) => (moved.includes(item.name) ? byName.get(moved[next++])! : item));
+  });
 }
 
 /** "il y a 2 min", as the routine header shows the last save. */

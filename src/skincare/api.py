@@ -111,6 +111,10 @@ def book(db: Database, kind: str) -> None:
 
 class RoutineIn(BaseModel):
     days: dict[Day, DayRoutine]
+    # A trial is evaluated apart and becomes the routine only once adopted.
+    trial: bool = False
+    # The unevaluated trial being edited, replaced by the new one.
+    replaces: int | None = None
 
     @field_validator("days")
     @classmethod
@@ -136,6 +140,9 @@ class ContextIn(BaseModel):
 
 class AnalysisIn(BaseModel):
     kind: Literal["symptoms", "review"]
+    # The version a review evaluates (a trial, say); the routine when absent. Symptoms are
+    # always analysed on the routine: it is what the person lives with.
+    routine_version: int | None = None
 
 
 class ChatIn(BaseModel):
@@ -166,10 +173,27 @@ def export(db: DB) -> Store:
 
 @app.put("/routine")
 def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
-    """A new version, or `version: null` when the week is identical to the latest one."""
-    # All seven days, in order: a partial week would never compare equal to the last one.
+    """A new version, or `version: null` when the week is identical to the routine."""
+    # All seven days, in order: a partial week would never compare equal to the routine.
     days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
-    return RoutineOut(version=repository.save_version(db, days))
+    return RoutineOut(version=repository.save_version(db, days, body.trial, body.replaces))
+
+
+@app.post("/routine/{number}/adopt", status_code=204)
+def adopt_version(number: int, db: DB) -> None:
+    """Make a version the routine: a trial, or an older routine to go back to."""
+    if not db.adopt_version(number):
+        raise HTTPException(404, "Version introuvable.")
+
+
+@app.delete("/routine/{number}", status_code=204)
+def delete_trial(number: int, db: DB) -> None:
+    """Soft-delete a trial. The other versions keep their number."""
+    version = repository.get_version(db, number)
+    if version is None:
+        raise HTTPException(404, "Version introuvable.")
+    if version.adopted_at is not None or not db.delete_trial(number):
+        raise HTTPException(409, "Seul un essai se supprime : tes routines passées restent.")
 
 
 @app.put("/context", status_code=204)
@@ -182,9 +206,15 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
     """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
-    current = repository.current_version(db)
+    version = repository.current_version(db)
+    if body.routine_version is not None and body.routine_version != version.version:
+        if body.kind == "symptoms":
+            raise HTTPException(422, "Une analyse de tes symptômes porte sur ta routine actuelle.")
+        version = repository.get_version(db, body.routine_version)
+        if version is None:
+            raise HTTPException(404, "Version introuvable.")
     # Checked before the quota: the app charges a credit for an analysis of nothing.
-    if not current.products():
+    if not version.products():
         raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
     baseline = repository.last_symptom_analysis(db) if body.kind == "review" else None
     if body.kind == "review" and baseline is None:
@@ -195,7 +225,7 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
         )
     # The job before the quota: the database refuses a second running one, so a double
     # click or a second tab spends no credit.
-    job = jobs.start(db, body.kind, current.version)
+    job = jobs.start(db, body.kind, version.version)
     if job is None:
         raise HTTPException(409, "Une analyse est déjà en cours.")
     # Booked before the model is called: the quota caps the bill, so the attempt spends it.
@@ -210,7 +240,7 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
             logger.exception("Impossible de marquer l'analyse en échec.")
         raise
     symptoms, profile = repository.load_context(db)
-    background.add_task(jobs.run, db, job.id, current, symptoms, profile, baseline, llm)
+    background.add_task(jobs.run, db, job.id, version, symptoms, profile, baseline, llm)
     return job
 
 

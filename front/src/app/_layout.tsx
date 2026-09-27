@@ -11,6 +11,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useThemePreference } from "@/hooks/useThemePreference";
@@ -37,15 +38,18 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <SessionProvider>
-            <RootStack />
-          </SessionProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    // The routine's drag and drop (react-native-sortables) needs the gesture root.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <SessionProvider>
+              <RootStack />
+            </SessionProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -63,6 +67,7 @@ function RootStack() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="add-product" options={{ presentation: "transparentModal", animation: "fade" }} />
           <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen name="trial" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="account" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>

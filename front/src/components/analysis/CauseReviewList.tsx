@@ -17,6 +17,12 @@ const TONES: Record<CauseReview["status"], Tone> = {
 };
 
 /** "Cause par cause": how the new routine answers each cause of the baseline. */
+/** "1 corrigée sur 3": a count of the reviews' statuses, not a label. */
+export function fixedTally(reviews: readonly CauseReview[]): string {
+  const fixed = reviews.filter((review) => review.status === "corrigée").length;
+  return `${fixed} ${fixed > 1 ? "corrigées" : "corrigée"} sur ${reviews.length}`;
+}
+
 export function CauseReviewList({
   reviews,
   children,
@@ -26,10 +32,8 @@ export function CauseReviewList({
   children?: ReactNode;
 }) {
   if (!reviews.length) return null;
-  const fixed = reviews.filter((review) => review.status === "corrigée").length;
-  const aside = `${fixed} ${fixed > 1 ? "corrigées" : "corrigée"} sur ${reviews.length}`;
   return (
-    <Section title="Cause par cause" aside={aside}>
+    <Section title="Cause par cause" aside={fixedTally(reviews)}>
       <Plate>
         {reviews.map((review, i) => (
           <PlateItem key={i} className="gap-1.5">

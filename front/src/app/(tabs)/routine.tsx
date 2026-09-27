@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
+import { Button } from "@/components/Button";
 import { DaySelector, type DayChoice } from "@/components/DaySelector";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
@@ -9,21 +10,23 @@ import { Note } from "@/components/Note";
 import { ChangedDays } from "@/components/routine/ChangedDays";
 import { DayLegend } from "@/components/routine/DayLegend";
 import { FirstLaunch } from "@/components/routine/FirstLaunch";
-import { MomentBand } from "@/components/routine/MomentBand";
+import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
+import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { useAnalyses } from "@/hooks/useAnalyses";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
-import { capitalize } from "@/lib/format";
-import {
-  MOMENTS, baseOf, changedDays, dayTags, isEmptyWeek, removeItem, savedAgo, setActive,
-  type DayTag, type Moment,
-} from "@/lib/routine";
+import { capitalize, longDate } from "@/lib/format";
+import { changedDays, isEmptyWeek } from "@/lib/routine";
+import { latestByVersion, trialsOf } from "@/lib/versions";
 
+/** Ma routine (V3, option A): the current routine in steps, then the trials kept apart. */
 export default function Routine() {
-  const { versions, latest, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
+  const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
+  const analyses = useAnalyses();
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
@@ -44,21 +47,7 @@ export default function Routine() {
   if (!versions.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
 
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
-  const add = (moment: Moment) =>
-    router.push({ pathname: "/add-product", params: { moment, ...(day ? { day: day.day } : {}) } });
-
-  const tagsOf = (moment: Moment): DayTag[] =>
-    day ? dayTags(week, moment, day.day) : baseOf(week, moment).map((item) => ({ ...item, only: false }));
-  const onTag = (moment: Moment, tag: DayTag) => {
-    if (!day) return edit(removeItem(week, moment, tag.name, "all"));
-    if (tag.only) return edit(removeItem(week, moment, tag.name, day.day));
-    edit(setActive(week, moment, tag.name, !tag.active, day.day));
-  };
-  const tagLabel = (tag: DayTag) => {
-    if (!day) return `${tag.name}. Toucher pour le retirer de la routine`;
-    if (tag.only) return `${tag.name}, seulement le ${day.name}. Toucher pour le retirer`;
-    return `${tag.name}${tag.active ? "" : ", désactivé"}. Toucher pour le ${tag.active ? "désactiver" : "réactiver"} le ${day.name}`;
-  };
+  const trials = trialsOf(versions.data ?? []);
 
   return (
     <Screen
@@ -71,17 +60,21 @@ export default function Routine() {
             <Text variant="title">{day ? capitalize(day.name) : "Ma routine"}</Text>
             {dirty ? (
               <Text variant="cap">Modifications non enregistrées</Text>
-            ) : !day && latest ? (
-              <Text variant="cap">{`V${latest.version}, enregistrée ${savedAgo(latest.created_at)}`}</Text>
+            ) : !day && current?.adopted_at ? (
+              <Text variant="cap">{`V${current.version}, ta routine actuelle depuis le ${longDate(current.adopted_at)}`}</Text>
             ) : null}
           </View>
         </Header>
       }
-      contentClassName={day ? "gap-5 pt-0.5 pb-3" : "gap-3 pt-3 pb-3"}
+      contentClassName={day ? "gap-3 pt-0.5 pb-3" : "gap-3 pt-3 pb-3"}
       footerClassName="pb-0"
       footer={
         <>
-          {dirty ? <SaveBar onCancel={discard} onSave={save} saving={saving} error={error} /> : null}
+          {dirty ? (
+            <SaveBar onCancel={discard} onSave={save} saving={saving} error={error} />
+          ) : !day ? (
+            <Button label="Tester une variante" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
+          ) : null}
           <DaySelector value={choice} onChange={setChoice} changed={changedDays(week)} />
         </>
       }
@@ -91,18 +84,15 @@ export default function Routine() {
       {day ? (
         <Text variant="cap">{`Ta base, plus ce qui change ce jour-là. Touche un produit pour le désactiver le ${day.name}.`}</Text>
       ) : null}
-      {MOMENTS.map((moment) => (
-        <MomentBand
-          key={moment}
-          moment={moment}
-          caption={day ? day.name : "chaque jour"}
-          tags={tagsOf(moment)}
-          onTag={(tag) => onTag(moment, tag)}
-          tagLabel={tagLabel}
-          onAdd={() => add(moment)}
-        />
-      ))}
-      {day ? <DayLegend /> : <ChangedDays week={week} onOpen={setChoice} />}
+      <RoutineEditor week={week} edit={edit} day={day} saved={stored} />
+      {day ? (
+        <DayLegend />
+      ) : (
+        <>
+          <ChangedDays week={week} onOpen={setChoice} />
+          <TrialList trials={trials} evaluations={latestByVersion(analyses.data ?? [])} />
+        </>
+      )}
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
     </Screen>
   );

@@ -1,13 +1,9 @@
-import type { Day } from "@/api/types";
-
-import { DAYS } from "./days";
 import {
-  MOMENTS, addItem, baseOf, changedDays, dayTags, describeException, exceptionOf, rebuildWeek, removeItem,
-  sameWeek, savedAgo, setActive, settleDraft, toWeek, type Moment, type Week,
+  addItem, baseOf, changedDays, changedFrom, dayTags, describeException, exceptionOf, removeItem, reorder, restoreItem,
+  sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
 } from "./routine";
 
 const on = (name: string) => ({ name, active: true });
-const WEEK_DAYS = DAYS.map((d) => d.day);
 
 // The mockup's routine: Rétinol off on Tuesday, AHA on Tuesday only, a mask on Sunday.
 function mockupWeek(): Week {
@@ -17,14 +13,6 @@ function mockupWeek(): Week {
   week = setActive(week, "evening", "Rétinol 0,2 %", false, "tuesday");
   week = addItem(week, "evening", "Exfoliant AHA 7 %", "tuesday");
   return addItem(week, "evening", "Masque à l’argile", "sunday");
-}
-
-function derive(week: Week) {
-  const base = { morning: baseOf(week, "morning"), evening: baseOf(week, "evening") };
-  const exceptions = Object.fromEntries(
-    WEEK_DAYS.map((day) => [day, Object.fromEntries(MOMENTS.map((m) => [m, exceptionOf(week, m, day)]))]),
-  ) as Record<Day, Record<Moment, ReturnType<typeof exceptionOf>>>;
-  return { base, exceptions };
 }
 
 describe("routine derivation", () => {
@@ -44,7 +32,7 @@ describe("routine derivation", () => {
     expect(changedDays(week)).toEqual(["tuesday", "sunday"]);
   });
 
-  it("lists a day's tags, base first", () => {
+  it("lists a day's tags in its order", () => {
     expect(dayTags(week, "evening", "tuesday")).toEqual([
       { name: "Huile démaquillante", active: true, only: false },
       { name: "Rétinol 0,2 %", active: false, only: false },
@@ -52,10 +40,35 @@ describe("routine derivation", () => {
     ]);
   });
 
-  it("round-trips base + exceptions to the same week", () => {
-    const { base, exceptions } = derive(week);
-    expect(rebuildWeek(base, exceptions)).toEqual(week);
-    expect(derive(rebuildWeek(base, exceptions))).toEqual(derive(week));
+  it("reorders one day, or every day around what only a day has", () => {
+    const tuesday = reorder(week, "evening", ["Exfoliant AHA 7 %", "Huile démaquillante", "Rétinol 0,2 %"], "tuesday");
+    expect(tuesday.tuesday.evening.map((i) => i.name)).toEqual(["Exfoliant AHA 7 %", "Huile démaquillante", "Rétinol 0,2 %"]);
+    expect(tuesday.monday).toEqual(week.monday);
+
+    const swapped = reorder(week, "evening", ["Rétinol 0,2 %", "Huile démaquillante"], "all");
+    expect(swapped.tuesday.evening.map((i) => i.name)).toEqual(["Rétinol 0,2 %", "Huile démaquillante", "Exfoliant AHA 7 %"]);
+    expect(swapped.tuesday.evening[0].active).toBe(false);
+    expect(baseOf(swapped, "evening").map((i) => i.name)).toEqual(["Rétinol 0,2 %", "Huile démaquillante"]);
+  });
+
+  it("counts a day in another order as a day that changes", () => {
+    const monday = reorder(week, "morning", ["Écran solaire SPF 50", "Gel nettoyant doux"], "monday");
+    expect(baseOf(monday, "morning").map((i) => i.name)).toEqual(["Gel nettoyant doux", "Écran solaire SPF 50"]);
+    expect(describeException(exceptionOf(monday, "morning", "monday"))).toBe("Dans un autre ordre");
+    expect(changedDays(monday)).toEqual(["monday", "tuesday", "sunday"]);
+  });
+
+  it("keeps an unsaved removal in place, struck out, and puts it back there", () => {
+    const removed = removeItem(week, "evening", "Huile démaquillante", "all");
+    const steps = withRemoved(baseOf(week, "evening"), baseOf(removed, "evening"));
+    expect(steps.map((s) => [s.name, s.removed])).toEqual([["Huile démaquillante", true], ["Rétinol 0,2 %", false]]);
+    expect(restoreItem(removed, week, "evening", "Huile démaquillante", "all")).toEqual(week);
+  });
+
+  it("marks what a trial changes, step by step", () => {
+    const from = [on("A"), on("B"), on("C")];
+    expect([...changedFrom(from, [on("A"), on("C"), on("B")])]).toEqual(["C", "B"]);
+    expect([...changedFrom(from, [on("A"), { name: "B", active: false }, on("C"), on("D")])]).toEqual(["B", "D"]);
   });
 
   it("undoes edits with their inverse", () => {

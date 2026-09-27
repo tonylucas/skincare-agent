@@ -18,15 +18,17 @@ type ScoreStripProps = {
   value: number;
   /** Colour of the level, or "run" for an analysis in progress. */
   variant: Tone | "run";
+  /** The mockup's .strip.sm, in rows and the version selector. */
+  small?: boolean;
 };
 
 /** The mockup's .strip: the score in 10 segments. */
-export function ScoreStrip({ value, variant }: ScoreStripProps) {
+export function ScoreStrip({ value, variant, small }: ScoreStripProps) {
   const filled = Math.max(0, Math.min(10, Math.round(value)));
   const running = variant === "run";
   return (
     <View
-      className="flex-row gap-1"
+      className={`flex-row ${small ? "gap-0.5" : "gap-1"}`}
       accessibilityRole={running ? "progressbar" : "image"}
       accessibilityLabel={running ? "Progression de l’analyse" : `Note ${filled} sur 10`}
       accessibilityValue={running ? { min: 0, max: 10, now: filled } : undefined}
@@ -35,7 +37,10 @@ export function ScoreStrip({ value, variant }: ScoreStripProps) {
         running && i === filled ? (
           <Breathing key={i} />
         ) : (
-          <View key={i} className={`h-3 flex-1 rounded-[3px] ${i < filled ? FILLED[variant] : "bg-sunken"}`} />
+          <View
+            key={i}
+            className={`flex-1 ${small ? "h-1.5 rounded-sm" : "h-3 rounded-[3px]"} ${i < filled ? FILLED[variant] : "bg-sunken"}`}
+          />
         ),
       )}
     </View>

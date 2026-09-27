@@ -6,6 +6,8 @@ import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import Eye from "lucide-react-native/icons/eye";
+import Flask from "lucide-react-native/icons/flask-conical";
+import Grip from "lucide-react-native/icons/grip-vertical";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import History from "lucide-react-native/icons/rotate-ccw-clock";
 import Info from "lucide-react-native/icons/info";
@@ -15,6 +17,7 @@ import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import ShieldPlus from "lucide-react-native/icons/shield-plus";
 import Sun from "lucide-react-native/icons/sun";
+import Trash from "lucide-react-native/icons/trash";
 import X from "lucide-react-native/icons/x";
 import type { LucideProps } from "lucide-react-native";
 import { cssInterop } from "nativewind";
@@ -47,6 +50,9 @@ const ICONS = {
   eye: Eye,
   eyeOff: EyeOff,
   mail: Mail,
+  grip: Grip,
+  flask: Flask,
+  trash: Trash,
 };
 
 // Lets `className="text-accent"` set the stroke colour, on native as on web.
