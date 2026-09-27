@@ -339,6 +339,18 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [x] **Un même produit écrit deux fois, fusionné au renommage** (27/09/2026) :
+      « tolederm uriage yeux » et « uriage tolederm yeux » dans un même moment
+      renvoient à la même fiche, et le renommage de l'analyse en faisait deux lignes au
+      même nom (clé React en double dans l'éditeur). `RoutineVersion.rename` et
+      `rename_product` retirent désormais l'ancien nom là où le nouveau est déjà.
+- [ ] **Rien n'interdit un nom en double dans un moment en base** : une contrainte
+      `unique (user_id, version, day, moment, name)` sur `routine_items`, après
+      nettoyage de la version 5 du compte de test qui en contient déjà.
+- [ ] **Fiches produits faites avant la recherche web** : produites de mémoire, sans
+      source, et servies depuis le cache sans nouvel appel. À purger pour qu'elles
+      soient refaites avec `web_search`.
+
 - [x] **Sortir du blob `stores.data`** (26/09/2026, option A de [STOCKAGE.md](STOCKAGE.md)) :
       `profiles`, `routine_versions` + `routine_items`, `analyses` (résultat en `jsonb`),
       `chat_messages` ; `stores` supprimée sans reprise (un seul compte). Le front lit une

@@ -117,3 +117,19 @@ def test_editing_a_trial_replaces_it_unless_it_was_evaluated(db):
     repository.record_analysis(db, Analysis(kind="review", routine_version=3, symptoms="x"))
     assert repository.save_version(db, week(morning=["D"]), trial=True, replaces=3) == 4
     assert repository.get_version(db, 3) is not None
+
+
+def test_a_stored_rename_onto_a_name_already_there_leaves_it_once(db):
+    repository.save_version(db, week(morning=["SVR Gel", "gel svr", "Rétinol"]))
+    analysis = Analysis(
+        routine_version=1,
+        symptoms="rougeurs",
+        products=[ProductInfo(name="SVR Gel", entered_name="gel svr")],
+    )
+
+    repository.record_analysis(db, analysis)
+
+    assert [i.name for i in repository.get_version(db, 1).days["monday"].morning] == [
+        "SVR Gel",
+        "Rétinol",
+    ]

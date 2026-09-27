@@ -85,7 +85,12 @@ class FakeDatabase:
     def rename_product(self, version: int, old: str, new: str) -> None:
         for row in self.version_rows:
             if row["number"] == version:
-                for item in row["routine_items"]:
+                items = row["routine_items"]
+                taken = {(i["day"], i["moment"]) for i in items if i["name"] == new}
+                items[:] = [
+                    i for i in items if i["name"] != old or (i["day"], i["moment"]) not in taken
+                ]
+                for item in items:
                     if item["name"] == old:
                         item["name"] = new
 
