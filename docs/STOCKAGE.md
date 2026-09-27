@@ -24,7 +24,8 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
 
 - **Mes produits** (27/09/2026, migration `user_products`) : `user_products (user_id, name)`,
   remplie à chaque version enregistrée et depuis les versions existantes ; le front y ajoute
-  les noms de la routine et des essais vivants.
+  les noms de la routine et des essais vivants. `product_key` pointe vers
+  `products(normalized)`, voir [PRODUITS.md](PRODUITS.md).
 
 Le reste du document est le plan tel qu'il a été choisi.
 

@@ -303,8 +303,15 @@ ce qui suit.
       analyse, `POST /products` et `DELETE /products`, écrans `/products` et `/product`,
       « Tes produits » dans l'ajout. Écarts avec la maquette : pas de compteur sur le
       bouton (le titre ne tenait plus), pas de « Renommer ». Reste : renommer un produit,
-      proposer les fiches du catalogue partagé à la saisie, retrouver la fiche d'un nom
-      tapé autrement que le nom trouvé (clé normalisée).
+      proposer les fiches du catalogue partagé à la saisie.
+- [x] **Une fiche par produit** (27/09/2026, [PRODUITS.md](PRODUITS.md)) : la recherche
+      n'écrit plus qu'une fiche, sous le nom trouvé, le nom tapé devient un alias ; un nom
+      saisi retrouve sa fiche sans appel au modèle (clé exacte, alias, puis inclusion des
+      mots avec RapidFuzz pour les fautes de frappe, refus dès qu'un chiffre ou une variante
+      les distingue). L'arbitrage par le modèle est supprimé. `user_products.product_key`
+      relie Mes produits à la fiche, dès la saisie. Les doublons déjà en base restent (pas
+      de migration) ; un nom qui en retrouve plusieurs prend le plus court. Reste : pousser
+      la migration `user_products_key` et lancer `make types`.
 - [ ] *Plus tard* : **l'IA génère une routine à partir de mes produits**. Repose sur la
       page ci-dessus et sur les fiches produit déjà en cache ; même posture non médicale et
       mêmes garde-fous que l'analyse ([GUARDRAILS.md](GUARDRAILS.md)).
