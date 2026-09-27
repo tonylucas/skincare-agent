@@ -230,11 +230,14 @@ class Database:
         ).eq("name", old).execute()
 
     # -- "Mes produits": the account's product list, beyond any version -----------
-    def own_product(self, name: str) -> None:
+    def own_product(self, name: str, key: str | None = None) -> None:
+        """Add the product to the list; with `key`, also link it to its sheet."""
+        row = {"user_id": self.user_id, "name": name}
         _writer().table("user_products").upsert(
-            {"user_id": self.user_id, "name": name},
+            {**row, "product_key": key} if key else row,
             on_conflict="user_id,name",
-            ignore_duplicates=True,
+            # Without a key, an existing row (and its link) is left as it is.
+            ignore_duplicates=not key,
         ).execute()
 
     def disown_product(self, name: str) -> None:
