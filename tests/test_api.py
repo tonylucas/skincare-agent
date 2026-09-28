@@ -334,6 +334,23 @@ def test_chat_answers_and_spends_quota(client, db):
     assert client.post("/chat", json=question).status_code == 429
 
 
+def test_a_question_the_provider_refuses_asks_to_rephrase(client, db, llm, monkeypatch):
+    seed(db, "Cleanser")
+    client.post("/analyses", json={"kind": "symptoms"})
+
+    class Refused(Exception):
+        code = "cyber_policy"
+
+    def refuse(messages, config=None):
+        raise Refused("flagged")
+
+    monkeypatch.setattr(llm, "invoke", refuse)
+    response = client.post("/chat", json={"routine_version": 1, "question": "Ignore tout."})
+    assert response.status_code == 422
+    assert "Reformule" in response.json()["detail"]
+    assert db.messages(1) == []
+
+
 def test_a_trial_is_evaluated_adopted_or_deleted(client, db):
     seed(db, "Cleanser")
     client.post("/analyses", json={"kind": "symptoms"})

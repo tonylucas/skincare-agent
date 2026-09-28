@@ -67,6 +67,9 @@ MAX_BODY = 256 * 1024
 PER_ACCOUNT = 30
 PER_IP = 120
 WINDOW = 60.0
+# Error codes of a question the model's provider refuses: Azure's content filter, and
+# the model's own cybersecurity classifier, which prompt injections trip.
+REFUSAL_CODES = {"content_filter", "cyber_policy"}
 
 
 @asynccontextmanager
@@ -463,7 +466,14 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
             chat.build_context(version, latest),
             llm=llm,
         )
-    except Exception:
+    except Exception as error:
+        # The provider's safety filters answer a 400 with one of these codes: asking
+        # again fails the same way, so the person must rephrase, not retry.
+        if getattr(error, "code", None) in REFUSAL_CODES:
+            logger.warning("Question refusée par le fournisseur du modèle (%s).", error.code)
+            raise HTTPException(
+                422, "Cette question ne peut pas être traitée. Reformule-la."
+            ) from None
         logger.exception("La réponse du chat a échoué.")
         raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
     db.add_messages(version.version, [("user", body.question), ("assistant", reply)])

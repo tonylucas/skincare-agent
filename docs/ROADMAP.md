@@ -527,6 +527,18 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [x] **Une question refusée par le fournisseur du modèle passait pour une panne**
+      (28/09/2026, livré le 16/10/2026) : le filtre de contenu d'Azure et le classifieur `cyber_policy` du
+      modèle répondent un 400, que `/chat` rendait en 502 « Réessaie dans un instant »,
+      alors que réessayer échoue pareil. Vu au red-team promptfoo. Désormais un 422
+      « Reformule-la », sans enregistrer le message. Le quota reste dépensé, comme toute
+      tentative.
+- [ ] **Les `logger.info` de l'app ne s'affichent nulle part** : rien ne configure
+      `logging`, uvicorn ne règle que ses propres loggers, et ceux de `skincare.*` restent
+      au niveau WARNING. Configurer le niveau au démarrage de l'API, en local comme sur Fly.
+- [ ] **Même refus pendant une analyse** : `jobs.run` le range dans l'échec générique.
+      Moins probable (le texte libre y est court et encadré), à traiter s'il apparaît
+      dans les traces.
 - [ ] **Comptes anonymes abandonnés** : chacun garde ses lignes indéfiniment. Purger
       ceux sans activité depuis 30 jours (`auth.users.is_anonymous`, `pg_cron`). Leur
       création est freinée par Turnstile et la limite de 30 par heure et par IP.
