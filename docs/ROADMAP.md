@@ -232,6 +232,10 @@ Règles déjà tranchées :
       compte (`join`). `link-account` convertit la session sans perdre les données
       (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte
       anonyme : ses données seraient perdues.
+      RLS relue pour ce cas (les anonymes ont le rôle `authenticated`) : lectures déjà
+      bornées à `auth.uid()`, aucune écriture client ; seul `consume_quota`, appelable en
+      RPC, laissait des anonymes créés en masse épuiser le plafond global. Il les refuse
+      désormais (claim `is_anonymous`), vérifié par pgTAP.
 - [ ] **Activer l'essai sans compte sur le projet distant** : *Anonymous sign-ins* dans
       Auth > Providers, et `https://skincare-front.fly.dev/link-account` dans les
       *Redirect URLs* (sinon le lien de confirmation retombe sur la Site URL et saute
