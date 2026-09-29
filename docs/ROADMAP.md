@@ -107,8 +107,7 @@ plutôt que sur une intuition.
 - [x] **Déployer** : Fly.io, https://skincare-agent.fly.dev, une machine à Paris, 512 Mo.
       Streamlit tel quel — ne pas réécrire l'UI pour obtenir cinq utilisateurs, la
       réécrire quand ces cinq-là diront que c'est l'UI le problème.
-- [ ] **Site URL Supabase** sur `https://skincare-agent.fly.dev` (`localhost:8501` en
-      Redirect URL pour le développement).
+- [ ] **Site URL Supabase** : voir « Après l'hébergement du front » (Front V2).
 - [ ] **Domaine à soi** (facultatif) : `fly certs add` sur un sous-domaine de
       `tony-lucas.com`.
 
@@ -161,8 +160,7 @@ Règles déjà tranchées :
       Types générés par `make types` (OpenAPI de l'API, tables Supabase), client
       `openapi-fetch`. `models.py` découpé en paquet `models/`, routes de l'API typées.
       **Streamlit supprimé** (`app.py`, `.streamlit/`, dépendances) : l'image sert
-      désormais l'API seule. La production sur Fly fait encore tourner l'ancienne image
-      Streamlit jusqu'au prochain déploiement de l'API et à l'hébergement du front.
+      désormais l'API seule, déployée avec le front le 29/09/2026.
       Reste : la largeur condensée des titres de la maquette (`font-stretch: 75%`) n'est
       pas appliquée, largeur normale pour l'instant (voir FRONT.md).
 - [x] **Connexion** (26/09/2026) : inscription avec consentement santé obligatoire,
@@ -220,8 +218,11 @@ Règles déjà tranchées :
       une analyse. Reste : pas d'écran hors ligne général (seuls l'analyse et les erreurs
       de chargement le signalent) ; le panneau « Arrêtée à 5 produits sur 8 » attend la
       progression en direct.
-- [ ] **Héberger l'API et le front web** (Fly), régler `SKINCARE_CORS_ORIGINS`, la
-      *Site URL* et les *Redirect URLs* de Supabase (encore réglées pour Streamlit), puis
+- [x] **Héberger l'API et le front web** (29/09/2026) : API de `main` redéployée (secret
+      `SUPABASE_SECRET_KEY` ajouté), front sur l'app Fly `skincare-front`
+      (https://skincare-front.fly.dev, nginx), `SKINCARE_CORS_ORIGINS` réglé sur son URL.
+- [ ] **Après l'hébergement du front** : régler la *Site URL* et les *Redirect URLs* de
+      Supabase sur `https://skincare-front.fly.dev` (encore réglées pour Streamlit), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,

@@ -157,8 +157,13 @@ régénère les types du front.
 Fly.io, application `skincare-agent`, une machine à Paris (`cdg`), toujours allumée :
 **https://skincare-agent.fly.dev**. L'image sert l'API FastAPI (`uvicorn`, port 8000,
 contrôle de santé `GET /health`). La base est chez Supabase, rien n'est stocké sur la
-machine. L'hébergement du front web viendra ensuite (voir la ROADMAP). Tant qu'elle
-n'a pas été redéployée, la production sert encore l'ancienne image Streamlit.
+machine.
+
+Le front web est une deuxième application, `skincare-front`
+(**https://skincare-front.fly.dev**) : l'export web d'Expo servi par nginx
+(`front/Dockerfile`, `front/fly.toml`), arrêtée hors trafic. Les `EXPO_PUBLIC_*` sont
+figées au build (`[build.args]` de `front/fly.toml`) ; l'API accepte son origine par
+le secret `SKINCARE_CORS_ORIGINS`. Déploiement : `fly deploy --ha=false` dans `front/`.
 
 | Commande | Effet |
 | --- | --- |
