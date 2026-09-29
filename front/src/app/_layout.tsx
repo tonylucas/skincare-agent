@@ -66,6 +66,8 @@ function RootStack() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="add-product" options={{ presentation: "transparentModal", animation: "fade" }} />
+          <Stack.Screen name="join" options={{ presentation: "transparentModal", animation: "fade" }} />
+          <Stack.Screen name="link-account" />
           <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="trial" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="account" />

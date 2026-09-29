@@ -225,6 +225,17 @@ Règles déjà tranchées :
       Supabase sur `https://skincare-front.fly.dev` (encore réglées pour Streamlit), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
+- [x] **Essai sans compte** (29/09/2026) : connexion anonyme Supabase depuis
+      l'inscription, après la même case de consentement santé. Produits, routine et
+      profil s'enregistrent ; l'analyse et le chat sont refusés par l'API (403
+      `signup_required`) et le front ouvre à la place une modale qui invite à créer son
+      compte (`join`). `link-account` convertit la session sans perdre les données
+      (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte
+      anonyme : ses données seraient perdues.
+- [ ] **Activer l'essai sans compte sur le projet distant** : *Anonymous sign-ins* dans
+      Auth > Providers, et `https://skincare-front.fly.dev/link-account` dans les
+      *Redirect URLs* (sinon le lien de confirmation retombe sur la Site URL et saute
+      l'étape du mot de passe).
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
       la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
@@ -341,6 +352,14 @@ ce qui suit.
 ---
 
 ## Dette technique connue
+
+- [ ] **Comptes anonymes abandonnés** : chacun garde ses lignes indéfiniment. Purger
+      ceux sans activité depuis 30 jours (`auth.users.is_anonymous`, `pg_cron`), et
+      ajouter un CAPTCHA (Turnstile) aux connexions anonymes si leur nombre dérape : la
+      seule limite est de 30 par heure et par IP.
+- [ ] **Compte converti sans mot de passe** : qui confirme son e-mail sans finir
+      l'étape du mot de passe ne peut plus se reconnecter, faute de parcours « mot de
+      passe oublié ».
 
 - [x] **Un même produit écrit deux fois, fusionné au renommage** (27/09/2026) :
       « tolederm uriage yeux » et « uriage tolederm yeux » dans un même moment

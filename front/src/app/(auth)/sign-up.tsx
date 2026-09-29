@@ -21,6 +21,16 @@ export default function SignUp() {
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
 
+  // The same consent as an account: the profile holds health data from the first screen.
+  const tryOut = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.auth.signInAnonymously({
+        options: { data: { health_data_consent_at: new Date().toISOString() } },
+      });
+      if (error) throw error;
+    },
+  });
+
   const signUp = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.auth.signUp({
@@ -62,12 +72,22 @@ export default function SignUp() {
               Coche la case pour continuer.
             </Text>
           )}
+          <Button
+            variant="soft"
+            label="Essayer sans compte"
+            disabled={!consent}
+            loading={tryOut.isPending}
+            onPress={() => tryOut.mutate()}
+          />
           <Button variant="quiet" label="J’ai déjà un compte" onPress={() => router.replace("/sign-in")} />
         </>
       }
     >
       <Text variant="display">Crée ton compte.</Text>
       <Text tone="ink2">Un e-mail et un mot de passe suffisent. Pas de nom, pas de téléphone.</Text>
+      <Text variant="cap">
+        Ou essaie sans compte : tu saisis tes produits et ton profil, et tu crées ton compte au moment de l’analyse.
+      </Text>
       <FormLabel label="E-mail">
         <Field
           accessibilityLabel="E-mail"
@@ -91,7 +111,7 @@ export default function SignUp() {
         />
       </FormLabel>
       <ConsentCheckbox checked={consent} onChange={setConsent} />
-      <ErrorText error={signUp.error ? authErrorMessage(signUp.error) : null} />
+      <ErrorText error={signUp.error || tryOut.error ? authErrorMessage(signUp.error ?? tryOut.error) : null} />
       <TextLink label="Comment tes données sont traitées" small onPress={() => router.push("/privacy")} />
     </Screen>
   );
