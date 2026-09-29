@@ -1,0 +1,203 @@
+-- The account boundary, as the database enforces it (docs/STOCKAGE.md): a signed-in
+-- account reads its own rows and the shared catalogue, and writes nothing; only the
+-- server, with the secret key, writes. Run with `supabase test db`.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(21);
+
+-- Two accounts, each with one row in every per-account table. Written as postgres,
+-- which bypasses RLS.
+insert into auth.users (id, email) values
+    ('00000000-0000-0000-0000-00000000000a', 'a@example.org'),
+    ('00000000-0000-0000-0000-00000000000b', 'b@example.org');
+
+insert into public.products (normalized, name, info) values ('serum', 'Sérum', '{}');
+insert into public.product_aliases (normalized, canonical) values ('le serum', 'serum');
+
+insert into public.profiles (user_id, about)
+select id, 'profil' from auth.users where email like '_@example.org';
+insert into public.routine_versions (user_id, number, adopted_at)
+select id, 1, now() from auth.users where email like '_@example.org';
+insert into public.routine_items (user_id, version, day, moment, position, name)
+select id, 1, 'monday', 'morning', 0, 'Sérum' from auth.users where email like '_@example.org';
+insert into public.analyses (user_id, kind, routine_version)
+select id, 'symptoms', 1 from auth.users where email like '_@example.org';
+insert into public.chat_messages (user_id, routine_version, role, content)
+select id, 1, 'user', 'bonjour' from auth.users where email like '_@example.org';
+insert into public.analysis_jobs (user_id, kind, routine_version)
+select id, 'symptoms', 1 from auth.users where email like '_@example.org';
+insert into public.user_products (user_id, name, product_key)
+select id, 'Sérum', 'serum' from auth.users where email like '_@example.org';
+insert into public.quota_credits (user_id, kind, remaining)
+select id, 'analyses', 3 from auth.users where email like '_@example.org';
+insert into public.quota_usage (user_id, day, analyses) values
+    ('00000000-0000-0000-0000-00000000000a', current_date, 1),
+    ('00000000-0000-0000-0000-00000000000b', current_date, 4);
+
+-- The user ids a role sees in a table or view, whoever they belong to.
+create function pg_temp.owners(relation text) returns uuid[]
+language plpgsql as $$
+declare
+    ids uuid[];
+begin
+    execute format('select array_agg(distinct user_id order by user_id) from public.%I', relation)
+        into ids;
+    return coalesce(ids, '{}');
+end $$;
+
+create function pg_temp.row_count(relation text) returns bigint
+language plpgsql as $$
+declare
+    n bigint;
+begin
+    execute format('select count(*) from public.%I', relation) into n;
+    return n;
+end $$;
+
+-- == reads, signed in as A ============================================================
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}', true);
+
+select is(
+    array(
+        select relation
+        from unnest(array[
+            'profiles', 'routine_versions', 'routine_items', 'analyses', 'chat_messages',
+            'analysis_jobs', 'user_products', 'quota_usage', 'quota_credits',
+            'routine_weeks', 'analysis_results'
+        ]) relation
+        where pg_temp.owners(relation) <> array['00000000-0000-0000-0000-00000000000a'::uuid]
+    ),
+    '{}'::text[],
+    'every per-account table and view shows A only its own rows'
+);
+
+select is(
+    (select remaining from public.quotas_today where kind = 'analyses'),
+    4,
+    'quotas_today counts A''s usage, not B''s'
+);
+select is(
+    (select credits from public.quotas_today where kind = 'analyses'),
+    3,
+    'quotas_today counts A''s credits, not B''s'
+);
+
+select isnt_empty('select 1 from public.products', 'the product catalogue is shared');
+select isnt_empty('select 1 from public.product_aliases', 'the product aliases are shared');
+select isnt_empty('select 1 from public.quota_limits', 'the quota ceilings are readable');
+
+-- == reads, signed out ================================================================
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+
+select is(
+    array(
+        select c.relname::text
+        from pg_class c
+        where c.relnamespace = 'public'::regnamespace
+          and c.relkind in ('r', 'v')
+          and c.relname <> 'quotas_today'  -- the ceilings, no account's data
+          and pg_temp.row_count(c.relname) > 0
+    ),
+    '{}'::text[],
+    'a signed-out visitor reads nothing'
+);
+
+reset role;
+
+-- == writes: the server only ==========================================================
+-- Privileges, not policies: TRUNCATE ignores RLS, and a write grant is one policy away
+-- from being open.
+select is(
+    array(
+        select format('%s on %s', r.rolname, c.relname)
+        from pg_class c, pg_roles r
+        where c.relnamespace = 'public'::regnamespace
+          and c.relkind in ('r', 'v')
+          and r.rolname in ('anon', 'authenticated')
+          and has_table_privilege(r.oid, c.oid, 'insert, update, delete, truncate')
+        order by 1
+    ),
+    '{}'::text[],
+    'no client role can write any table or view'
+);
+
+-- New functions in public are executable by every role unless revoked: this list is the
+-- whole surface a signed-in account can call.
+select is(
+    array(
+        select format('%s.%s', p.pronamespace::regnamespace, p.proname)
+        from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+          and has_function_privilege('authenticated', p.oid, 'execute')
+        order by 1
+    ),
+    array['public.consume_quota', 'public.delete_account'],
+    'a signed-in account calls consume_quota and delete_account only'
+);
+select is(
+    array(
+        select format('%s.%s', p.pronamespace::regnamespace, p.proname)
+        from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+          and has_function_privilege('anon', p.oid, 'execute')
+    ),
+    '{}'::text[],
+    'a signed-out visitor calls no function'
+);
+
+-- == the two callable functions stay within the caller's account ======================
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}', true);
+select is(public.consume_quota('analyses'), 'ok', 'A books an analysis');
+reset role;
+
+select is(
+    (select analyses from public.quota_usage
+     where user_id = '00000000-0000-0000-0000-00000000000a' and day = current_date),
+    2,
+    'consume_quota counts it on A'
+);
+select is(
+    (select analyses from public.quota_usage
+     where user_id = '00000000-0000-0000-0000-00000000000b' and day = current_date),
+    4,
+    'consume_quota leaves B''s usage alone'
+);
+
+-- Signed out, auth.uid() is null: nothing to book against.
+select set_config('request.jwt.claims', '', true);
+select is(public.consume_quota('analyses'), 'user', 'no account, no booking');
+select is(
+    (select sum(analyses)::int from public.quota_usage where day = current_date),
+    6,
+    'a call without an account books nothing'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}', true);
+select lives_ok('select public.delete_account()', 'A deletes their account');
+reset role;
+
+select is_empty(
+    $$select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'$$,
+    'A is gone'
+);
+select is_empty(
+    $$select 1 from public.routine_items where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+    'with their data'
+);
+select isnt_empty(
+    $$select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000b'$$,
+    'B is still there'
+);
+select isnt_empty(
+    $$select 1 from public.routine_items where user_id = '00000000-0000-0000-0000-00000000000b'$$,
+    'with their data'
+);
+select isnt_empty('select 1 from public.products', 'the shared catalogue stays');
+
+select * from finish();
+rollback;

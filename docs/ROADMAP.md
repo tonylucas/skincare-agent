@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 27/09/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 28/09/2026).
 
 ## Contrainte structurante
 
@@ -351,6 +351,12 @@ ce qui suit.
       `supa._fill_cache` avale l'erreur, mais `product_cache.put` relisait la fiche et
       plantait sur `None`, perdant la recherche web payée. `put` rend désormais la
       recherche telle quelle, sans `key` (rien à lier dans Mes produits).
+- [x] **La RLS n'était testée nulle part** (28/09/2026) : `supabase/tests/database/rls.test.sql`
+      (pgTAP, `make test-db`, job `db` de la CI) vérifie qu'un compte ne lit que ses
+      lignes, qu'aucun rôle client ne peut écrire ni appeler d'autre fonction que
+      `consume_quota` et `delete_account`. Il a trouvé des droits d'écriture restés aux
+      rôles client sur le cache produits, `analysis_jobs` et les tables de quotas (dont
+      TRUNCATE, que la RLS ne filtre pas), retirés par `revoke_client_writes`.
 - [ ] **Les requêtes de `supa.Database` ne sont pas testées** : `FakeDatabase` est
       supposé recopier les règles SQL, rien ne le vérifie. Une suite de contrat jouant les
       scénarios de `test_account.py` sur les deux adapters (le réel contre `supabase

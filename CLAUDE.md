@@ -18,7 +18,9 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 ## Commandes
 
-`make test`, `make lint`, `make format`, `make api` (FastAPI), `make db` (migrations),
+`make test`, `make test-db` (RLS et droits, pgTAP sur la base locale, migrations locales
+appliquées d'abord), `make lint`, `make format`, `make api` (FastAPI),
+`make db` (migrations),
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
 tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
 `uv run`.
@@ -51,7 +53,13 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   reste la frontière : pas de filtre `user_id` côté application pour la sécurité.
   Nouvelle migration avec `supabase migration new`, poussée avec
   `supabase db push --yes </dev/null`, vérifiée en direct (`supabase db query --linked`
-  dans `begin … rollback`) puis `supabase db advisors --linked`. **Jamais
+  dans `begin … rollback`) puis `supabase db advisors --linked`. Une table, une vue ou
+  une fonction nouvelle passe par `supabase/tests/database/rls.test.sql` (`make test-db`).
+  **Droits explicites dans chaque migration** : à partir du 30/10/2026, une nouvelle table
+  n'a plus aucun droit par défaut ([annonce](https://github.com/orgs/supabase/discussions/45329)).
+  Accorder `select` à `authenticated` si le front la lit, les écritures à `service_role`
+  pour le serveur, rien d'autre aux rôles client ; une fonction commence par
+  `revoke execute … from public, anon, authenticated`. **Jamais
   `supabase config push`** : `supabase/config.toml` ne reflète pas le projet distant.
 - **Prompts** : le texte de `prompts.py` sert de repli, la version Langfuse `production`
   gagne. Modifier un prompt, c'est le republier sur Langfuse, sinon l'ancien reste en
@@ -63,7 +71,8 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   (`SkipJsonSchema`, `computed_field`). Un champ ajouté au résultat doit avoir une valeur
   par défaut : les analyses déjà enregistrées doivent toujours se relire.
 - **Tests** : sans réseau. `FakeDatabase` (`tests/conftest.py`), l'adaptateur en mémoire
-  d'`account.Account`, remplace Supabase, un faux modèle remplace Azure. Vérifier un changement de prompt ou de schéma par un appel
+  d'`account.Account`, remplace Supabase, un faux modèle remplace Azure. La RLS et les
+  droits se testent en SQL sur la base locale (Docker), jamais sur le projet distant. Vérifier un changement de prompt ou de schéma par un appel
   réel au modèle avant de le dire fini.
 - **Posture non médicale** : jamais de diagnostic, de pathologie ni de médicament ; le
   texte saisi par la personne est toujours encadré (`<<< >>>`, `[[[ ]]]`).

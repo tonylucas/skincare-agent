@@ -1,4 +1,4 @@
-.PHONY: install api test lint format db types deploy
+.PHONY: install api test test-db lint format db types deploy
 
 install:
 	uv sync
@@ -8,6 +8,12 @@ api:
 
 test:
 	uv run pytest -q
+
+# RLS and grants, in SQL (pgTAP) against the local database: needs `supabase start`.
+# Pending migrations first, or the tests run against a stale schema.
+test-db:
+	supabase migration up --local
+	supabase test db
 
 lint:
 	uv run ruff check .
