@@ -80,8 +80,10 @@ plutôt que sur une intuition.
       traitement, finalités, bases légales, durée de conservation, transferts, droits,
       recours CNIL.
 - [x] **Consentement explicite aux données de santé** (RGPD art. 9.2.a) : case
-      obligatoire à l'inscription, date enregistrée dans le compte
-      (`health_data_consent_at`). Sans elle, aucun compte n'est créé.
+      obligatoire, date enregistrée dans le compte (`health_data_consent_at`). Depuis
+      l'essai sans compte (29/09/2026), elle se coche au premier enregistrement des
+      symptômes ou du profil, et `PUT /context` refuse ces textes sans elle (403
+      `consent_required`).
 - [x] **Traitement du modèle dans l'UE** : ressource Foundry en `swedencentral`, et
       déploiement `gpt-6-luna` passé de `GlobalStandard` (traitement possible partout
       dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
@@ -225,9 +227,11 @@ Règles déjà tranchées :
       Supabase sur `https://skincare-front.fly.dev` (encore réglées pour Streamlit), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
-- [x] **Essai sans compte** (29/09/2026) : connexion anonyme Supabase depuis
-      l'inscription, après la même case de consentement santé. Produits, routine et
-      profil s'enregistrent ; l'analyse et le chat sont refusés par l'API (403
+- [x] **Essai sans compte** (29/09/2026) : pas d'écran d'entrée, une session anonyme
+      Supabase s'ouvre d'elle-même et l'app démarre sur Ma peau (l'écran de connexion
+      reste en repli si elle échoue, et pour « J'ai déjà un compte »). L'écran
+      d'inscription disparaît : un compte se crée en convertissant la session. Produits,
+      routine et profil s'enregistrent ; l'analyse et le chat sont refusés par l'API (403
       `signup_required`) et le front ouvre à la place une modale qui invite à créer son
       compte (`join`). `link-account` convertit la session sans perdre les données
       (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte

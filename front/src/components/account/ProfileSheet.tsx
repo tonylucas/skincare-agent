@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Modal } from "react-native";
 
+import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useSaveContext } from "@/hooks/homeContext";
+import { useHealthConsent } from "@/lib/session";
 
 type ProfileSheetProps = { profile: string; symptoms: string; onClose: () => void };
 
@@ -14,6 +16,8 @@ type ProfileSheetProps = { profile: string; symptoms: string; onClose: () => voi
 export function ProfileSheet({ profile, symptoms, onClose }: ProfileSheetProps) {
   const [text, setText] = useState(profile);
   const save = useSaveContext();
+  const needsConsent = !useHealthConsent();
+  const [consent, setConsent] = useState(false);
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Sheet title="Profil de peau" onClose={onClose}>
@@ -31,11 +35,15 @@ export function ProfileSheet({ profile, symptoms, onClose }: ProfileSheetProps) 
           textAlignVertical="top"
           style={{ minHeight: 96 }}
         />
+        {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
         <ErrorText error={save.error} />
         <Button
           label="Enregistrer"
+          disabled={needsConsent && !consent}
           loading={save.isPending}
-          onPress={() => save.mutate({ profile: text.trim(), symptoms }, { onSuccess: onClose })}
+          onPress={() =>
+            save.mutate({ profile: text.trim(), symptoms, consent: needsConsent }, { onSuccess: onClose })
+          }
         />
       </Sheet>
     </Modal>

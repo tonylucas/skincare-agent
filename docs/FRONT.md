@@ -131,9 +131,9 @@ soir (nuit), rayons 18 (cartes), 24 (bandes), 16 (boutons).
 
 ```
 front/
-  src/app/                  routes expo-router : (auth) sign-in, sign-up, confirm-email ;
+  src/app/                  routes expo-router : (auth) sign-in, confirm-email ;
                             (tabs) index (Ma peau), routine, chat ; add-product, analysis,
-                            account, privacy, legal
+                            account, privacy, legal, join, link-account
   src/components/           briques de la maquette : ScoreStrip, Badge, MomentPill, Band, Tag…
   src/components/<écran>/   composants propres à un écran : auth, home, routine, analysis,
                             chat, account

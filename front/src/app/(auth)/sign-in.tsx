@@ -6,6 +6,7 @@ import { Pressable, Text as NativeText, View } from "react-native";
 
 import { authErrorMessage } from "@/components/auth/authText";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
@@ -13,6 +14,7 @@ import { FormLabel } from "@/components/FormLabel";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 const LEGAL_LINKS = [
@@ -21,6 +23,7 @@ const LEGAL_LINKS = [
 ] as const;
 
 export default function SignIn() {
+  const anonymous = useSession().session?.user.is_anonymous;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -45,7 +48,15 @@ export default function SignIn() {
 
   return (
     <Screen
-      header={<Header />}
+      header={
+        anonymous ? (
+          <Header back>
+            <BackLink label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+          </Header>
+        ) : (
+          <Header />
+        )
+      }
       contentClassName="gap-[18px] pt-3"
       footer={
         <>
@@ -55,7 +66,9 @@ export default function SignIn() {
             loading={signIn.isPending}
             onPress={() => signIn.mutate()}
           />
-          <Button variant="quiet" label="Créer un compte" onPress={() => router.replace("/sign-up")} />
+          {anonymous ? (
+            <Button variant="quiet" label="Créer un compte" onPress={() => router.replace("/link-account")} />
+          ) : null}
           <View className="flex-row justify-center gap-4">
             {LEGAL_LINKS.map((link) => (
               <Pressable
@@ -73,6 +86,9 @@ export default function SignIn() {
     >
       <Text variant="display">Content de te revoir.</Text>
       <Text tone="ink2">Connecte-toi avec ton e-mail et ton mot de passe.</Text>
+      {anonymous ? (
+        <Text variant="cap">Ce que tu as saisi sans compte ne sera pas repris dans ton compte.</Text>
+      ) : null}
       <FormLabel label="E-mail">
         <Field
           accessibilityLabel="E-mail"

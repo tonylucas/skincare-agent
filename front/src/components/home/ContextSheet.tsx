@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal } from "react-native";
 
+import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
@@ -8,6 +9,7 @@ import { FormLabel } from "@/components/FormLabel";
 import { Note } from "@/components/Note";
 import { Sheet } from "@/components/Sheet";
 import { useSaveContext } from "@/hooks/homeContext";
+import { useHealthConsent } from "@/lib/session";
 
 // Same ceiling as the API (MAX_TEXT): the input stops there instead of a 422.
 const MAX_CHARS = 2000;
@@ -44,7 +46,10 @@ function ContextForm({
 }: Omit<ContextSheetProps, "visible">) {
   const save = useSaveContext();
   const [draft, setDraft] = useState({ symptoms, profile });
-  const submit = () => save.mutate(draft, { onSuccess: onClose });
+  // Asked once, the first time symptoms are written: the API keeps none without it.
+  const needsConsent = !useHealthConsent();
+  const [consent, setConsent] = useState(false);
+  const submit = () => save.mutate({ ...draft, consent: needsConsent }, { onSuccess: onClose });
 
   return (
     <Sheet title="Modifier mes symptômes" onClose={onClose}>
@@ -61,8 +66,9 @@ function ContextForm({
         onChange={(text) => setDraft((d) => ({ ...d, profile: text }))}
         placeholder="Type de peau, sensibilités, allergies connues…"
       />
+      {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
       <ErrorText error={save.error} />
-      <Button label="Enregistrer" onPress={submit} loading={save.isPending} />
+      <Button label="Enregistrer" onPress={submit} disabled={needsConsent && !consent} loading={save.isPending} />
     </Sheet>
   );
 }

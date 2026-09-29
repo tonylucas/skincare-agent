@@ -16,6 +16,7 @@ export default function Join() {
         Sans compte, tes données ne s’ouvrent que depuis cet appareil. Avec, tu les retrouves partout.
       </Text>
       <Button label="Créer mon compte" onPress={() => router.replace("/link-account")} />
+      <Button variant="quiet" label="J’ai déjà un compte" onPress={() => router.replace("/sign-in")} />
       <Button variant="quiet" label="Plus tard" onPress={() => router.back()} />
     </Sheet>
   );

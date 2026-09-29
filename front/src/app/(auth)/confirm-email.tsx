@@ -56,11 +56,6 @@ export default function ConfirmEmail() {
             loading={send.isPending}
             onPress={() => send.mutate()}
           />
-          <Button
-            variant="quiet"
-            label="Modifier l’adresse"
-            onPress={() => router.replace({ pathname: "/sign-up", params: { email } })}
-          />
         </>
       }
     >

@@ -60,12 +60,15 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
       }
       contentClassName="gap-[18px] pt-3"
       footer={
-        <Button
-          label="Recevoir le lien"
-          disabled={!email.trim()}
-          loading={link.isPending}
-          onPress={() => link.mutate()}
-        />
+        <>
+          <Button
+            label="Recevoir le lien"
+            disabled={!email.trim()}
+            loading={link.isPending}
+            onPress={() => link.mutate()}
+          />
+          <Button variant="quiet" label="J’ai déjà un compte" onPress={() => router.replace("/sign-in")} />
+        </>
       }
     >
       <Text variant="display">Crée ton compte.</Text>

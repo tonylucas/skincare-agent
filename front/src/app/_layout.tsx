@@ -74,7 +74,8 @@ function RootStack() {
           <Stack.Screen name="products" />
           <Stack.Screen name="product" />
         </Stack.Protected>
-        <Stack.Protected guard={!session}>
+        {/* Reachable from an anonymous session too: signing in to an existing account. */}
+        <Stack.Protected guard={!session || !!session.user.is_anonymous}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
