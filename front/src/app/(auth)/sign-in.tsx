@@ -14,6 +14,7 @@ import { FormLabel } from "@/components/FormLabel";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { useCaptcha } from "@/lib/captcha";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
@@ -24,6 +25,7 @@ const LEGAL_LINKS = [
 
 export default function SignIn() {
   const anonymous = useSession().session?.user.is_anonymous;
+  const captcha = useCaptcha();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -32,6 +34,7 @@ export default function SignIn() {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
+        options: { captchaToken: await captcha() },
       });
       if (error) throw error;
     },

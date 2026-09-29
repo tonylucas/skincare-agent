@@ -16,12 +16,15 @@ const MESSAGES: Record<string, string> = {
   over_email_send_rate_limit: "Trop d’e-mails envoyés. Réessaie dans quelques minutes.",
   over_request_rate_limit: "Trop de tentatives. Réessaie dans quelques minutes.",
   signup_disabled: "Les inscriptions sont fermées pour le moment.",
+  captcha_failed: "La vérification anti-robot a échoué. Réessaie.",
 };
 const OFFLINE = "Connexion impossible. Vérifie ton réseau et réessaie.";
 const FALLBACK = "Une erreur est survenue. Réessaie dans un instant.";
 
 export function authErrorMessage(error: unknown): string {
   if (isAuthRetryableFetchError(error)) return OFFLINE;
+  // Thrown by the Turnstile widget itself (blocked script, timeout), before Supabase.
+  if (error instanceof Error && error.message.startsWith("captcha")) return MESSAGES.captcha_failed;
   if (!isAuthError(error)) return FALLBACK;
   return (error.code && MESSAGES[error.code]) || error.message || FALLBACK;
 }

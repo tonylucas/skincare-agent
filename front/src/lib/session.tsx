@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useCaptcha } from "./captcha";
 import { supabase } from "./supabase";
 
 type SessionState = { session: Session | null; loading: boolean };
@@ -10,6 +11,7 @@ const SessionContext = createContext<SessionState>({ session: null, loading: tru
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const captcha = useCaptcha();
   const [state, setState] = useState<SessionState>({ session: null, loading: true });
   const userId = useRef<string | undefined>(undefined);
 
@@ -24,15 +26,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setState({ session: null, loading: true });
         // Deferred: an auth call awaited inside this callback deadlocks supabase-js.
         setTimeout(async () => {
-          const { error } = await supabase.auth.signInAnonymously();
-          if (error) setState({ session: null, loading: false });
+          try {
+            const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken: await captcha() } });
+            if (error) throw error;
+          } catch {
+            setState({ session: null, loading: false });
+          }
         });
         return;
       }
       setState({ session, loading: false });
     });
     return () => data.subscription.unsubscribe();
-  }, [queryClient]);
+  }, [queryClient, captcha]);
 
   return <SessionContext.Provider value={state}>{children}</SessionContext.Provider>;
 }

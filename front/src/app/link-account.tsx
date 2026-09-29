@@ -14,6 +14,7 @@ import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useCooldown } from "@/hooks/authCooldown";
+import { useCaptcha } from "@/lib/captcha";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -94,12 +95,13 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
 
 function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
   const [left, setLeft] = useCooldown(COOLDOWN);
+  const captcha = useCaptcha();
   const send = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.auth.resend({
         type: "email_change",
         email,
-        options: { emailRedirectTo: linkRedirectTo() },
+        options: { emailRedirectTo: linkRedirectTo(), captchaToken: await captcha() },
       });
       if (error) throw error;
     },

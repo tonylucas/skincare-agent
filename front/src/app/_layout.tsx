@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useThemePreference } from "@/hooks/useThemePreference";
 import { queryClient } from "@/lib/queryClient";
+import { CaptchaProvider } from "@/lib/captcha";
 import { RoutineDraftProvider } from "@/lib/routineDraft";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider } from "@/lib/theme";
@@ -43,9 +44,11 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <SessionProvider>
-              <RootStack />
-            </SessionProvider>
+            <CaptchaProvider>
+              <SessionProvider>
+                <RootStack />
+              </SessionProvider>
+            </CaptchaProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
