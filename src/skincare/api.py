@@ -90,6 +90,16 @@ def get_db(authorization: Annotated[str, Header()] = "") -> Account:
 
 
 DB = Annotated[Account, Depends(get_db)]
+
+
+def get_member(db: DB) -> Account:
+    """The caller, provided they have a real account: an anonymous one never spends the model."""
+    if db.anonymous:
+        raise CodedError(403, "Crée ton compte pour lancer une analyse.", "signup_required")
+    return db
+
+
+Member = Annotated[Account, Depends(get_member)]
 LLM = Annotated[object, Depends(get_llm)]
 
 
@@ -229,7 +239,7 @@ def save_context(body: ContextIn, db: DB) -> None:
 
 
 @app.post("/analyses", status_code=202)
-def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
+def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
     """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
@@ -272,7 +282,7 @@ def analyse(body: AnalysisIn, db: DB, llm: LLM, background: BackgroundTasks) -> 
 
 
 @app.post("/chat")
-def ask(body: ChatIn, db: DB, llm: LLM) -> ChatOut:
+def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
     if supa.paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
     version = db.version(body.routine_version)

@@ -166,7 +166,9 @@ def from_access_token(token: str) -> Database:
     if response is None:
         raise ValueError("Missing access token.")
     client.postgrest.auth(token)
-    return Database(client, response.user.id)
+    db = Database(client, response.user.id)
+    db.anonymous = bool(response.user.is_anonymous)
+    return db
 
 
 class Database(Account):
