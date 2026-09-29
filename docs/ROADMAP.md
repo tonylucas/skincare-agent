@@ -232,8 +232,9 @@ Règles déjà tranchées :
       reste en repli si elle échoue, et pour « J'ai déjà un compte »). L'écran
       d'inscription disparaît : un compte se crée en convertissant la session. Produits,
       routine et profil s'enregistrent ; l'analyse et le chat sont refusés par l'API (403
-      `signup_required`) et le front ouvre à la place une modale qui invite à créer son
-      compte (`join`). `link-account` convertit la session sans perdre les données
+      `signup_required`) et le front ouvre à la place une modale plein écran qui liste ce
+      que le compte débloque et prend l'e-mail sur place (`join`, maquette V5-B avec le
+      champ de V5-C). `link-account` convertit la session sans perdre les données
       (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte
       anonyme : ses données seraient perdues.
       RLS relue pour ce cas (les anonymes ont le rôle `authenticated`) : lectures déjà

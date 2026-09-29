@@ -1,10 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
 
 import { Halo } from "@/components/Halo";
-import { MIN_PASSWORD, authErrorMessage } from "@/components/auth/authText";
+import { MIN_PASSWORD, authErrorMessage, linkRedirectTo } from "@/components/auth/authText";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
@@ -21,9 +20,6 @@ import { supabase } from "@/lib/supabase";
 
 // Supabase refuses a new confirmation e-mail for 60 s after the last one.
 const COOLDOWN = 60;
-
-// The confirmation link comes back here, where the password step waits.
-const redirectTo = () => Linking.createURL("/link-account");
 
 const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -45,7 +41,7 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
   const [email, setEmail] = useState(initial);
   const link = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: redirectTo() });
+      const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: linkRedirectTo() });
       if (error) throw error;
     },
     onSuccess: onSent,
@@ -103,7 +99,7 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
       const { error } = await supabase.auth.resend({
         type: "email_change",
         email,
-        options: { emailRedirectTo: redirectTo() },
+        options: { emailRedirectTo: linkRedirectTo() },
       });
       if (error) throw error;
     },
