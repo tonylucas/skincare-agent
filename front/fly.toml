@@ -1,0 +1,19 @@
+app = "skincare-front"
+primary_region = "cdg"
+
+[build.args]
+  EXPO_PUBLIC_SUPABASE_URL = "https://rftqhehmullhudxnofyw.supabase.co"
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Jj-rswr2BBKgmU_lgPpkTA_4ynPoAYX"
+  EXPO_PUBLIC_API_URL = "https://skincare-agent.fly.dev"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Static files: a cold start costs well under a second, unlike the API.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
