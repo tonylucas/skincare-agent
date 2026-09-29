@@ -235,6 +235,11 @@ def disown_product(name: str, db: DB) -> None:
 
 @app.put("/context", status_code=204)
 def save_context(body: ContextIn, db: DB) -> None:
+    # Health data: never stored before the consent, which the front asks for in the form.
+    if (body.symptoms.strip() or body.profile.strip()) and not db.health_consent:
+        raise CodedError(
+            403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
+        )
     db.write_context(body.symptoms, body.profile)
 
 

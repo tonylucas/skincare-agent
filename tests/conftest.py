@@ -37,6 +37,7 @@ class FakeDatabase(Account):
         self.ceilings = {"analyses": 5, "chat_messages": 30}
         self.granted = {"analyses": 0, "chat_messages": 0}
         self.jobs: list[AnalysisJob] = []
+        self.health_consent = True
 
     def detached(self) -> FakeDatabase:
         return self

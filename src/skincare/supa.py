@@ -168,6 +168,7 @@ def from_access_token(token: str) -> Database:
     client.postgrest.auth(token)
     db = Database(client, response.user.id)
     db.anonymous = bool(response.user.is_anonymous)
+    db.health_consent = bool((response.user.user_metadata or {}).get("health_data_consent_at"))
     return db
 
 

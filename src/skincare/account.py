@@ -38,6 +38,8 @@ class Account(ABC):
     # A Supabase anonymous sign-in: it keeps its products and profile, but never spends
     # the model until it becomes a real account.
     anonymous: bool = False
+    # The health-data consent (GDPR art. 9), given before any symptom or profile is kept.
+    health_consent: bool = False
 
     @abstractmethod
     def detached(self) -> Account:
