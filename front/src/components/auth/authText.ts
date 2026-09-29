@@ -30,3 +30,8 @@ export function authErrorMessage(error: unknown): string {
 export function emailRedirectTo(): string {
   return Linking.createURL("/");
 }
+
+/** Where the link that confirms an anonymous session's e-mail comes back: the password step. */
+export function linkRedirectTo(): string {
+  return Linking.createURL("/link-account");
+}

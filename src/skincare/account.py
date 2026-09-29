@@ -35,6 +35,12 @@ def names_in(days: dict[str, DayRoutine]) -> set[str]:
 class Account(ABC):
     """Every read and write of one account."""
 
+    # A Supabase anonymous sign-in: it keeps its products and profile, but never spends
+    # the model until it becomes a real account.
+    anonymous: bool = False
+    # The health-data consent (GDPR art. 9), given before any symptom or profile is kept.
+    health_consent: bool = False
+
     @abstractmethod
     def detached(self) -> Account:
         """The same account, for work that outlives the request (a background analysis)."""

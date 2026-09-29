@@ -34,6 +34,7 @@ export default function Account() {
   const latest = currentOf(versions.data ?? []);
   const profile = context.data?.profile ?? "";
   const email = session?.user.email;
+  const anonymous = session?.user.is_anonymous;
 
   const onExport = () => {
     setExportError(null);
@@ -94,13 +95,18 @@ export default function Account() {
       <ErrorText error={exportError} />
 
       <AccountSection>
-        <AccountRow label="Se déconnecter" onPress={() => supabase.auth.signOut()} />
+        {/* Signing out an anonymous session would lock its data away for good. */}
+        {anonymous ? (
+          <AccountRow label="Créer mon compte" onPress={() => router.push("/link-account")} />
+        ) : (
+          <AccountRow label="Se déconnecter" onPress={() => supabase.auth.signOut()} />
+        )}
         <AccountRow label="Supprimer mon compte" danger onPress={() => setSheet("delete")} />
       </AccountSection>
 
-      {email ? (
+      {email || anonymous ? (
         <Text variant="cap" className="text-center">
-          Connexion : {maskEmail(email)}
+          {email ? `Connexion : ${maskEmail(email)}` : "Sans compte : tes données ne s’ouvrent que depuis cet appareil."}
         </Text>
       ) : null}
 

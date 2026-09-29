@@ -17,6 +17,8 @@ import Package from "lucide-react-native/icons/package";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import ShieldPlus from "lucide-react-native/icons/shield-plus";
+import Sliders from "lucide-react-native/icons/sliders-horizontal";
+import Smartphone from "lucide-react-native/icons/smartphone";
 import Sun from "lucide-react-native/icons/sun";
 import Trash from "lucide-react-native/icons/trash";
 import X from "lucide-react-native/icons/x";
@@ -55,6 +57,8 @@ const ICONS = {
   flask: Flask,
   trash: Trash,
   box: Package,
+  sliders: Sliders,
+  phone: Smartphone,
 };
 
 // Lets `className="text-accent"` set the stroke colour, on native as on web.

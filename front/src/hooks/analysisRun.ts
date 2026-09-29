@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import { ApiError, unwrap } from "@/api/errors";
 import type { AnalysisJob } from "@/api/types";
 import { queryKeys } from "@/lib/queryKeys";
+import { useSession } from "@/lib/session";
 
 import { fetchLatestJob } from "./analysisJob";
 
@@ -66,7 +67,10 @@ export function useStartError(): (StartVariables & { error: Error }) | null {
  */
 export function useLaunchAnalysis(open: typeof router.push = router.push) {
   const mutation = useStartAnalysis();
+  const { session } = useSession();
   const launch = (kind: AnalysisKind, version?: number) => {
+    // Without an account the API refuses it: invite to sign up instead, the data stays.
+    if (session?.user.is_anonymous) return router.push("/join");
     // In-flight guard against a double tap; the database refuses a second running job anyway.
     if (mutation.isPending) return;
     mutation.mutate({ kind, version }, {

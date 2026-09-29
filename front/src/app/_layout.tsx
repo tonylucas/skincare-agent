@@ -66,13 +66,16 @@ function RootStack() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="add-product" options={{ presentation: "transparentModal", animation: "fade" }} />
+          <Stack.Screen name="join" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen name="link-account" />
           <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="trial" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="account" />
           <Stack.Screen name="products" />
           <Stack.Screen name="product" />
         </Stack.Protected>
-        <Stack.Protected guard={!session}>
+        {/* Reachable from an anonymous session too: signing in to an existing account. */}
+        <Stack.Protected guard={!session || !!session.user.is_anonymous}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

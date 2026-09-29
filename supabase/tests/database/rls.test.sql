@@ -3,13 +3,15 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(24);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
 insert into auth.users (id, email) values
     ('00000000-0000-0000-0000-00000000000a', 'a@example.org'),
     ('00000000-0000-0000-0000-00000000000b', 'b@example.org');
+-- C signs in anonymously: no e-mail, same authenticated role.
+insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-00000000000c', true);
 
 insert into public.products (normalized, name, info) values ('serum', 'Sérum', '{}');
 insert into public.product_aliases (normalized, canonical) values ('le serum', 'serum');
@@ -86,6 +88,28 @@ select is(
 select isnt_empty('select 1 from public.products', 'the product catalogue is shared');
 select isnt_empty('select 1 from public.product_aliases', 'the product aliases are shared');
 select isnt_empty('select 1 from public.quota_limits', 'the quota ceilings are readable');
+
+-- == anonymous sign-in: the authenticated role, but no quota ==========================
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated", "is_anonymous": true}', true);
+select is(
+    array(
+        select relation
+        from unnest(array[
+            'profiles', 'routine_versions', 'routine_items', 'analyses', 'chat_messages',
+            'analysis_jobs', 'user_products', 'quota_usage', 'quota_credits',
+            'routine_weeks', 'analysis_results'
+        ]) relation
+        where pg_temp.owners(relation) <> '{}'
+    ),
+    '{}'::text[],
+    'an anonymous session sees no other account''s rows'
+);
+select is(public.consume_quota('analyses'), 'user', 'an anonymous session books nothing');
+reset role;
+select is_empty(
+    $$select 1 from public.quota_usage where user_id = '00000000-0000-0000-0000-00000000000c'$$,
+    'nor opens a usage row'
+);
 
 -- == reads, signed out ================================================================
 reset role;

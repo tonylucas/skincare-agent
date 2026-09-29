@@ -65,6 +65,24 @@ def test_a_request_needs_a_valid_token(db, monkeypatch):
     assert client.get("/export", headers={"Authorization": "Bearer bon"}).status_code == 200
 
 
+def test_an_anonymous_account_fills_its_data_but_cannot_analyse(client, db, llm):
+    db.anonymous = True
+    seed(db, "Cleanser")
+    assert client.post("/products", json={"name": "Sérum"}).status_code == 204
+    refused = client.post("/analyses", json={"kind": "symptoms"})
+    assert refused.status_code == 403 and refused.json()["code"] == "signup_required"
+    assert client.post("/chat", json={"routine_version": 1, "question": "?"}).status_code == 403
+    assert db.used["analyses"] == 0 and not db.jobs
+
+
+def test_symptoms_wait_for_the_health_consent(client, db):
+    db.health_consent = False
+    refused = client.put("/context", json={"symptoms": "rougeurs", "profile": ""})
+    assert refused.status_code == 403 and refused.json()["code"] == "consent_required"
+    assert db.context() == ("", "")
+    assert client.put("/context", json={"symptoms": " ", "profile": ""}).status_code == 204
+
+
 def test_routine_save_and_export(client):
     days = {"monday": {"morning": [{"name": "Cleanser"}]}}
     assert client.put("/routine", json={"days": days}).json() == {"version": 1}
