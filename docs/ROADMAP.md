@@ -241,10 +241,16 @@ Règles déjà tranchées :
       bornées à `auth.uid()`, aucune écriture client ; seul `consume_quota`, appelable en
       RPC, laissait des anonymes créés en masse épuiser le plafond global. Il les refuse
       désormais (claim `is_anonymous`), vérifié par pgTAP.
-- [ ] **Activer l'essai sans compte sur le projet distant** : *Anonymous sign-ins* dans
-      Auth > Providers, et `https://skincare-front.fly.dev/link-account` dans les
-      *Redirect URLs* (sinon le lien de confirmation retombe sur la Site URL et saute
-      l'étape du mot de passe).
+- [x] **Activer l'essai sans compte sur le projet distant** (29/09/2026) : *Anonymous
+      sign-ins* dans Auth > Providers, et `https://skincare-front.fly.dev/link-account`
+      dans les *Redirect URLs*.
+- [x] **CAPTCHA Turnstile** (30/09/2026) : la protection anti-bots de Supabase Auth
+      exige un jeton sur `signInAnonymously`, `signInWithPassword` et `resend`.
+      `CaptchaProvider` (`lib/captcha.tsx`) les obtient d'un widget invisible (script
+      Cloudflare sur le web, WebView en natif), un jeton par appel, 20 s au plus. La
+      *site key* est publique (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`, argument de build) ; la
+      *secret key* n'est que dans Supabase. Un vrai domaine devra être ajouté aux
+      hostnames du widget.
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
       la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
@@ -363,9 +369,8 @@ ce qui suit.
 ## Dette technique connue
 
 - [ ] **Comptes anonymes abandonnés** : chacun garde ses lignes indéfiniment. Purger
-      ceux sans activité depuis 30 jours (`auth.users.is_anonymous`, `pg_cron`), et
-      ajouter un CAPTCHA (Turnstile) aux connexions anonymes si leur nombre dérape : la
-      seule limite est de 30 par heure et par IP.
+      ceux sans activité depuis 30 jours (`auth.users.is_anonymous`, `pg_cron`). Leur
+      création est freinée par Turnstile et la limite de 30 par heure et par IP.
 - [ ] **Compte converti sans mot de passe** : qui confirme son e-mail sans finir
       l'étape du mot de passe ne peut plus se reconnecter, faute de parcours « mot de
       passe oublié ».

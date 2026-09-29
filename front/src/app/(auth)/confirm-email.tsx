@@ -10,6 +10,7 @@ import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useCooldown } from "@/hooks/authCooldown";
+import { useCaptcha } from "@/lib/captcha";
 import { maskEmail } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 
@@ -23,13 +24,14 @@ export default function ConfirmEmail() {
     resend?: string;
   }>();
   const [left, setLeft] = useCooldown(resend ? 0 : COOLDOWN);
+  const captcha = useCaptcha();
 
   const send = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: emailRedirectTo() },
+        options: { emailRedirectTo: emailRedirectTo(), captchaToken: await captcha() },
       });
       if (error) throw error;
     },

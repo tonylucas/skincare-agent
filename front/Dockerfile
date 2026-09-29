@@ -5,7 +5,7 @@ RUN npm ci
 COPY . .
 # Expo inlines EXPO_PUBLIC_* into the bundle at export time: they are build args, not
 # runtime env. All public by design (see .env.example).
-ARG EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_API_URL
+ARG EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_API_URL EXPO_PUBLIC_TURNSTILE_SITE_KEY
 RUN npm run export:web
 
 FROM nginx:1.29-alpine
