@@ -18,8 +18,8 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 
 ## Commandes
 
-`make test`, `make test-db` (RLS et droits, pgTAP sur la base locale, après
-`supabase migration up --local`), `make lint`, `make format`, `make api` (FastAPI),
+`make test`, `make test-db` (RLS et droits, pgTAP sur la base locale, migrations locales
+appliquées d'abord), `make lint`, `make format`, `make api` (FastAPI),
 `make db` (migrations),
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
 tout changement des modèles, de l'API ou du schéma SQL). Python toujours via

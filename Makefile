@@ -10,7 +10,9 @@ test:
 	uv run pytest -q
 
 # RLS and grants, in SQL (pgTAP) against the local database: needs `supabase start`.
+# Pending migrations first, or the tests run against a stale schema.
 test-db:
+	supabase migration up --local
 	supabase test db
 
 lint:
