@@ -165,6 +165,11 @@ class AnalysisIn(BaseModel):
     routine_version: int | None = None
 
 
+class GuestIn(BaseModel):
+    # The access token of the anonymous session that was open before signing in.
+    guest_token: str = Field(min_length=1, max_length=4096)
+
+
 class ChatIn(BaseModel):
     routine_version: int
     question: str = Field(min_length=1, max_length=MAX_TEXT)
@@ -241,6 +246,20 @@ def save_context(body: ContextIn, db: DB) -> None:
             403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
         )
     db.write_context(body.symptoms, body.profile)
+
+
+@app.post("/account/take-over", status_code=204)
+def take_over(body: GuestIn, db: Member) -> None:
+    """After signing in from an anonymous session: keep what it entered (Account.take_over)."""
+    try:
+        guest = supa.from_access_token(body.guest_token)
+    except Exception:
+        logger.info("Jeton de la session sans compte refusé.", exc_info=True)
+        raise HTTPException(422, "Session sans compte expirée : rien à reprendre.") from None
+    # Holding the token proves it is the caller's own session; a real account never merges.
+    if not guest.anonymous:
+        raise HTTPException(422, "Seule une session sans compte se reprend.")
+    db.take_over(guest)
 
 
 @app.post("/analyses", status_code=202)
