@@ -27,14 +27,15 @@ export default function Account() {
   const { session } = useSession();
   const context = useProfile();
   const versions = useRoutineVersions();
-  const quotas = useAccountQuotas();
+  const anonymous = session?.user.is_anonymous;
+  // Without an account nothing can be analysed: no quota to show.
+  const quotas = useAccountQuotas(!anonymous);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [exportError, setExportError] = useState<Error | null>(null);
 
   const latest = currentOf(versions.data ?? []);
   const profile = context.data?.profile ?? "";
   const email = session?.user.email;
-  const anonymous = session?.user.is_anonymous;
 
   const onExport = () => {
     setExportError(null);
@@ -52,15 +53,19 @@ export default function Account() {
     >
       <Text variant="title">Compte</Text>
 
-      <AccountSection
-        title="Aujourd’hui"
-        footnote="Remis à zéro chaque jour à minuit. Les crédits offerts servent une fois le quota atteint."
-      >
-        <AccountRow label="Analyses" value={quotas.data ? analysesLabel(quotas.data.analyses) : "…"} />
-        <AccountRow label="Messages" value={quotas.data ? messagesLabel(quotas.data.chat_messages) : "…"} />
-        <AccountRow label="Crédits offerts" value={quotas.data ? creditsLabel(quotas.data) : "…"} />
-      </AccountSection>
-      <ErrorText error={quotas.error} />
+      {anonymous ? null : (
+        <>
+          <AccountSection
+            title="Aujourd’hui"
+            footnote="Remis à zéro chaque jour à minuit. Les crédits offerts servent une fois le quota atteint."
+          >
+            <AccountRow label="Analyses" value={quotas.data ? analysesLabel(quotas.data.analyses) : "…"} />
+            <AccountRow label="Messages" value={quotas.data ? messagesLabel(quotas.data.chat_messages) : "…"} />
+            <AccountRow label="Crédits offerts" value={quotas.data ? creditsLabel(quotas.data) : "…"} />
+          </AccountSection>
+          <ErrorText error={quotas.error} />
+        </>
+      )}
 
       <AccountSection
         title="Profil de peau · facultatif"
