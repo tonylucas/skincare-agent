@@ -63,9 +63,9 @@ export default function Join() {
       }
     >
       <Text variant="title">Crée ton compte pour lancer l’analyse</Text>
-      <View className="flex-row items-start gap-2.5 rounded-[14px] bg-high-soft px-3.5 py-3">
+      <View className="flex-row items-start gap-2.5 rounded-[14px] bg-accent-soft px-3.5 py-3">
         <View className="mt-px">
-          <Icon name="check" size={18} className="text-high" />
+          <Icon name="check" size={18} className="text-accent" />
         </View>
         <Text variant="callout" className="flex-1">
           {products} et ton profil sont enregistrés. Ils passent dans ton compte.
