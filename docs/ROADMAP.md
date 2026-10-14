@@ -225,7 +225,7 @@ Règles déjà tranchées :
       (https://skincare-front.fly.dev, nginx), `SKINCARE_CORS_ORIGINS` réglé sur son URL.
       Déplacé le 14/10/2026 sur l'app `skincare-ai` (https://skincare-ai.fly.dev), nom
       public sans domaine acheté ; `skincare-front` supprimée, CORS réglé sur la nouvelle URL.
-- [ ] **Suivre le passage à `skincare-ai.fly.dev`** (14/10/2026) : ajouter
+- [x] **Suivre le passage à `skincare-ai.fly.dev`** (14/10/2026) : ajouter
       `skincare-ai.fly.dev` aux hostnames du widget Turnstile (Cloudflare), sinon les
       appels Supabase Auth échouent ; remplacer `skincare-front.fly.dev` par
       `skincare-ai.fly.dev` dans les *Redirect URLs* de Supabase (`/link-account`).
