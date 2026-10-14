@@ -18,6 +18,7 @@ import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import ShieldPlus from "lucide-react-native/icons/shield-plus";
 import Sliders from "lucide-react-native/icons/sliders-horizontal";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Sun from "lucide-react-native/icons/sun";
 import Trash from "lucide-react-native/icons/trash";
@@ -59,6 +60,7 @@ const ICONS = {
   box: Package,
   sliders: Sliders,
   phone: Smartphone,
+  sparkles: Sparkles,
 };
 
 // Lets `className="text-accent"` set the stroke colour, on native as on web.

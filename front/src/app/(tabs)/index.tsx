@@ -1,9 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator } from "react-native";
 
 import { Button } from "@/components/Button";
-import { Fine } from "@/components/Fine";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { Screen } from "@/components/Screen";
@@ -115,15 +114,10 @@ export default function Home() {
         onResume={() => job && router.push(jobHref(job))}
       />
     ) : (
-      <>
-        <Button
-          label="Ajouter mes produits"
-          onPress={() => router.push("/routine")}
-        />
-        <View className="items-center pt-1">
-          <Fine>Conseils cosmétiques, pas un avis médical.</Fine>
-        </View>
-      </>
+      <Button
+        label="Ajouter mes produits"
+        onPress={() => router.push("/routine")}
+      />
     );
 
   return (
