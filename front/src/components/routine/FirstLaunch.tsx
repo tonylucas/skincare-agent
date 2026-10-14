@@ -4,7 +4,6 @@ import { Button } from "@/components/Button";
 import { Header } from "@/components/Header";
 import { HomeEmpty } from "@/components/home/HomeEmpty";
 import { Screen } from "@/components/Screen";
-import { Text } from "@/components/Text";
 import type { Moment } from "@/lib/routine";
 
 const add = (moment: Moment) => router.push({ pathname: "/add-product", params: { moment } });
@@ -20,9 +19,6 @@ export function FirstLaunch() {
         <>
           <Button label="Ajouter mes produits du matin" onPress={() => add("morning")} />
           <Button label="Commencer par le soir" variant="quiet" onPress={() => add("evening")} />
-          <Text variant="cap" className="text-center">
-            Conseils cosmétiques, pas un avis médical.
-          </Text>
         </>
       }
     >
