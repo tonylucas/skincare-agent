@@ -2,18 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens, copied from the V2 mockup (.s and .s.dark). */
+/* Design tokens, copied from the mockup (.s and .s.dark, shared by pages V2 to V5). */
 :root {
-  --bg: #eef1ed;
+  --bg: #eff1f6;
   --surface: #ffffff;
-  --sunken: #e1e6e1;
-  --ink: #15302a;
-  --ink2: #4a5a54;
-  --ink3: #5c6b65;
-  --line: #d2d9d3;
+  --sunken: #e2e6ef;
+  --ink: #141b2e;
+  --ink2: #4a5266;
+  --ink3: #5d6579;
+  --line: #d3d8e3;
   --accent: #2b45c9;
   --accent-soft: #e3e7fa;
-  --on-ink: #f4f7f4;
+  --on-ink: #f4f6fa;
   --night: #1c2663;
   --night-ink: #eef0ff;
   --night-line: rgba(238, 240, 255, 0.24);
@@ -25,25 +25,25 @@
   --mid-soft: #f5e7cf;
   --high: #246b45;
   --high-soft: #d9ece0;
-  --scrim: rgba(21, 48, 42, 0.44);
+  --scrim: rgba(20, 27, 46, 0.44);
   /* Tags inside bands (.band.am .tag / .band.pm .tag). */
   --dawn-tag: rgba(255, 255, 255, 0.78);
-  --dawn-tag-ink: #15302a;
+  --dawn-tag-ink: #141b2e;
   --night-tag: rgba(255, 255, 255, 0.1);
 }
 
 .dark:root {
-  --bg: #0e1613;
-  --surface: #17211d;
-  --sunken: #22302a;
-  --ink: #e7eeea;
-  --ink2: #b2bfb9;
-  --ink3: #9aa8a2;
-  --line: #2b3a34;
+  --bg: #0e1220;
+  --surface: #171c2c;
+  --sunken: #222839;
+  --ink: #e8ecf6;
+  --ink2: #b4bcce;
+  --ink3: #99a2b6;
+  --line: #2a3145;
   --accent: #9daeff;
-  --accent-soft: #1f2754;
-  --on-ink: #0e1613;
-  --night: #161e52;
+  --accent-soft: #232c5a;
+  --on-ink: #0e1220;
+  --night: #25307a;
   --night-ink: #e3e7ff;
   --dawn: #3a2f0f;
   --dawn-ink: #ffe08e;

@@ -256,6 +256,10 @@ Règles déjà tranchées :
       (`components/analysis/demoAnalysis.ts`, sans écran solaire le matin exprès). Aucun
       appel à l'API ni quota ; le résultat se termine sur « Ajouter mes produits ». Le
       texte est à revoir si le schéma du résultat change.
+- [x] **Palette bleu marine** (14/10/2026) : fonds, encre, lignes et voile passent du
+      vert sauge au bleu marine des maquettes V2 à V5 (`global.css`, splash d'`app.json`) ;
+      l'accent, le matin/soir et les niveaux ne changent pas. La note « déjà enregistrés »
+      de `join` passe du vert à l'accent bleu.
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
       la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
