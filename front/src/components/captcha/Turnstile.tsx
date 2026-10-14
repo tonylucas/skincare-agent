@@ -4,7 +4,7 @@ import { WebView } from "react-native-webview";
 import { TURNSTILE_SCRIPT, type TurnstileHandle, type TurnstileProps } from "./types";
 
 // The page's origin is the hostname the widget is registered for.
-const BASE_URL = "https://skincare-front.fly.dev";
+const BASE_URL = "https://skincare-ai.fly.dev";
 
 const page = (siteKey: string) => `<!doctype html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1">

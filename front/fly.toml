@@ -1,4 +1,4 @@
-app = "skincare-front"
+app = "skincare-ai"
 primary_region = "cdg"
 
 [build.args]

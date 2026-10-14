@@ -159,8 +159,8 @@ Fly.io, application `skincare-agent`, une machine à Paris (`cdg`), toujours all
 contrôle de santé `GET /health`). La base est chez Supabase, rien n'est stocké sur la
 machine.
 
-Le front web est une deuxième application, `skincare-front`
-(**https://skincare-front.fly.dev**) : l'export web d'Expo servi par nginx
+Le front web est une deuxième application, `skincare-ai`
+(**https://skincare-ai.fly.dev**) : l'export web d'Expo servi par nginx
 (`front/Dockerfile`, `front/fly.toml`), arrêtée hors trafic. Les `EXPO_PUBLIC_*` sont
 figées au build (`[build.args]` de `front/fly.toml`) ; l'API accepte son origine par
 le secret `SKINCARE_CORS_ORIGINS`. Déploiement : `fly deploy --ha=false` dans `front/`.

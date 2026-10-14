@@ -223,8 +223,14 @@ Règles déjà tranchées :
 - [x] **Héberger l'API et le front web** (29/09/2026) : API de `main` redéployée (secret
       `SUPABASE_SECRET_KEY` ajouté), front sur l'app Fly `skincare-front`
       (https://skincare-front.fly.dev, nginx), `SKINCARE_CORS_ORIGINS` réglé sur son URL.
+      Déplacé le 14/10/2026 sur l'app `skincare-ai` (https://skincare-ai.fly.dev), nom
+      public sans domaine acheté ; `skincare-front` supprimée, CORS réglé sur la nouvelle URL.
+- [ ] **Suivre le passage à `skincare-ai.fly.dev`** (14/10/2026) : ajouter
+      `skincare-ai.fly.dev` aux hostnames du widget Turnstile (Cloudflare), sinon les
+      appels Supabase Auth échouent ; remplacer `skincare-front.fly.dev` par
+      `skincare-ai.fly.dev` dans les *Redirect URLs* de Supabase (`/link-account`).
 - [ ] **Après l'hébergement du front** : régler la *Site URL* et les *Redirect URLs* de
-      Supabase sur `https://skincare-front.fly.dev` (encore réglées pour Streamlit), puis
+      Supabase sur `https://skincare-ai.fly.dev` (encore réglées pour Streamlit), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
 - [x] **Essai sans compte** (29/09/2026) : pas d'écran d'entrée, une session anonyme
