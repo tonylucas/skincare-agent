@@ -251,6 +251,11 @@ Règles déjà tranchées :
       *site key* est publique (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`, argument de build) ; la
       *secret key* n'est que dans Supabase. Un vrai domaine devra être ajouté aux
       hostnames du widget.
+- [x] **Tester avec une routine d'exemple** (14/10/2026) : sur Ma peau vide, une carte
+      (`DemoCard`, maquette V5-D) ouvre `/analysis?demo=1`, l'écran d'attente qui avance d'une étape par seconde, puis un résultat écrit en dur
+      (`components/analysis/demoAnalysis.ts`, sans écran solaire le matin exprès). Aucun
+      appel à l'API ni quota ; le résultat se termine sur « Ajouter mes produits ». Le
+      texte est à revoir si le schéma du résultat change.
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
       la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
 - [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches

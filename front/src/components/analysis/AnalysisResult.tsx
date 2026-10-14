@@ -2,7 +2,9 @@ import { router } from "expo-router";
 import { View } from "react-native";
 
 import type { StoredAnalysis } from "@/api/types";
+import { Button } from "@/components/Button";
 import { BackLink } from "@/components/BackLink";
+import { Note } from "@/components/Note";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -20,19 +22,22 @@ import { VersionSelector } from "./VersionSelector";
 
 /**
  * A stored analysis: V2-Resultat for symptoms, V2-Revue for a review. A trial's
- * evaluation (V3-A3) is framed as a trial and ends on what to do with it.
+ * evaluation (V3-A3) is framed as a trial and ends on what to do with it. `demo` is the
+ * example routine's result: none of the account's versions, and it ends on adding one's own.
  */
-export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
+export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAnalysis; demo?: boolean }) {
   const routine = useRoutineState();
   const { versions } = routine;
   const current = routine.current?.version;
   const version = versions.find((v) => v.version === analysis.routine_version);
-  const trial = !!version && !version.adopted_at;
+  const trial = !demo && !!version && !version.adopted_at;
   const review = analysis.kind === "review";
   const subject = trial
     ? `L’essai V${analysis.routine_version}`
     : `Ta routine V${analysis.routine_version}`;
-  const meta = !review
+  const meta = demo
+    ? "Analyse d’une routine d’exemple"
+    : !review
     ? `Analyse de tes symptômes, routine V${analysis.routine_version}`
     : analysis.baseline_version != null
       ? `${subject}, face aux symptômes notés sur la V${analysis.baseline_version}`
@@ -51,7 +56,7 @@ export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
             back
             right={
               <Text variant="cap" className="pr-2">
-                {shortDate(analysis.created_at)}
+                {demo ? "Exemple" : shortDate(analysis.created_at)}
               </Text>
             }
           >
@@ -67,7 +72,9 @@ export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
         }
         contentClassName="gap-4 pt-1"
         footer={
-          trial ? (
+          demo ? (
+            <Button label="Ajouter mes produits" onPress={() => router.replace("/routine")} />
+          ) : trial ? (
             <TrialActions trial={analysis.routine_version} current={current} />
           ) : (
             <AskField
@@ -82,11 +89,18 @@ export function AnalysisResult({ analysis }: { analysis: StoredAnalysis }) {
         }
         footerClassName="border-t border-line bg-bg"
       >
-        <VersionSelector
-          entries={lastEvaluated(routine.analyses, versions)}
-          current={current}
-          selected={analysis.routine_version}
-        />
+        {demo ? (
+          <Note>
+            Une routine fictive, analysée pour l’exemple : rien n’est enregistré. Ajoute tes
+            produits pour l’analyse de ta propre peau.
+          </Note>
+        ) : (
+          <VersionSelector
+            entries={lastEvaluated(routine.analyses, versions)}
+            current={current}
+            selected={analysis.routine_version}
+          />
+        )}
         {trial ? (
           <TrialChip label={`Essai V${analysis.routine_version}`} />
         ) : null}

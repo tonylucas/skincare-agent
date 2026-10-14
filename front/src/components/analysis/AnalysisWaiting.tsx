@@ -16,29 +16,47 @@ type AnalysisWaitingProps = {
   meta: string;
   /** created_at of the symptoms analysis a review is judged against. */
   baselineDate?: string;
+  /** The stage in progress (0 to 2); earlier ones show as done. */
+  stage?: number;
+  /** The example routine's run: nothing is stored, so no footer (leave in background, kept in Ma peau). */
+  demo?: boolean;
   onLeave: () => void;
 };
 
-// ponytail: the job reports only running/done/failed, so the first stage
-// (product research, where every run starts) stays current. Live progress (AG-UI) will
+// ponytail: the job reports only running/done/failed, so a real run stays on the first
+// stage (product research, where every run starts); only the demo moves `stage`. Live progress (AG-UI) will
 // tick the stages, fill the strip and give the "N fiches sur M" caption.
-function stages(kind: AnalysisKind, baselineDate?: string): Step[] {
+function stages(
+  kind: AnalysisKind,
+  stage: number,
+  baselineDate?: string,
+): Step[] {
   const review = kind === "review";
-  return [
-    { label: "Recherche des produits", state: "current" },
+  const steps: Omit<Step, "state">[] = [
+    { label: "Recherche des produits" },
     {
       label:
         review && baselineDate
           ? `Comparaison avec tes symptômes du ${longDate(baselineDate)}`
           : "Comparaison avec tes symptômes",
-      state: "todo",
     },
-    { label: review ? "Ce qu’il reste à changer" : "Ce qu’il faut changer", state: "todo" },
+    { label: review ? "Ce qu’il reste à changer" : "Ce qu’il faut changer" },
   ];
+  return steps.map((step, i) => ({
+    ...step,
+    state: i < stage ? "done" : i === stage ? "current" : "todo",
+  }));
 }
 
 /** V2-Analyse-en-cours: the 20-60 s wait of a running analysis job. */
-export function AnalysisWaiting({ kind, meta, baselineDate, onLeave }: AnalysisWaitingProps) {
+export function AnalysisWaiting({
+  kind,
+  meta,
+  baselineDate,
+  stage = 0,
+  demo = false,
+  onLeave,
+}: AnalysisWaitingProps) {
   return (
     <Screen
       header={
@@ -48,21 +66,28 @@ export function AnalysisWaiting({ kind, meta, baselineDate, onLeave }: AnalysisW
       }
       contentClassName="gap-7 pt-7"
       footer={
-        <>
-          {/* The mockup promises a notification; there is none yet, the store keeps the result. */}
-          <Fine className="justify-center" textClassName="text-center">
-            Environ une minute. Tu peux quitter l’écran : le résultat sera enregistré dans Ma peau.
-          </Fine>
-          <Button variant="soft" label="Continuer en arrière-plan" onPress={onLeave} />
-        </>
+        demo ? undefined : (
+          <>
+            {/* The mockup promises a notification; there is none yet, the store keeps the result. */}
+            <Fine className="justify-center" textClassName="text-center">
+              Environ une minute. Tu peux quitter l’écran : le résultat sera
+              enregistré dans Ma peau.
+            </Fine>
+            <Button
+              variant="soft"
+              label="Continuer en arrière-plan"
+              onPress={onLeave}
+            />
+          </>
+        )
       }
     >
       <View className="gap-3">
         <Text variant="cap">{meta}</Text>
         <Text variant="display">On lit tes produits un par un.</Text>
       </View>
-      <ScoreStrip value={0} variant="run" />
-      <Steps steps={stages(kind, baselineDate)} />
+      <ScoreStrip value={(stage * 10) / 3} variant="run" />
+      <Steps steps={stages(kind, stage, baselineDate)} />
     </Screen>
   );
 }

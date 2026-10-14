@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { Steps, type Step } from "@/components/Steps";
 import { Text } from "@/components/Text";
 
+import { DemoCard } from "./DemoCard";
+
 type HomeEmptyProps = { hasProducts: boolean; hasSymptoms: boolean };
 
 /** First launch (no analysis yet): where the user stands on the way to a first analysis. */
@@ -47,6 +49,7 @@ export function HomeEmpty({ hasProducts, hasSymptoms }: HomeEmptyProps) {
       <View className="pt-2">
         <Steps steps={steps} />
       </View>
+      {hasProducts ? null : <DemoCard />}
     </View>
   );
 }
