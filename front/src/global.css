@@ -58,6 +58,13 @@
   --dawn-tag-ink: #ffe08e;
 }
 
+/* Web: Safari tints its status and toolbar areas from the page background, white by
+   default. --bg follows the theme through the `dark` class on <html>. */
+html,
+body {
+  background-color: var(--bg);
+}
+
 /* Type scale (.t-* in the mockup). Colour stays with the Text component. */
 @layer components {
   .t-display {
