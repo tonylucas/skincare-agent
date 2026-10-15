@@ -32,8 +32,6 @@ export function Field({ icon, trailing, onFocus, onBlur, ...input }: FieldProps)
       <TextInput
         className="min-w-0 flex-1 py-3 font-sans text-[16px] text-ink"
         placeholderClassName="text-ink2"
-        // The browser's own focus outline would double the ring drawn by the View.
-        style={{ outlineWidth: 0 }}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -43,6 +41,8 @@ export function Field({ icon, trailing, onFocus, onBlur, ...input }: FieldProps)
           onBlur?.(e);
         }}
         {...input}
+        // The browser's own focus outline would double the ring drawn by the View.
+        style={[{ outlineWidth: 0 }, input.style]}
       />
       {trailing}
     </View>
