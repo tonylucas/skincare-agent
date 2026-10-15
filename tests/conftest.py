@@ -24,6 +24,7 @@ class FakeDatabase(Account):
     rules the database itself enforces (a constraint, an SQL function) are copied here."""
 
     def __init__(self) -> None:
+        self.user_id = "user-1"
         self.symptoms, self.profile = "", ""
         self.stored_versions: list[RoutineVersion] = []
         self.stored_analyses: dict[str, Analysis] = {}  # by id, in insertion order

@@ -6,11 +6,14 @@ users only read, so the API's length limits and quotas cannot be bypassed.
 
 import logging
 import os
+import threading
+import time
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
@@ -31,6 +34,14 @@ logger = logging.getLogger(__name__)
 MAX_TEXT = 2000
 MAX_NAME = 120
 MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per analysis
+# A full week at the field limits stays under 100 KB; anything bigger is not from the app,
+# and is refused before it is read whole into the 512 MB machine.
+MAX_BODY = 256 * 1024
+# Requests per minute: far above a person tapping through the app, far below a script.
+# The daily quotas bound the model; this bounds the writes and the Supabase calls.
+PER_ACCOUNT = 30
+PER_IP = 120
+WINDOW = 60.0
 
 
 @asynccontextmanager
@@ -77,8 +88,61 @@ app.add_middleware(
 )
 
 
-def get_db(authorization: Annotated[str, Header()] = "") -> Account:
+class BodyLimit:
+    """Counts the body as it arrives: a chunked request has no Content-Length to trust."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        received = 0
+
+        async def bounded():
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > MAX_BODY:
+                raise HTTPException(413, "Requête trop volumineuse.")
+            return message
+
+        await self.app(scope, bounded if scope["type"] == "http" else receive, send)
+
+
+app.add_middleware(BodyLimit)
+
+_hits: dict[str, deque[float]] = {}
+_hits_lock = threading.Lock()
+
+
+def allow(key: str, limit: int) -> bool:
+    """Sliding window over the last minute; True books the request."""
+    # ponytail: in process memory, right for the single Fly machine; a shared store
+    # (a Postgres table) once there are several.
+    now = time.monotonic()
+    with _hits_lock:
+        if len(_hits) > 10_000:  # forget the idle keys, or the dict grows with every IP
+            for idle in [k for k, h in _hits.items() if h[-1] <= now - WINDOW]:
+                del _hits[idle]
+        hits = _hits.setdefault(key, deque())
+        while hits and hits[0] <= now - WINDOW:
+            hits.popleft()
+        if len(hits) >= limit:
+            return False
+        hits.append(now)
+        return True
+
+
+def throttle(key: str, limit: int) -> None:
+    if not allow(key, limit):
+        raise CodedError(429, "Trop de requêtes. Réessaie dans une minute.", "rate_limited")
+
+
+def get_db(request: Request, authorization: Annotated[str, Header()] = "") -> Account:
     """The Supabase client of the caller, carrying their JWT so RLS partitions the data."""
+    # Before the token check: each one is a call to Supabase auth. Fly sets the header
+    # itself, a client cannot forge it.
+    ip = request.headers.get("fly-client-ip") or (request.client and request.client.host)
+    throttle(f"ip:{ip}", PER_IP)
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(401, "Connexion requise.")
@@ -89,7 +153,13 @@ def get_db(authorization: Annotated[str, Header()] = "") -> Account:
         raise HTTPException(401, "Session expirée, reconnecte-toi.") from None
 
 
-DB = Annotated[Account, Depends(get_db)]
+def get_account(db: Annotated[Account, Depends(get_db)]) -> Account:
+    """The caller, within their request rate: one account may come from many IPs."""
+    throttle(f"user:{db.user_id}", PER_ACCOUNT)
+    return db
+
+
+DB = Annotated[Account, Depends(get_account)]
 
 
 def get_member(db: DB) -> Account:
