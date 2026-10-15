@@ -41,8 +41,6 @@ export function Field({ icon, trailing, onFocus, onBlur, ...input }: FieldProps)
           onBlur?.(e);
         }}
         {...input}
-        // The browser's own focus outline would double the ring drawn by the View.
-        style={[{ outlineWidth: 0 }, input.style]}
       />
       {trailing}
     </View>
