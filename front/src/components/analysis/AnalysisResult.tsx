@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { View } from "react-native";
 
 import type { StoredAnalysis } from "@/api/types";
 import { Button } from "@/components/Button";
@@ -8,7 +7,7 @@ import { Note } from "@/components/Note";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { TrialChip, TrialFrame } from "@/components/routine/TrialChip";
+import { TrialHeader } from "@/components/routine/TrialHeader";
 import { Verdict } from "@/components/Verdict";
 import { useRoutineState } from "@/hooks/routineState";
 import { shortDate } from "@/lib/format";
@@ -22,7 +21,7 @@ import { VersionSelector } from "./VersionSelector";
 
 /**
  * A stored analysis: V2-Resultat for symptoms, V2-Revue for a review. A trial's
- * evaluation (V3-A3) is framed as a trial and ends on what to do with it. `demo` is the
+ * evaluation (V3-A3) opens in a trial's sheet and ends on what to do with it. `demo` is the
  * example routine's result: none of the account's versions, and it ends on adding one's own.
  */
 export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAnalysis; demo?: boolean }) {
@@ -42,16 +41,23 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
     : analysis.baseline_version != null
       ? `${subject}, face aux symptômes notés sur la V${analysis.baseline_version}`
       : `Évaluation de ${trial ? "l’essai" : "ta routine"} V${analysis.routine_version}`;
-  const back = trial ? "Ma routine" : "Ma peau";
   const askChat = () =>
     router.push({
       pathname: "/chat",
       params: { version: String(analysis.routine_version) },
     });
   return (
-    <View className="flex-1">
-      <Screen
-        header={
+    <Screen
+      topInset={!trial}
+      header={
+        trial ? (
+          <TrialHeader
+            title={`Essai V${analysis.routine_version}`}
+            subtitle={current ? `Évalué face à la V${current}, ta routine actuelle` : "Évalué à part de ta routine"}
+            onClose={() => (router.canGoBack() ? router.back() : router.replace("/routine"))}
+            closeLabel="Fermer et revenir à ma routine"
+          />
+        ) : (
           <Header
             back
             right={
@@ -61,62 +67,54 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
             }
           >
             <BackLink
-              label={back}
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace(trial ? "/routine" : "/")
-              }
+              label="Ma peau"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             />
           </Header>
-        }
-        contentClassName="gap-4 pt-1"
-        footer={
-          demo ? (
-            <Button label="Ajouter mes produits" onPress={() => router.replace("/routine")} />
-          ) : trial ? (
-            <TrialActions trial={analysis.routine_version} current={current} />
-          ) : (
-            <AskField
-              label={
-                review
-                  ? "Poser une question sur cette évaluation"
-                  : "Poser une question sur cette analyse"
-              }
-              onPress={askChat}
-            />
-          )
-        }
-        footerClassName="border-t border-line bg-bg"
-      >
-        {demo ? (
-          <Note>
-            Une routine fictive, analysée pour l’exemple : rien n’est enregistré. Ajoute tes
-            produits pour l’analyse de ta propre peau.
-          </Note>
+        )
+      }
+      contentClassName={trial ? "gap-4 pt-4" : "gap-4 pt-1"}
+      footer={
+        demo ? (
+          <Button label="Ajouter mes produits" onPress={() => router.replace("/routine")} />
+        ) : trial ? (
+          <TrialActions trial={analysis.routine_version} current={current} />
         ) : (
-          <VersionSelector
-            entries={lastEvaluated(routine.analyses, versions)}
-            current={current}
-            selected={analysis.routine_version}
+          <AskField
+            label={
+              review
+                ? "Poser une question sur cette évaluation"
+                : "Poser une question sur cette analyse"
+            }
+            onPress={askChat}
           />
-        )}
-        {trial ? (
-          <TrialChip label={`Essai V${analysis.routine_version}`} />
-        ) : null}
-        <Text variant="cap">{meta}</Text>
-        {analysis.headline ? (
-          <Text variant="display">{analysis.headline}</Text>
-        ) : null}
-        <Verdict analysis={analysis} />
-        {analysis.summary ? <Text>{analysis.summary}</Text> : null}
-        {review ? (
-          <ReviewBody analysis={analysis} />
-        ) : (
-          <SymptomsBody analysis={analysis} />
-        )}
-      </Screen>
-      {trial ? <TrialFrame /> : null}
-    </View>
+        )
+      }
+      footerClassName="border-t border-line bg-bg"
+    >
+      {demo ? (
+        <Note>
+          Une routine fictive, analysée pour l’exemple : rien n’est enregistré. Ajoute tes
+          produits pour l’analyse de ta propre peau.
+        </Note>
+      ) : (
+        <VersionSelector
+          entries={lastEvaluated(routine.analyses, versions)}
+          current={current}
+          selected={analysis.routine_version}
+        />
+      )}
+      <Text variant="cap">{meta}</Text>
+      {analysis.headline ? (
+        <Text variant="display">{analysis.headline}</Text>
+      ) : null}
+      <Verdict analysis={analysis} />
+      {analysis.summary ? <Text>{analysis.summary}</Text> : null}
+      {review ? (
+        <ReviewBody analysis={analysis} />
+      ) : (
+        <SymptomsBody analysis={analysis} />
+      )}
+    </Screen>
   );
 }

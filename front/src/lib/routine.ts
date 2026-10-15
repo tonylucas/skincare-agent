@@ -138,16 +138,10 @@ export function dayTags(week: Week, moment: Moment, day: Day): DayTag[] {
   return week[day][moment].map((i) => ({ ...i, only: !base.includes(i.name) }));
 }
 
-/**
- * Products of `items` that differ from `from` (the routine a trial starts from): new,
- * enabled or disabled, or at another step.
- */
-export function changedFrom(from: Item[], items: Item[]): Set<string> {
-  return new Set(
-    items
-      .filter((item, i) => from[i]?.name !== item.name || from[i].active !== item.active)
-      .map((item) => item.name),
-  );
+/** Products of `items` missing from `from` (the routine a trial starts from): badged "Nouveau". */
+export function addedFrom(from: Item[], items: Item[]): Set<string> {
+  const before = new Set(from.map((item) => item.name));
+  return new Set(items.filter((item) => !before.has(item.name)).map((item) => item.name));
 }
 
 function edit(week: Week, moment: Moment, scope: Scope, change: (items: Item[]) => Item[]): Week {

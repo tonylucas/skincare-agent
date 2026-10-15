@@ -49,7 +49,9 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   versions encore là, dernière analyse par version, analyse de référence d'une revue,
   calculés une fois pour tous.
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
-  (`/trial`), encadré en accent ; Ma peau n'affiche que les analyses de la routine.
+  (`/trial`), une feuille par-dessus Routine (`presentation: "modal"`, en-tête
+  `TrialHeader`) ; son évaluation s'ouvre de même (`/analysis?trial=1`). Ma peau n'affiche
+  que les analyses de la routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
   `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
   (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut

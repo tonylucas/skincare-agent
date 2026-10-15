@@ -71,8 +71,15 @@ function RootStack() {
           <Stack.Screen name="add-product" options={{ presentation: "transparentModal", animation: "fade" }} />
           <Stack.Screen name="join" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="link-account" />
-          <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
-          <Stack.Screen name="trial" options={{ presentation: "fullScreenModal" }} />
+          {/* A trial's evaluation opens as a sheet over Routine, like the trial itself. */}
+          <Stack.Screen
+            name="analysis"
+            options={({ route }) => ({
+              presentation: (route.params as { trial?: string } | undefined)?.trial ? "modal" : "fullScreenModal",
+            })}
+          />
+          {/* A sheet over Routine (pageSheet on iOS, closed by a swipe down); full screen elsewhere. */}
+          <Stack.Screen name="trial" options={{ presentation: "modal" }} />
           <Stack.Screen name="account" />
           <Stack.Screen name="products" />
           <Stack.Screen name="product" />

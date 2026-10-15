@@ -1,4 +1,4 @@
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 
 import { AnalysisError } from "@/components/analysis/AnalysisError";
@@ -13,6 +13,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 /** A run followed through its job: state comes from the database, so a reload resumes it. */
 export function AnalysisRun({ id }: { id: string }) {
+  const { trial } = useLocalSearchParams<{ trial?: string }>();
   const latest = useLatestJob();
   const { baseline } = useRoutineState();
   const { launch } = useLaunchAnalysis(router.replace);
@@ -21,8 +22,8 @@ export function AnalysisRun({ id }: { id: string }) {
   const done = job?.status === "done" ? job.analysis_id : null;
 
   useEffect(() => {
-    if (done) router.replace({ pathname: "/analysis", params: { id: done } });
-  }, [done]);
+    if (done) router.replace({ pathname: "/analysis", params: { id: done, ...(trial ? { trial } : {}) } });
+  }, [done, trial]);
 
   if (latest.isPending || done) {
     return (

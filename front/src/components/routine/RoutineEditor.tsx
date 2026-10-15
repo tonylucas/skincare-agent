@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import type { Day } from "@/api/types";
 import { Fine } from "@/components/Fine";
 import {
-  MOMENTS, baseOf, changedFrom, dayTags, removeItem, reorder, restoreItem, setActive, withRemoved,
+  MOMENTS, addedFrom, baseOf, dayTags, removeItem, reorder, restoreItem, setActive, withRemoved,
   type Moment, type Week,
 } from "@/lib/routine";
 
@@ -16,7 +16,7 @@ type RoutineEditorProps = {
   day: { day: Day; name: string } | null;
   /** The week before these edits: what they removed stays shown, struck out, until saved. */
   saved: Week;
-  /** The routine a trial starts from: what differs from it is outlined. */
+  /** The routine a trial starts from: what it adds is badged, outlines are left out. */
   from?: Week;
   /** Opens the add sheet on the trial rather than on the routine. */
   trial?: boolean;
@@ -28,10 +28,11 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
     day ? dayTags(w, moment, day.day) : baseOf(w, moment).map((item) => ({ ...item, only: false }));
   const stepsOf = (moment: Moment): Step[] => {
     const items = listOf(week, moment);
-    const changed = from ? changedFrom(listOf(from, moment), items) : null;
+    const added = from ? addedFrom(listOf(from, moment), items) : null;
     return withRemoved(listOf(saved, moment), items).map((item) => ({
       ...item,
-      marked: !item.removed && (changed ? changed.has(item.name) : item.only),
+      marked: !added && !item.removed && item.only,
+      added: !!added?.has(item.name),
     }));
   };
   const scope = day?.day ?? "all";

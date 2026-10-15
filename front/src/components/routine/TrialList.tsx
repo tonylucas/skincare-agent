@@ -50,7 +50,7 @@ export function TrialList({ trials, evaluations }: TrialListProps) {
               accessibilityLabel={`Essai V${trial.version}, ${title}, ${caption}${analysis ? `, ${analysis.score} sur 10` : ""}`}
               onPress={() =>
                 analysis
-                  ? router.push({ pathname: "/analysis", params: { id: analysis.id } })
+                  ? router.push({ pathname: "/analysis", params: { id: analysis.id, trial: "1" } })
                   : router.push({ pathname: "/trial", params: { version: String(trial.version) } })
               }
               className="min-h-16 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
