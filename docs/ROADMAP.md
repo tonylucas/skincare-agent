@@ -69,7 +69,8 @@ plutôt que sur une intuition.
       machines.
 - [ ] **Erreurs de l'API dans Sentry** (15/10/2026) : SDK branché, inactif sans
       `SENTRY_DSN`. Ni corps, ni query string, ni variables locales, ni prompts : aucune
-      donnée de santé ne part (vérifié sur un événement capturé). Reste : créer
+      donnée de santé ne part (vérifié sur un événement capturé). Une 422 de schéma (bug du
+      front ou script) y remonte aussi, par route et champs, sans la valeur saisie. Reste : créer
       l'organisation en région UE, projet FastAPI, `fly secrets set SENTRY_DSN=…`, alerte
       sur nouvelle erreur. Sous-traitant ajouté à la politique de confidentialité.
 - [x] **Volume par compte** (15/10/2026) : 50 produits dans Mes produits (ajout, routine
@@ -217,9 +218,11 @@ Règles déjà tranchées :
         actuelle », « Garder la Vn » ou « Supprimer ». Un essai non évalué se rouvre et se
         remplace à l'enregistrement. La routine actuelle est la dernière version adoptée
         (`routine_versions.adopted_at`), un essai supprimé l'est en douceur (`deleted_at`,
-        les numéros ne bougent pas). Le résultat d'une analyse montre les 4 dernières
-        versions évaluées pour passer de l'une à l'autre ; Ma peau n'affiche que les
-        analyses de la routine. Migration `routine_trials` poussée et types régénérés le
+        les numéros ne bougent pas). Le résultat d'une analyse montre 4 versions évaluées
+        au plus pour passer de l'une à l'autre, la plus récente à droite et la routine
+        actuelle épinglée en premier ; les plus anciennes passent derrière une case « ··· »
+        qui ouvre la liste complète (15/10/2026, maquette V3-Barre-versions). Ma peau
+        n'affiche que les analyses de la routine. Migration `routine_trials` poussée et types régénérés le
         27/09/2026. Reste : revenir à une ancienne routine est possible par l'API
         (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
         « par rapport à ta routine actuelle » de la maquette A3 n'est pas faite.

@@ -455,3 +455,13 @@ def test_ten_routine_versions_a_day_at_most(client):
         assert client.put("/routine", json={"days": days, "trial": True}).status_code == 200
     days = {"monday": {"morning": [{"name": "Encore"}]}}
     assert client.put("/routine", json={"days": days}).status_code == 429
+
+
+def test_a_request_the_schema_refuses_goes_to_sentry_without_its_input(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(api.sentry_sdk, "capture_message", lambda m, level: sent.append(m))
+    response = client.put("/context", json={"symptoms": "rougeurs " * 300})
+    assert response.status_code == 422 and "detail" in response.json()
+    assert sent == ["Requête refusée par le schéma : /context body.symptoms (string_too_long)"]
+    assert client.post("/analyses", json={"kind": "review"}).status_code == 422  # an action
+    assert len(sent) == 1

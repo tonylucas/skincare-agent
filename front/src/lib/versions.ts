@@ -34,17 +34,27 @@ export function routineAnalyses(analyses: readonly StoredAnalysis[], versions: r
   return analyses.filter((a) => adopted.has(a.routine_version));
 }
 
-/** The last `count` evaluated versions, oldest first, each with its latest analysis. */
-export function lastEvaluated(
+export type Evaluated = { version: RoutineVersion; analysis: StoredAnalysis };
+
+/** Every evaluated version, oldest first, each with its latest analysis. */
+export function evaluatedVersions(
   analyses: readonly StoredAnalysis[],
   versions: readonly RoutineVersion[],
-  count = 4,
-): { version: RoutineVersion; analysis: StoredAnalysis }[] {
+): Evaluated[] {
   const latest = latestByVersion(analyses);
   return versions
     .filter((v) => latest.has(v.version))
     .map((version) => ({ version, analysis: latest.get(version.version)! }))
-    .sort((a, b) => (a.analysis.created_at ?? "").localeCompare(b.analysis.created_at ?? ""))
-    .slice(-count)
     .sort((a, b) => a.version.version - b.version.version);
+}
+
+/**
+ * The selector's cells (V3-Barre-versions): `count` at most, oldest first. The routine is
+ * pinned, the others are the latest versions; `hidden` are behind « ··· ».
+ */
+export function selectorCells(entries: readonly Evaluated[], current: number | undefined, count = 4) {
+  const pinned = entries.find((e) => e.version.version === current);
+  const latest = entries.filter((e) => e !== pinned).slice(-(pinned ? count - 1 : count));
+  const shown = (pinned ? [pinned, ...latest] : latest).sort((a, b) => a.version.version - b.version.version);
+  return { shown, hidden: entries.length - shown.length };
 }
