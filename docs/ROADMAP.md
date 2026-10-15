@@ -225,7 +225,7 @@ Règles déjà tranchées :
       (https://skincare-front.fly.dev, nginx), `SKINCARE_CORS_ORIGINS` réglé sur son URL.
       Déplacé le 14/10/2026 sur l'app `skincare-ai` (https://skincare-ai.fly.dev), nom
       public sans domaine acheté ; `skincare-front` supprimée, CORS réglé sur la nouvelle URL.
-- [ ] **Suivre le passage à `skincare-ai.fly.dev`** (14/10/2026) : ajouter
+- [x] **Suivre le passage à `skincare-ai.fly.dev`** (14/10/2026) : ajouter
       `skincare-ai.fly.dev` aux hostnames du widget Turnstile (Cloudflare), sinon les
       appels Supabase Auth échouent ; remplacer `skincare-front.fly.dev` par
       `skincare-ai.fly.dev` dans les *Redirect URLs* de Supabase (`/link-account`).
@@ -242,7 +242,8 @@ Règles déjà tranchées :
       que le compte débloque et prend l'e-mail sur place (`join`, maquette V5-B avec le
       champ de V5-C). `link-account` convertit la session sans perdre les données
       (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte
-      anonyme : ses données seraient perdues.
+      anonyme : ses données seraient perdues. « Supprimer mon compte » aussi : il n'y a
+      pas encore de compte (15/10/2026).
       RLS relue pour ce cas (les anonymes ont le rôle `authenticated`) : lectures déjà
       bornées à `auth.uid()`, aucune écriture client ; seul `consume_quota`, appelable en
       RPC, laissait des anonymes créés en masse épuiser le plafond global. Il les refuse

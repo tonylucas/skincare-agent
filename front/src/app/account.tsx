@@ -95,13 +95,13 @@ export default function Account() {
       <ErrorText error={exportError} />
 
       <AccountSection>
-        {/* Signing out an anonymous session would lock its data away for good. */}
+        {/* Signing out an anonymous session would lock its data away for good; with no account yet, nothing to delete. */}
         {anonymous ? (
           <AccountRow label="Créer mon compte" onPress={() => router.push("/link-account")} />
         ) : (
           <AccountRow label="Se déconnecter" onPress={() => supabase.auth.signOut()} />
         )}
-        <AccountRow label="Supprimer mon compte" danger onPress={() => setSheet("delete")} />
+        {anonymous ? null : <AccountRow label="Supprimer mon compte" danger onPress={() => setSheet("delete")} />}
       </AccountSection>
 
       {email || anonymous ? (
