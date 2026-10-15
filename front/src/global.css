@@ -26,7 +26,6 @@
   --high: #246b45;
   --high-soft: #d9ece0;
   --scrim: rgba(20, 27, 46, 0.44);
-  --behind: #262c3f;
   /* Tags inside bands (.band.am .tag / .band.pm .tag). */
   --dawn-tag: rgba(255, 255, 255, 0.78);
   --dawn-tag-ink: #141b2e;
@@ -55,7 +54,6 @@
   --high: #82d2a2;
   --high-soft: #173327;
   --scrim: rgba(0, 0, 0, 0.6);
-  --behind: #020409;
   --dawn-tag: rgba(255, 255, 255, 0.08);
   --dawn-tag-ink: #ffe08e;
 }

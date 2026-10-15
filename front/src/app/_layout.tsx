@@ -72,9 +72,10 @@ function RootStack() {
           <Stack.Screen name="add-product" options={{ presentation: "transparentModal", animation: "fade" }} />
           <Stack.Screen name="join" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="link-account" />
-          <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
-          {/* Full screen: the trial draws its own sheet (TrialSheet), the same on every platform. */}
-          <Stack.Screen name="trial" options={{ presentation: "fullScreenModal" }} />
+          {/* Transparent: a trial and its evaluation draw their own sheet (TrialSheet) over the
+              screen they open from; the other analyses cover it whole. */}
+          <Stack.Screen name="analysis" options={{ presentation: "transparentModal", animation: "fade" }} />
+          <Stack.Screen name="trial" options={{ presentation: "transparentModal", animation: "none" }} />
           <Stack.Screen name="account" />
           <Stack.Screen name="products" />
           <Stack.Screen name="product" />

@@ -3,7 +3,7 @@ const token = (name) => `var(--${name})`;
 const names = [
   "bg", "surface", "sunken", "ink", "ink2", "ink3", "line", "accent", "accent-soft", "on-ink",
   "night", "night-ink", "night-line", "dawn", "dawn-ink", "low", "low-soft", "mid", "mid-soft",
-  "high", "high-soft", "scrim", "dawn-tag", "dawn-tag-ink", "night-tag", "behind",
+  "high", "high-soft", "scrim", "dawn-tag", "dawn-tag-ink", "night-tag",
 ];
 
 module.exports = {

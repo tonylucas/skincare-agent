@@ -50,7 +50,8 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   calculés une fois pour tous.
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
   (`/trial`), dessiné en feuille (`TrialSheet`, la même sur toutes les plateformes :
-  en-tête bleu pâle, croix ou glisser vers le bas pour fermer) ; son évaluation aussi. Ma
+  route en `transparentModal`, Routine visible et assombrie derrière, en-tête bleu pâle,
+  croix ou glisser vers le bas pour fermer) ; son évaluation aussi. Ma
   peau n'affiche que les analyses de la routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
   `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
