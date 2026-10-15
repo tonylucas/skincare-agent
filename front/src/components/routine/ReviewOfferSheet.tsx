@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Modal, Text as NativeText, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -16,7 +17,11 @@ const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
 /** V2-Proposer-feuille: right after « Enregistrer », evaluate the new version in one tap. */
 export function ReviewOfferSheet({ saved: { version, added, removed }, onClose }: ReviewOfferSheetProps) {
-  const { launch } = useLaunchAnalysis();
+  // A shortcut to Ma peau's « Évaluer ma routine »: the run opens over Ma peau, where back leads.
+  const { launch } = useLaunchAnalysis((href) => {
+    router.navigate("/");
+    router.push(href);
+  });
   const { session } = useSession();
   const quotas = useAccountQuotas(!session?.user.is_anonymous);
   // Credits are spent once the day's quota is used up.
