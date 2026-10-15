@@ -132,6 +132,17 @@ export function changedDays(week: Week): Day[] {
   return WEEK.filter((day) => MOMENTS.some((m) => hasChange(exceptionOf(week, m, day, bases[m]))));
 }
 
+/** Products used somewhere in `to` and nowhere in `from`, and the reverse: the sheet after a save. */
+export function productChanges(from: Week, to: Week): { added: number; removed: number } {
+  const used = (week: Week) =>
+    new Set(WEEK.flatMap((day) => MOMENTS.flatMap((m) => activeNames(week[day][m]))));
+  const [before, after] = [used(from), used(to)];
+  return {
+    added: [...after].filter((n) => !before.has(n)).length,
+    removed: [...before].filter((n) => !after.has(n)).length,
+  };
+}
+
 /** A single day's products in the order it applies them; `only` marks those outside the base. */
 export function dayTags(week: Week, moment: Moment, day: Day): DayTag[] {
   const base = baseOf(week, moment).map((b) => b.name);

@@ -192,6 +192,11 @@ Règles déjà tranchées :
         le Rétinol un mardi le sortirait de la base). Les taps et ajouts modifient un
         brouillon ; « Enregistrer » crée la version, « Annuler » le jette. Ma peau signale
         un brouillon non enregistré.
+        Après « Enregistrer », une feuille propose d'évaluer la nouvelle version
+        (15/10/2026, maquette « Routine enregistrée · proposer l'évaluation ») : produits
+        ajoutés et retirés en chiffres, « Évaluer ma routine Vn » lance l'analyse, « Plus
+        tard » ferme. Seulement s'il existe une analyse de symptômes pour la juger et un
+        produit actif.
   - [x] Routine ordonnée et essais à part (27/09/2026, option A de la page V3 des
         maquettes) : chaque moment est une liste numérotée dans l'ordre d'application,
         réordonnée au glisser-déposer (`react-native-sortables`, avec « Monter » /

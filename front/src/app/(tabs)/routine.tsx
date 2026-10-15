@@ -14,19 +14,28 @@ import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
 import { ProductsButton } from "@/components/routine/ProductsButton";
+import { ReviewOfferSheet, type SavedRoutine } from "@/components/routine/ReviewOfferSheet";
 import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { hasActiveProduct } from "@/hooks/homeSummary";
+import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
 import { capitalize, longDate } from "@/lib/format";
-import { changedDays, isEmptyWeek } from "@/lib/routine";
+import { changedDays, isEmptyWeek, productChanges } from "@/lib/routine";
 
 /** Ma routine (V3, option A): the current routine in steps, then the trials kept apart. */
 export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
-  const { trials, latestOf } = useRoutineState();
+  const { trials, latestOf, baseline } = useRoutineState();
+  const [saved, setSaved] = useState<SavedRoutine | null>(null);
+  // The sheet's shortcut to Ma peau's « Évaluer ma routine »: the run opens over Ma peau, where back leads.
+  const { launch } = useLaunchAnalysis((href) => {
+    router.navigate("/");
+    router.push(href);
+  });
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
@@ -75,7 +84,12 @@ export default function Routine() {
       footer={
         <>
           {dirty ? (
-            <SaveBar onCancel={discard} onSave={save} saving={saving} error={error} />
+            <SaveBar
+              onCancel={discard}
+              onSave={() => save((version, before) => setSaved({ version, ...productChanges(before, week) }))}
+              saving={saving}
+              error={error}
+            />
           ) : !day ? (
             <Button label="Tester une variante" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
           ) : null}
@@ -98,6 +112,10 @@ export default function Routine() {
         </>
       )}
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
+      {/* A review needs a symptom analysis to be judged against, and a product to look at. */}
+      {saved && baseline && hasActiveProduct(current) ? (
+        <ReviewOfferSheet saved={saved} onEvaluate={() => launch("review")} onClose={() => setSaved(null)} />
+      ) : null}
     </Screen>
   );
 }
