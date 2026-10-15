@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
 
 from skincare import api, jobs, product_cache, supa
+from skincare.account import MAX_PRODUCTS
 from skincare.llm import get_llm
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
 
@@ -119,6 +120,17 @@ def test_a_taken_over_routine_fills_an_empty_account(db):
     assert db.current_version().products() == guest.current_version().products()
     assert db.context() == ("", "déjà là")
     assert db.owned_products()["Sérum"] == "fiche-compte"
+
+
+def test_a_take_over_stops_at_the_product_cap(db):
+    guest = FakeDatabase()
+    for i in range(MAX_PRODUCTS):
+        db.own_product(f"Compte {i}")
+        guest.own_product(f"Invité {i}")
+    guest.save_routine(week("Invité 0", "Hors liste"))
+    db.take_over(guest)
+    assert len(db.owned_products()) == MAX_PRODUCTS
+    assert db.current_version() is None  # its products would not fit
 
 
 def test_routine_save_and_export(client):
@@ -425,3 +437,21 @@ def test_an_ip_is_limited_before_its_token_is_checked(monkeypatch):
         api.allow("ip:1.2.3.4", api.PER_IP)
     assert client.get("/export", headers=headers).status_code == 429
     assert checked == []
+
+
+def test_mes_produits_holds_fifty_products_at_most(client, db):
+    for i in range(MAX_PRODUCTS):
+        db.own_product(f"Produit {i}")
+    assert client.post("/products", json={"name": "Produit 0"}).status_code == 204  # owned
+    response = client.post("/products", json={"name": "Un de trop"})
+    assert (response.status_code, response.json()["code"]) == (422, "too_many_products")
+    days = {"monday": {"morning": [{"name": "Un de trop", "active": False}]}}
+    assert client.put("/routine", json={"days": days}).status_code == 422
+
+
+def test_ten_routine_versions_a_day_at_most(client):
+    for i in range(api.MAX_VERSIONS_PER_DAY):
+        days = {"monday": {"morning": [{"name": f"Produit {i}"}]}}
+        assert client.put("/routine", json={"days": days, "trial": True}).status_code == 200
+    days = {"monday": {"morning": [{"name": "Encore"}]}}
+    assert client.put("/routine", json={"days": days}).status_code == 429

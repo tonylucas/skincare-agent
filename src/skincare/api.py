@@ -10,6 +10,7 @@ import threading
 import time
 from collections import deque
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
@@ -19,7 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from skincare import chat, supa
-from skincare.account import Account
+from skincare.account import MAX_PRODUCTS, Account, names_in
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -34,6 +35,8 @@ logger = logging.getLogger(__name__)
 MAX_TEXT = 2000
 MAX_NAME = 120
 MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per analysis
+# What fills the database without spending the model, with MAX_PRODUCTS.
+MAX_VERSIONS_PER_DAY = 10  # trials included, deleted ones too
 # A full week at the field limits stays under 100 KB; anything bigger is not from the app,
 # and is refused before it is read whole into the 512 MB machine.
 MAX_BODY = 256 * 1024
@@ -188,6 +191,18 @@ def book(db: Account, kind: str) -> None:
         )
 
 
+def check_room(db: Account, names: set[str]) -> None:
+    """Refuse a write that would take Mes produits past MAX_PRODUCTS."""
+    # ponytail: read then write, two requests racing may pass 50 by a few; the rate
+    # limit keeps it small. A trigger on user_products if it ever has to be exact.
+    if len(set(db.owned_products()) | names) > MAX_PRODUCTS:
+        raise CodedError(
+            422,
+            f"{MAX_PRODUCTS} produits au plus : retire-en de Mes produits pour en ajouter.",
+            "too_many_products",
+        )
+
+
 class RoutineIn(BaseModel):
     days: dict[Day, DayRoutine]
     # A trial is evaluated apart and becomes the routine only once adopted.
@@ -271,6 +286,16 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the routine."""
     # All seven days, in order: a partial week would never compare equal to the routine.
     days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
+    # Every name of the week enters Mes produits, disabled ones too.
+    check_room(db, names_in(days))
+    # UTC, like the quotas' day. Deleted trials count: else create, delete, repeat.
+    today = datetime.now(UTC).date()
+    if sum(v.created_at.astimezone(UTC).date() == today for v in db.versions()) >= (
+        MAX_VERSIONS_PER_DAY
+    ):
+        raise HTTPException(
+            429, f"{MAX_VERSIONS_PER_DAY} versions de routine par jour au plus. Reviens demain."
+        )
     return RoutineOut(version=db.save_routine(days, body.trial, body.replaces))
 
 
@@ -294,6 +319,7 @@ def delete_trial(number: int, db: DB) -> None:
 @app.post("/products", status_code=204)
 def own_product(body: ProductIn, db: DB) -> None:
     """Add a product to Mes produits without putting it in a routine."""
+    check_room(db, {body.name})
     db.own_product(body.name)
     db.link_products({body.name})
 

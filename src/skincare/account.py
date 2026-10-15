@@ -26,6 +26,9 @@ from skincare.models import (
     Store,
 )
 
+# Mes produits per account: what fills the database without spending the model.
+MAX_PRODUCTS = 50
+
 
 def names_in(days: dict[str, DayRoutine]) -> set[str]:
     """Every product name of a week, disabled ones included."""
@@ -258,13 +261,20 @@ class Account(ABC):
         routine is never changed behind the person's back; the profile also waits for this
         account's health consent. The guest is deleted afterwards.
         """
-        mine = self.owned_products()
+        mine = set(self.owned_products())
         for name, key in guest.owned_products().items():
-            # A product the account already has keeps its own sheet link.
-            if name not in mine:
+            # A product the account already has keeps its own sheet link. Past the cap
+            # the rest is dropped: failing the sign-in would lose everything instead.
+            if name not in mine and len(mine) < MAX_PRODUCTS:
                 self.own_product(name, key)
+                mine.add(name)
         guest_routine = guest.current_version()
-        if guest_routine and self.current_version() is None:
+        # Its products enter Mes produits with it: past the cap, the routine stays behind.
+        if (
+            guest_routine
+            and self.current_version() is None
+            and len(mine | names_in(guest_routine.days)) <= MAX_PRODUCTS
+        ):
             self.save_routine(guest_routine.days)
         symptoms, profile = guest.context()
         if (symptoms or profile) and self.health_consent and self.context() == ("", ""):
