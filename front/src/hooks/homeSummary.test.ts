@@ -3,6 +3,7 @@ import type { Adjustment, RoutineVersion, StoredAnalysis } from "@/api/types";
 import {
   firstAdjustment,
   hasActiveProduct,
+  isUpToDate,
   latestAnalysis,
   reviewBaseline,
 } from "./homeSummary";
@@ -65,5 +66,25 @@ describe("hasActiveProduct", () => {
     expect(hasActiveProduct(version(false))).toBe(false);
     expect(hasActiveProduct(version(true))).toBe(true);
     expect(hasActiveProduct(undefined)).toBe(false);
+  });
+});
+
+describe("isUpToDate", () => {
+  const latest = {
+    routine_version: 1,
+    symptoms: "Rougeurs ",
+  } as StoredAnalysis;
+
+  it("is true for the same version and symptoms", () => {
+    expect(isUpToDate(latest, 1, "Rougeurs")).toBe(true);
+  });
+
+  it("is false once the symptoms or the routine changed", () => {
+    expect(isUpToDate(latest, 1, "Rougeurs, boutons")).toBe(false);
+    expect(isUpToDate(latest, 2, "Rougeurs")).toBe(false);
+  });
+
+  it("is false without an analysis", () => {
+    expect(isUpToDate(null, 1, "Rougeurs")).toBe(false);
   });
 });

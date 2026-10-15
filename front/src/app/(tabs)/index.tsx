@@ -17,7 +17,7 @@ import { ObservedRow } from "@/components/home/ObservedRow";
 import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
 import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
 import { jobHref, useLaunchAnalysis, type AnalysisKind } from "@/hooks/analysisRun";
-import { firstAdjustment, hasActiveProduct } from "@/hooks/homeSummary";
+import { firstAdjustment, hasActiveProduct, isUpToDate } from "@/hooks/homeSummary";
 import { useProfile } from "@/hooks/useProfile";
 import { useRoutineState } from "@/hooks/routineState";
 import { formatToday } from "@/lib/format";
@@ -108,6 +108,7 @@ export default function Home() {
       <HomeFooter
         reviewVersion={reviewVersion}
         canAnalyse={canAnalyse}
+        upToDate={isUpToDate(latest, currentVersion, symptoms)}
         onReview={() => run("review")}
         onSymptoms={() => run("symptoms")}
         running={status === "running"}
