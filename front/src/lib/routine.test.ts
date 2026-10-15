@@ -1,6 +1,6 @@
 import {
-  addItem, baseOf, changedDays, addedFrom, dayTags, describeException, exceptionOf, productChanges, removeItem, reorder,
-  restoreItem, sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
+  addItem, baseOf, changedDays, addedFrom, dayTags, describeDay, describeException, exceptionOf, productChanges,
+  removeItem, reorder, restoreItem, sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
 } from "./routine";
 
 const on = (name: string) => ({ name, active: true });
@@ -30,13 +30,15 @@ describe("routine derivation", () => {
     expect(describeException(exceptionOf(week, "evening", "sunday"))).toBe("+ Masque à l’argile");
     expect(describeException(exceptionOf(week, "evening", "monday"))).toBe("");
     expect(changedDays(week)).toEqual(["tuesday", "sunday"]);
+    expect(describeDay(week, "tuesday")).toBe("Soir : + Exfoliant AHA 7 %, sans Rétinol 0,2 %");
+    expect(describeDay(week, "monday")).toBe("");
   });
 
   it("lists a day's tags in its order", () => {
     expect(dayTags(week, "evening", "tuesday")).toEqual([
-      { name: "Huile démaquillante", active: true, only: false },
-      { name: "Rétinol 0,2 %", active: false, only: false },
-      { name: "Exfoliant AHA 7 %", active: true, only: true },
+      { name: "Huile démaquillante", active: true, only: false, skipped: false, extra: false },
+      { name: "Rétinol 0,2 %", active: false, only: false, skipped: true, extra: false },
+      { name: "Exfoliant AHA 7 %", active: true, only: true, skipped: false, extra: true },
     ]);
   });
 
@@ -54,7 +56,8 @@ describe("routine derivation", () => {
   it("counts a day in another order as a day that changes", () => {
     const monday = reorder(week, "morning", ["Écran solaire SPF 50", "Gel nettoyant doux"], "monday");
     expect(baseOf(monday, "morning").map((i) => i.name)).toEqual(["Gel nettoyant doux", "Écran solaire SPF 50"]);
-    expect(describeException(exceptionOf(monday, "morning", "monday"))).toBe("Dans un autre ordre");
+    expect(describeException(exceptionOf(monday, "morning", "monday"))).toBe("dans un autre ordre");
+    expect(describeDay(monday, "monday")).toBe("Matin : dans un autre ordre");
     expect(changedDays(monday)).toEqual(["monday", "tuesday", "sunday"]);
   });
 

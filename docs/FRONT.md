@@ -28,7 +28,11 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 - **La routine reste stockée sur 7 jours** ; « chaque jour + exceptions » se déduit à
   l'affichage (`lib/routine.ts`, testé). Base = les produits présents les 7 jours, avec
   l'état qu'ils ont la plupart des jours : un Rétinol désactivé le mardi reste dans
-  « Chaque jour » et le mardi affiche « sans Rétinol ». Les modifications restent un
+  « Chaque jour » et le mardi affiche « sans Rétinol ». Le jour se choisit par une
+  pastille en haut de la liste (`DayScope`), qui ouvre une feuille ; la vue d'un jour
+  marque « Le mardi », « Sauté » et « Retiré » sur la même ligne que les différences d'un
+  essai, et propose « Annuler » en toast (`UndoToast`). Quitter l'onglet Routine ramène à
+  « Chaque jour ». Les modifications restent un
   brouillon (`lib/routineDraft.tsx`, partagé par l'onglet Routine et l'ajout, gardé d'un
   onglet à l'autre) ; seul « Enregistrer » renvoie les 7 jours par `PUT /routine` et crée
   une version, « Annuler » jette le brouillon. Le brouillon garde la version dont il part :

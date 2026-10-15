@@ -1,14 +1,12 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { Button } from "@/components/Button";
-import { DaySelector, type DayChoice } from "@/components/DaySelector";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { Note } from "@/components/Note";
-import { ChangedDays } from "@/components/routine/ChangedDays";
-import { DayLegend } from "@/components/routine/DayLegend";
+import { DayScope } from "@/components/routine/DayScope";
 import { FirstLaunch } from "@/components/routine/FirstLaunch";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
@@ -18,13 +16,14 @@ import { ReviewOfferSheet, type SavedRoutine } from "@/components/routine/Review
 import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { useUndo } from "@/components/UndoToast";
 import { hasActiveProduct } from "@/hooks/homeSummary";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
-import { capitalize, longDate } from "@/lib/format";
-import { changedDays, isEmptyWeek, productChanges } from "@/lib/routine";
+import { longDate } from "@/lib/format";
+import { isEmptyWeek, productChanges, type Scope } from "@/lib/routine";
 
 /** Ma routine (V3, option A): the current routine in steps, then the trials kept apart. */
 export default function Routine() {
@@ -36,7 +35,19 @@ export default function Routine() {
     router.navigate("/");
     router.push(href);
   });
-  const [choice, setChoice] = useState<DayChoice>("all");
+  const [choice, setChoice] = useState<Scope>("all");
+  const undo = useUndo(week, edit);
+  // Leaving the tab goes back to every day: a day must not be edited unawares later on.
+  // The tabs' own state only: a sheet opened over Routine (add, trial) keeps the day.
+  const navigation = useNavigation();
+  useEffect(
+    () =>
+      navigation.addListener("state", ({ data }) => {
+        const { routes, index } = data.state;
+        if (routes[index]?.name !== "routine") setChoice("all");
+      }),
+    [navigation],
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
   const { history } = useLocalSearchParams<{ history?: string }>();
@@ -70,19 +81,20 @@ export default function Routine() {
           }
         >
           <View className="min-w-0 flex-1">
-            <Text variant="title" numberOfLines={1}>{day ? capitalize(day.name) : "Ma routine"}</Text>
+            <Text variant="title" numberOfLines={1}>Ma routine</Text>
             {dirty ? (
               <Text variant="cap">Modifications non enregistrées</Text>
-            ) : !day && current?.adopted_at ? (
+            ) : current?.adopted_at ? (
               <Text variant="cap">{`V${current.version}, ta routine actuelle depuis le ${longDate(current.adopted_at)}`}</Text>
             ) : null}
           </View>
         </Header>
       }
-      contentClassName={day ? "gap-3 pt-0.5 pb-3" : "gap-3 pt-3 pb-3"}
+      contentClassName="gap-3 pt-3 pb-3"
       footerClassName="pb-0"
       footer={
         <>
+          {undo.toast}
           {dirty ? (
             <SaveBar
               onCancel={discard}
@@ -90,27 +102,17 @@ export default function Routine() {
               saving={saving}
               error={error}
             />
-          ) : !day ? (
+          ) : (
             <Button label="Tester une variante" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
-          ) : null}
-          <DaySelector value={choice} onChange={setChoice} changed={changedDays(week)} />
+          )}
         </>
       }
     >
       {versions.error ? <Note>{versions.error.message}</Note> : null}
       {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
-      {day ? (
-        <Text variant="cap">{`Ta base, plus ce qui change ce jour-là. Touche un produit pour le désactiver le ${day.name}.`}</Text>
-      ) : null}
-      <RoutineEditor week={week} edit={edit} day={day} saved={stored} />
-      {day ? (
-        <DayLegend />
-      ) : (
-        <>
-          <ChangedDays week={week} onOpen={setChoice} />
-          <TrialList trials={trials} evaluations={latestOf} />
-        </>
-      )}
+      <DayScope value={choice} onChange={setChoice} week={week} />
+      <RoutineEditor week={week} edit={undo.edit} day={day} saved={stored} />
+      <TrialList trials={trials} evaluations={latestOf} />
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
       {/* A review needs a symptom analysis to be judged against, and a product to look at. */}
       {saved && baseline && hasActiveProduct(current) ? (

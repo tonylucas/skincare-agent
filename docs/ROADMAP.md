@@ -196,7 +196,16 @@ Règles déjà tranchées :
         (15/10/2026, maquette « Routine enregistrée · proposer l'évaluation ») : produits
         ajoutés et retirés en chiffres, « Évaluer ma routine Vn » lance l'analyse, « Plus
         tard » ferme. Seulement s'il existe une analyse de symptômes pour la juger et un
-        produit actif.
+        produit actif. Sélection du jour revue (15/10/2026, maquettes V2 et
+        V3 « choisir un jour » / « le mardi ») : la barre de 7 jours et « Les jours qui
+        changent » laissent place à une pastille « Chaque jour ⌄ » en haut de la liste
+        (Routine et Nouvel essai), avec « Exceptions le mardi et le dimanche » ; elle ouvre
+        la feuille « Quel jour veux-tu voir ? » (point bleu et résumé sur les jours qui
+        changent, un tap choisit et ferme). Vue d'un jour : pastille accentuée et ✕,
+        « Le mardi » sur un produit de ce jour seul, « Sauté » et « Remettre » sur un
+        produit de la base sauté ce jour, toast « Annuler » après chaque tap. Quitter
+        l'onglet ramène à « Chaque jour ». Les modifications restent un brouillon : une
+        version par tap épuiserait vite les 10 versions par jour.
   - [x] Routine ordonnée et essais à part (27/09/2026, option A de la page V3 des
         maquettes) : chaque moment est une liste numérotée dans l'ordre d'application,
         réordonnée au glisser-déposer (`react-native-sortables`, avec « Monter » /
@@ -221,8 +230,8 @@ Règles déjà tranchées :
         la ligne ; barre d'actions fixe sous un filet. Son résultat reste une page normale
         (retour « Ma peau ») : flacon sur les essais du sélecteur, essai choisi en accent,
         bandeau « Essai Vn, pas encore ta routine » pointé vers lui. Fermer l'essai, par la croix, le glissement ou le retour,
-        jette le brouillon non enregistré. Écart restant avec la maquette A2 : le
-        sélecteur de jours reste sous les boutons (un essai se modifie aussi jour par jour).
+        jette le brouillon non enregistré. Le jour s'y choisit par la même pastille que
+        dans Routine (15/10/2026).
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé. Rien à relancer
         tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).
