@@ -43,3 +43,17 @@ export function reviewBaseline(
 ): StoredAnalysis | null {
   return latestAnalysis(analyses.filter((a) => a.kind === "symptoms"));
 }
+
+/** The latest analysis already covers this routine version, these symptoms and this profile: rerunning it would repeat it. */
+export function isUpToDate(
+  latest: StoredAnalysis | null,
+  currentVersion: number | null,
+  context: { symptoms: string; profile: string },
+): boolean {
+  return (
+    !!latest &&
+    latest.routine_version === currentVersion &&
+    latest.symptoms.trim() === context.symptoms.trim() &&
+    (latest.profile ?? "").trim() === context.profile.trim()
+  );
+}

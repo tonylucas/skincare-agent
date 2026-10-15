@@ -9,9 +9,9 @@ import { readError } from "./readError";
 // Everything but the product sheets, the heavy part only the result screen shows. The
 // `analysis_results` view has the result's parts as columns, in the API's shape.
 const SUMMARY =
-  "id, kind, routine_version, baseline_version, created_at, symptoms, score, level, headline, summary, " +
+  "id, kind, routine_version, baseline_version, created_at, symptoms, profile, score, level, headline, summary, " +
   "causes, cause_reviews, new_causes, adjustments";
-const WHOLE = `${SUMMARY}, profile, routine_text, products`;
+const WHOLE = `${SUMMARY}, routine_text, products`;
 
 /** The account's analyses without their product sheets, newest first. */
 export function useAnalyses() {

@@ -9,6 +9,8 @@ type HomeFooterProps = {
   reviewVersion: number | null;
   /** False when the routine has no active product: nothing to analyse. */
   canAnalyse: boolean;
+  /** The latest analysis already covers this routine, these symptoms and this profile: nothing new to analyse. */
+  upToDate: boolean;
   onReview: () => void;
   onSymptoms: () => void;
   /** The latest job is running (server-side, survives a reload): one at a time, it spends a credit. */
@@ -20,6 +22,7 @@ type HomeFooterProps = {
 export function HomeFooter({
   reviewVersion,
   canAnalyse,
+  upToDate,
   onReview,
   onSymptoms,
   running,
@@ -42,6 +45,13 @@ export function HomeFooter({
       </Fine>
     </View>
   );
+  if (upToDate) {
+    return (
+      <Fine icon="info">
+        Modifie ta routine, tes symptômes ou ton profil pour lancer une nouvelle analyse.
+      </Fine>
+    );
+  }
   if (reviewVersion === null) {
     return (
       <>

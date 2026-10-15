@@ -195,7 +195,8 @@ Règles déjà tranchées :
         (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
         « par rapport à ta routine actuelle » de la maquette A3 n'est pas faite.
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
-        modifiables, relance en évaluation quand la routine a changé.
+        modifiables, relance en évaluation quand la routine a changé. Rien à relancer
+        tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration
