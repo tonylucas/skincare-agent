@@ -86,3 +86,9 @@ body {
     @apply font-sans text-[13px] leading-[18px];
   }
 }
+
+/* Web only: Field draws its own accent ring around the input, the browser's focus outline would double it. */
+input:focus,
+textarea:focus {
+  outline: none;
+}
