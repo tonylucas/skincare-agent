@@ -11,7 +11,14 @@ export type Week = Record<Day, { morning: Item[]; evening: Item[] }>;
 export type Scope = Day | "all";
 /** What one day changes against the base: active products, and their order. */
 export type Exception = { added: string[]; removed: string[]; reordered: boolean };
-export type DayTag = Item & { /** Not part of the base: only on this day. */ only: boolean };
+export type DayTag = Item & {
+  /** Not part of the base: only on this day. */
+  only: boolean;
+  /** A base product this day goes without: "Sauté". */
+  skipped: boolean;
+  /** Applied this day though the base goes without it: badged with the day. */
+  extra: boolean;
+};
 
 export const MOMENTS: readonly Moment[] = ["morning", "evening"];
 const WEEK: readonly Day[] = DAYS.map((d) => d.day);
@@ -122,11 +129,19 @@ export function describeException({ added, removed, reordered }: Exception): str
   const parts = [];
   if (added.length) parts.push(`+ ${added.join(", ")}`);
   if (removed.length) parts.push(`sans ${removed.join(", sans ")}`);
-  if (reordered) parts.push(parts.length ? "dans un autre ordre" : "Dans un autre ordre");
+  if (reordered) parts.push("dans un autre ordre");
   return parts.join(", ");
 }
 
-/** Days with at least one change, morning or evening: the day selector's dots. */
+/** "Soir : + Exfoliant AHA 7 %, sans Rétinol 0,2 %": what a day changes, both moments. */
+export function describeDay(week: Week, day: Day): string {
+  return MOMENTS.map((m) => [m, describeException(exceptionOf(week, m, day))] as const)
+    .filter(([, text]) => text)
+    .map(([m, text]) => `${m === "morning" ? "Matin" : "Soir"} : ${text}`)
+    .join(" · ");
+}
+
+/** Days with at least one change, morning or evening: the day picker's dots. */
 export function changedDays(week: Week): Day[] {
   const bases = { morning: baseOf(week, "morning"), evening: baseOf(week, "evening") };
   return WEEK.filter((day) => MOMENTS.some((m) => hasChange(exceptionOf(week, m, day, bases[m]))));
@@ -143,10 +158,13 @@ export function productChanges(from: Week, to: Week): { added: number; removed: 
   };
 }
 
-/** A single day's products in the order it applies them; `only` marks those outside the base. */
+/** A single day's products in the order it applies them, each compared with the base. */
 export function dayTags(week: Week, moment: Moment, day: Day): DayTag[] {
-  const base = baseOf(week, moment).map((b) => b.name);
-  return week[day][moment].map((i) => ({ ...i, only: !base.includes(i.name) }));
+  const base = baseOf(week, moment);
+  return week[day][moment].map((i) => {
+    const inBase = base.find((b) => b.name === i.name);
+    return { ...i, only: !inBase, skipped: !!inBase?.active && !i.active, extra: i.active && !inBase?.active };
+  });
 }
 
 /** Products of `items` missing from `from` (the routine a trial starts from): badged "Nouveau". */

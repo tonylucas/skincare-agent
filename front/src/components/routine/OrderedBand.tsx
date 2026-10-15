@@ -5,17 +5,17 @@ import { Band } from "@/components/Band";
 import { Icon } from "@/components/Icon";
 import type { Moment } from "@/lib/routine";
 
-/** A product at its step. `marked` outlines it: only on this day. */
-export type Step = { name: string; active: boolean; /** Not in the base: only on this day. */ only?: boolean; marked?: boolean;
+/** A product at its step, with its difference from what it is compared with, if any. */
+export type Step = { name: string; active: boolean; /** Not in the base: only on this day. */ only?: boolean;
   /** Removed by the unsaved edit: struck out, touched to put it back. */ removed?: boolean;
-  /** Not in the routine a trial starts from: badged "Nouveau". */ added?: boolean };
+  /** A base product this day goes without: struck out like a removal. */ skipped?: boolean;
+  /** The difference's pill: "Nouveau", "Retiré", "Sauté", "Le mardi". */ badge?: string };
 
 // [row, step number, text] per band, after the mockup's .oitem and .onum.
 const STYLES = {
   morning: {
     row: "bg-dawn-tag",
     plain: "",
-    marked: "border-[1.5px] border-accent",
     removed: "border-[1.5px] border-dashed border-dawn-ink",
     num: "bg-dawn-ink",
     numText: "text-dawn",
@@ -26,7 +26,6 @@ const STYLES = {
     row: "bg-night-tag",
     plain: "border border-night-line",
     removed: "border-[1.5px] border-dashed border-night-ink",
-    marked: "border-[1.5px] border-night-ink",
     num: "bg-night-ink",
     numText: "text-night",
     text: "text-night-ink",
@@ -76,10 +75,11 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
           onDragEnd={({ data }) => onReorder(data.map((step) => step.name))}
           renderItem={({ item: step, index }) => {
             const n = numbers.get(step.name);
+            const gone = step.removed || step.skipped;
             return (
               <View
                 className={`min-h-12 flex-row items-center gap-3 rounded-[14px] pl-2.5 pr-1 ${
-                  step.removed ? style.removed : `${style.row} ${step.marked ? style.marked : style.plain}`
+                  gone ? style.removed : `${style.row} ${style.plain}`
                 }`}
               >
                 <View className={`h-6 w-6 items-center justify-center rounded-full ${n ? style.num : "opacity-40"}`}>
@@ -94,19 +94,17 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                   {/* Canonical names run long: one line, cut at the end; the label keeps it whole. */}
                   <Text
                     numberOfLines={1}
-                    className={`font-sans-medium text-[15px] leading-5 ${style.text} ${step.active && !step.removed ? "" : "line-through opacity-70"}`}
+                    className={`font-sans-medium text-[15px] leading-5 ${style.text} ${step.active && !gone ? "" : "line-through opacity-70"}`}
                   >
                     {step.name}
                   </Text>
                 </Pressable>
-                {step.added || step.removed ? (
+                {step.badge ? (
                   <View className={`min-h-[22px] justify-center rounded-full px-2 ${style.num}`}>
-                    <Text className={`font-sans-bold text-[12px] leading-4 ${style.numText}`}>
-                      {step.removed ? "Retiré" : "Nouveau"}
-                    </Text>
+                    <Text className={`font-sans-bold text-[12px] leading-4 ${style.numText}`}>{step.badge}</Text>
                   </View>
                 ) : null}
-                {step.removed ? (
+                {gone ? (
                   // Same action as the name, a bigger target; the name's label already says it.
                   <Pressable
                     onPress={() => onPress(step)}

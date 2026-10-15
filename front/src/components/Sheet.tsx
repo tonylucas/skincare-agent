@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconButton } from "./IconButton";
@@ -13,33 +14,47 @@ type SheetProps = {
 
 /**
  * The mockup's .scrim + .sheet. It fills its parent: render it from a route presented as
- * "transparentModal", or inside a <Modal transparent>.
+ * "transparentModal", or inside a <Modal transparent>. Swiping its head down closes it.
  */
 export function Sheet({ title, onClose, children }: SheetProps) {
   const insets = useSafeAreaInsets();
+  // No drag-along animation: a swipe down past either threshold just closes it.
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetY(8)
+    .onEnd((e) => {
+      if (e.translationY > 60 || e.velocityY > 800) onClose();
+    });
   return (
-    <KeyboardAvoidingView className="flex-1 justify-end" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Fermer"
-        onPress={onClose}
-        className="absolute inset-0 bg-scrim"
-      />
-      <View
-        accessibilityViewIsModal
-        aria-modal
-        role="dialog"
-        aria-label={title}
-        className="gap-[18px] rounded-t-[26px] bg-surface px-5 pt-2"
-        style={{ paddingBottom: 34 + insets.bottom }}
-      >
-        <View className="mx-auto h-[5px] w-[38px] rounded-[3px] bg-line" />
-        <View className="flex-row items-center justify-between">
-          <Text variant="head">{title}</Text>
-          <IconButton icon="close" label="Fermer" size={22} onPress={onClose} className="-mr-2.5" />
+    // Gestures inside a <Modal> need their own root on Android.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardAvoidingView className="flex-1 justify-end" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fermer"
+          onPress={onClose}
+          className="absolute inset-0 bg-scrim"
+        />
+        <View
+          accessibilityViewIsModal
+          aria-modal
+          role="dialog"
+          aria-label={title}
+          className="gap-[18px] rounded-t-[26px] bg-surface px-5 pt-2"
+          style={{ paddingBottom: 34 + insets.bottom }}
+        >
+          <GestureDetector gesture={swipe}>
+            <View className="gap-[18px]">
+              <View className="mx-auto h-[5px] w-[38px] rounded-[3px] bg-line" />
+              <View className="flex-row items-center justify-between">
+                <Text variant="head">{title}</Text>
+                <IconButton icon="close" label="Fermer" size={22} onPress={onClose} className="-mr-2.5" />
+              </View>
+            </View>
+          </GestureDetector>
+          {children}
         </View>
-        {children}
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </GestureHandlerRootView>
   );
 }

@@ -3,18 +3,19 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { Button } from "@/components/Button";
-import { DaySelector, type DayChoice } from "@/components/DaySelector";
 import { ErrorText } from "@/components/ErrorText";
 import { Fine } from "@/components/Fine";
+import { DayScope } from "@/components/routine/DayScope";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { TrialSheet } from "@/components/routine/TrialSheet";
 import { Screen } from "@/components/Screen";
+import { useUndo } from "@/components/UndoToast";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useRoutineVersions } from "@/hooks/useRoutineVersions";
 import { useSaveTrial } from "@/hooks/versionMutations";
 import { hasActiveProduct } from "@/hooks/homeSummary";
 import { DAYS } from "@/lib/days";
-import { changedDays, sameWeek, toWeek, type Week } from "@/lib/routine";
+import { sameWeek, toWeek, type Scope, type Week } from "@/lib/routine";
 import { useDraftState } from "@/lib/routineDraft";
 import { currentOf } from "@/lib/versions";
 
@@ -27,7 +28,7 @@ export default function Trial() {
   const replaces = version ? Number(version) : null;
   const versions = useRoutineVersions();
   const { trial, setTrial } = useDraftState();
-  const [choice, setChoice] = useState<DayChoice>("all");
+  const [choice, setChoice] = useState<Scope>("all");
   // Set once saved: the screen is leaving, the draft must not start again behind it.
   const [left, setLeft] = useState(false);
   const saveTrial = useSaveTrial();
@@ -47,6 +48,9 @@ export default function Trial() {
   // Leaving drops the unsaved draft, by the cross as by a swipe down or the back button.
   useEffect(() => () => setTrial(null), [setTrial]);
 
+  const edit = (next: Week) => setTrial({ replaces, week: next });
+  const undo = useUndo(trial?.week ?? from, edit);
+
   const close = () => {
     if (router.canGoBack()) router.back();
     else router.dismissTo("/routine");
@@ -61,7 +65,6 @@ export default function Trial() {
   }
 
   const week = trial.week;
-  const edit = (next: Week) => setTrial({ replaces, week: next });
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
   const unchanged = sameWeek(week, from);
   const busy = saveTrial.isPending || starting;
@@ -93,6 +96,7 @@ export default function Trial() {
         footerClassName="border-t border-line bg-bg"
         footer={
           <>
+            {undo.toast}
             <ErrorText error={saveTrial.error} />
             {unchanged ? (
               <Fine icon="info" className="pb-1">
@@ -106,11 +110,11 @@ export default function Trial() {
               loading={busy}
             />
             <Button label="Garder pour plus tard" variant="quiet" onPress={() => save(close)} disabled={unchanged || busy} />
-            <DaySelector value={choice} onChange={setChoice} changed={changedDays(week)} />
           </>
         }
       >
-        <RoutineEditor week={week} edit={edit} day={day} saved={saved} from={from} trial />
+        <DayScope value={choice} onChange={setChoice} week={week} />
+        <RoutineEditor week={week} edit={undo.edit} day={day} saved={saved} from={from} trial />
         <Fine icon="info">
           {`Les différences avec la V${current?.version ?? 1} sont signalées.${day ? "" : " Glisse la poignée pour changer l’ordre."}`}
         </Fine>
