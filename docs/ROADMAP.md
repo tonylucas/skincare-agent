@@ -67,6 +67,11 @@ plutôt que sur une intuition.
       `chunked` n'a pas de `Content-Length`). 429 avec le code `rate_limited`. Compteurs
       en mémoire du processus : à déplacer en base si l'API tourne un jour sur plusieurs
       machines.
+- [ ] **Erreurs de l'API dans Sentry** (15/10/2026) : SDK branché, inactif sans
+      `SENTRY_DSN`. Ni corps, ni query string, ni variables locales, ni prompts : aucune
+      donnée de santé ne part (vérifié sur un événement capturé). Reste : créer
+      l'organisation en région UE, projet FastAPI, `fly secrets set SENTRY_DSN=…`, alerte
+      sur nouvelle erreur. Sous-traitant ajouté à la politique de confidentialité.
 - [x] **Volume par compte** (15/10/2026) : 50 produits dans Mes produits (ajout, routine
       enregistrée et reprise d'une session invitée, qui s'arrête au plafond) et 10 versions
       de routine créées par jour UTC, essais et essais supprimés compris. Le débit ne

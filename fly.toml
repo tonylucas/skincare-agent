@@ -5,6 +5,7 @@ primary_region = "cdg"
 [env]
   LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
   LANGFUSE_TRACING_ENVIRONMENT = "production"
+  SENTRY_ENVIRONMENT = "production"
   # Everything else — keys, and SKINCARE_PAUSED — is a secret: `fly secrets set` restarts
   # the machine in seconds, without a rebuild. That is what makes the kill switch usable.
 

@@ -36,7 +36,8 @@ export const PRIVACY: LegalParagraph[] = [
       "Supabase (base de données, hébergée à Dublin), Fly.io (serveur de l’application, à Paris), " +
       "Microsoft Azure AI Foundry (le modèle qui rédige les analyses, ressource en Suède, traitement " +
       "limité à la zone de données de l’UE), Langfuse (observation technique des appels au modèle, " +
-      "hébergé dans l’UE). Supabase et Fly.io sont des sociétés établies hors de l’Union européenne, mais " +
+      "hébergé dans l’UE), Sentry (suivi des erreurs techniques du serveur, hébergé dans l’UE, sans " +
+      "aucun de tes textes). Supabase, Fly.io et Sentry sont des sociétés établies hors de l’Union européenne, mais " +
       "tes données sont hébergées et traitées dans l’Union. Ce que tu écris — symptômes, profil, " +
       "questions — est masqué avant d’arriver chez Langfuse ; le texte que le modèle rédige à partir de " +
       "ces informations, lui, y est envoyé, car c’est ce qui permet de vérifier la qualité des analyses.",
