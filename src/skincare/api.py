@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
+import sentry_sdk
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +31,24 @@ from skincare.llm import get_llm
 from skincare.models import DAYS, AnalysisJob, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
+
+# Errors and latency of the API; the model's calls are Langfuse's. No-op without
+# SENTRY_DSN (tests, local). Health data must never leave, and a dict collects every
+# category not listed: bodies, query strings (DELETE /products?name=), frame locals
+# (they hold the symptoms) and the LangChain prompts are all off.
+sentry_sdk.init(
+    data_collection={
+        "user_info": False,
+        "cookies": {"mode": "off"},
+        "http_headers": {"request": {"mode": "off"}},
+        "http_bodies": [],
+        "url_query_params": {"mode": "off"},
+        "gen_ai": {"inputs": False, "outputs": False},
+        "database_query_data": False,
+        "stack_frame_variables": False,
+    },
+    traces_sample_rate=0.1,
+)
 
 # Free text ends up in every prompt: the cap is on the bill as much as on abuse.
 MAX_TEXT = 2000
@@ -105,6 +124,7 @@ class BodyLimit:
             message = await receive()
             received += len(message.get("body", b""))
             if received > MAX_BODY:
+                logger.warning("Corps refusé : plus de %d octets sur %s.", MAX_BODY, scope["path"])
                 raise HTTPException(413, "Requête trop volumineuse.")
             return message
 
@@ -137,6 +157,7 @@ def allow(key: str, limit: int) -> bool:
 
 def throttle(key: str, limit: int) -> None:
     if not allow(key, limit):
+        logger.warning("Débit dépassé : %s.", key)
         raise CodedError(429, "Trop de requêtes. Réessaie dans une minute.", "rate_limited")
 
 
