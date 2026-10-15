@@ -56,11 +56,14 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
 
   return (
     <>
-      <Fine icon="info">
-        {day
-          ? `Dans l’ordre où tu les appliques le ${day.name}. Glisse la poignée pour changer l’ordre de ce jour seulement.`
-          : "Dans l’ordre où tu les appliques. Glisse la poignée pour changer l’ordre."}
-      </Fine>
+      {/* A trial says it under the list, with its differences (V3-A2). */}
+      {day || !from ? (
+        <Fine icon="info">
+          {day
+            ? `Dans l’ordre où tu les appliques le ${day.name}. Glisse la poignée pour changer l’ordre de ce jour seulement.`
+            : "Dans l’ordre où tu les appliques. Glisse la poignée pour changer l’ordre."}
+        </Fine>
+      ) : null}
       {MOMENTS.map((moment) => (
         <OrderedBand
           key={moment}

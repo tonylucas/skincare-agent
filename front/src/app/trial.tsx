@@ -7,7 +7,7 @@ import { DaySelector, type DayChoice } from "@/components/DaySelector";
 import { ErrorText } from "@/components/ErrorText";
 import { Fine } from "@/components/Fine";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
-import { TrialHeader } from "@/components/routine/TrialHeader";
+import { TrialSheet } from "@/components/routine/TrialSheet";
 import { Screen } from "@/components/Screen";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useRoutineVersions } from "@/hooks/useRoutineVersions";
@@ -80,41 +80,41 @@ export default function Trial() {
     );
 
   return (
-    <Screen
-      topInset={false}
-      header={
-        <TrialHeader
-          title={replaces ? `Essai V${replaces}` : "Nouvel essai"}
-          subtitle={`À partir de la V${current?.version ?? 1}, ta routine actuelle`}
-          onClose={close}
-          closeLabel="Fermer l’essai sans l’enregistrer"
-        >
-          Change des produits ou leur ordre. Ta routine ne bouge pas tant que tu n’adoptes pas cet essai.
-        </TrialHeader>
-      }
-      contentClassName="gap-3 pt-4 pb-3"
-      footerClassName="border-t border-line bg-bg"
-      footer={
-        <>
-          <ErrorText error={saveTrial.error} />
-          {unchanged ? (
-            <Fine icon="info" className="pb-1">
-              Change au moins un produit ou son ordre pour tester une variante.
-            </Fine>
-          ) : null}
-          <Button
-            label="Évaluer cet essai"
-            onPress={() => save((v) => launch("review", v))}
-            disabled={unchanged || !hasActiveProduct({ version: 0, days: week })}
-            loading={busy}
-          />
-          <Button label="Garder pour plus tard" variant="quiet" onPress={() => save(close)} disabled={unchanged || busy} />
-          <DaySelector value={choice} onChange={setChoice} changed={changedDays(week)} />
-        </>
-      }
+    <TrialSheet
+      title={replaces ? `Essai V${replaces}` : "Nouvel essai"}
+      subtitle={`À partir de la V${current?.version ?? 1}, ta routine actuelle`}
+      note="Change des produits ou leur ordre. Ta routine ne bouge pas tant que tu n’adoptes pas cet essai."
+      onClose={close}
+      closeLabel="Fermer l’essai sans l’enregistrer"
     >
-      <RoutineEditor week={week} edit={edit} day={day} saved={saved} from={from} trial />
-      <Fine icon="info">{`Les différences avec la V${current?.version ?? 1} sont signalées.`}</Fine>
-    </Screen>
+      <Screen
+        topInset={false}
+        contentClassName="gap-3 pt-4 pb-3"
+        footerClassName="border-t border-line bg-bg"
+        footer={
+          <>
+            <ErrorText error={saveTrial.error} />
+            {unchanged ? (
+              <Fine icon="info" className="pb-1">
+                Change au moins un produit ou son ordre pour tester une variante.
+              </Fine>
+            ) : null}
+            <Button
+              label="Évaluer cet essai"
+              onPress={() => save((v) => launch("review", v))}
+              disabled={unchanged || !hasActiveProduct({ version: 0, days: week })}
+              loading={busy}
+            />
+            <Button label="Garder pour plus tard" variant="quiet" onPress={() => save(close)} disabled={unchanged || busy} />
+            <DaySelector value={choice} onChange={setChoice} changed={changedDays(week)} />
+          </>
+        }
+      >
+        <RoutineEditor week={week} edit={edit} day={day} saved={saved} from={from} trial />
+        <Fine icon="info">
+          {`Les différences avec la V${current?.version ?? 1} sont signalées.${day ? "" : " Glisse la poignée pour changer l’ordre."}`}
+        </Fine>
+      </Screen>
+    </TrialSheet>
   );
 }

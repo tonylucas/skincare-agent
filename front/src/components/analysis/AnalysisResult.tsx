@@ -7,7 +7,7 @@ import { Note } from "@/components/Note";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { TrialHeader } from "@/components/routine/TrialHeader";
+import { TrialSheet } from "@/components/routine/TrialSheet";
 import { Verdict } from "@/components/Verdict";
 import { useRoutineState } from "@/hooks/routineState";
 import { shortDate } from "@/lib/format";
@@ -46,18 +46,11 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
       pathname: "/chat",
       params: { version: String(analysis.routine_version) },
     });
-  return (
+  const screen = (
     <Screen
       topInset={!trial}
       header={
-        trial ? (
-          <TrialHeader
-            title={`Essai V${analysis.routine_version}`}
-            subtitle={current ? `Évalué face à la V${current}, ta routine actuelle` : "Évalué à part de ta routine"}
-            onClose={() => (router.canGoBack() ? router.back() : router.replace("/routine"))}
-            closeLabel="Fermer et revenir à ma routine"
-          />
-        ) : (
+        trial ? undefined : (
           <Header
             back
             right={
@@ -116,5 +109,17 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
         <SymptomsBody analysis={analysis} />
       )}
     </Screen>
+  );
+  return trial ? (
+    <TrialSheet
+      title={`Essai V${analysis.routine_version}`}
+      subtitle={current ? `Évalué face à la V${current}, ta routine actuelle` : "Évalué à part de ta routine"}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace("/routine"))}
+      closeLabel="Fermer et revenir à ma routine"
+    >
+      {screen}
+    </TrialSheet>
+  ) : (
+    screen
   );
 }

@@ -194,12 +194,13 @@ Règles déjà tranchées :
         27/09/2026. Reste : revenir à une ancienne routine est possible par l'API
         (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
         « par rapport à ta routine actuelle » de la maquette A3 n'est pas faite.
-        L'essai et son résultat s'ouvrent en feuille par-dessus Routine (15/10/2026) :
-        en-tête bleu pâle avec le flacon, le titre et la croix, glisser vers le bas pour
-        fermer sur iOS (plein écran ailleurs) ; plus de cadre autour de l'écran ni de
+        L'essai et son résultat s'affichent en feuille (15/10/2026, `TrialSheet`, dessinée
+        en JS pour le web) : en-tête bleu pâle avec le flacon, le titre condensé et la croix,
+        glisser l'en-tête vers le bas pour fermer ; plus de cadre autour de l'écran ni de
         produits entourés, mais « Nouveau » et « Retiré » sur la ligne ; barre d'actions
         fixe sous un filet. Fermer l'essai, par la croix, le glissement ou le retour,
-        jette le brouillon non enregistré.
+        jette le brouillon non enregistré. Écart restant avec la maquette A2 : le
+        sélecteur de jours reste sous les boutons (un essai se modifie aussi jour par jour).
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé. Rien à relancer
         tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).

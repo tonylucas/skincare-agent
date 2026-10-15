@@ -16,9 +16,9 @@ const START_KEY = ["analysis", "start"] as const;
 /** What to analyse: a review may name the version it evaluates (a trial), else the routine. */
 type StartVariables = { kind: AnalysisKind; version?: number };
 
-/** The waiting screen of a job; a trial's opens as a sheet, like the trial. */
-export const jobHref = (job: AnalysisJob, trial = false) =>
-  ({ pathname: "/analysis", params: { job: job.id, ...(trial ? { trial: "1" } : {}) } }) as const;
+/** The waiting screen of a job. */
+export const jobHref = (job: AnalysisJob) =>
+  ({ pathname: "/analysis", params: { job: job.id } }) as const;
 
 /**
  * POST /analyses: answers 202 with the job at once, the run goes on server-side. A 409
@@ -74,8 +74,7 @@ export function useLaunchAnalysis(open: typeof router.push = router.push) {
     // In-flight guard against a double tap; the database refuses a second running job anyway.
     if (mutation.isPending) return;
     mutation.mutate({ kind, version }, {
-      // Only a trial names its version.
-      onSuccess: (job) => open(jobHref(job, version !== undefined)),
+      onSuccess: (job) => open(jobHref(job)),
       onError: () => open("/analysis"),
     });
   };
