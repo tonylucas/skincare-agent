@@ -49,7 +49,12 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   versions encore là, dernière analyse par version, analyse de référence d'une revue,
   calculés une fois pour tous.
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
-  (`/trial`), encadré en accent ; Ma peau n'affiche que les analyses de la routine.
+  (`/trial`), dessiné en feuille (`TrialSheet`, la même sur toutes les plateformes :
+  route en `transparentModal`, Routine visible derrière, en-tête bleu pâle, croix ou
+  glisser vers le bas pour fermer). Son évaluation est une page normale : le sélecteur
+  marque les essais d'un flacon, et un bandeau rattaché à l'essai choisi (`TrialBand`)
+  précède la barre de décision. Ma
+  peau n'affiche que les analyses de la routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
   `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
   (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
@@ -115,10 +120,13 @@ Grotesque, échelle typographique (display 36/38, title 30/32, head 21/26, body 
 callout 15/22, cap 13/18), bandelette de note en 10 segments, bandes matin (aube) et
 soir (nuit), rayons 18 (cartes), 24 (bandes), 16 (boutons).
 
-- **Largeur normale de Bricolage** pour commencer : la maquette condense les titres
-  (`font-stretch: 75%`), ce que les polices statiques ne proposent pas et que React
-  Native ne sait pas faire avec un axe variable. À revoir en générant des instances
-  statiques condensées si l'écart se voit trop.
+- **Titres condensés** : la maquette condense les titres (`font-stretch: 75%`), ce que
+  React Native ne sait pas faire avec un axe variable. `display` et `title` utilisent une
+  instance statique taillée dans la police variable de Google Fonts
+  (`assets/fonts/BricolageGrotesque_650Condensed.ttf`, famille `font-display`) :
+  `uvx --from fonttools fonttools varLib.instancer "BricolageGrotesque[opsz,wdth,wght].ttf"
+  wght=650 wdth=75 opsz=32 --static`. `head` (85 % dans la maquette) reste en largeur
+  normale.
 - **Mode sombre** : suit le système par défaut, forçable clair ou sombre depuis la page
   Compte (Système / Clair / Sombre), choix gardé sur l'appareil (AsyncStorage) et
   appliqué avant le premier affichage.

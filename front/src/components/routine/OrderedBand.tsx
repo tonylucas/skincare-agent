@@ -5,9 +5,10 @@ import { Band } from "@/components/Band";
 import { Icon } from "@/components/Icon";
 import type { Moment } from "@/lib/routine";
 
-/** A product at its step. `marked` outlines it: only on this day, or changed by a trial. */
+/** A product at its step. `marked` outlines it: only on this day. */
 export type Step = { name: string; active: boolean; /** Not in the base: only on this day. */ only?: boolean; marked?: boolean;
-  /** Removed by the unsaved edit: struck out, touched to put it back. */ removed?: boolean };
+  /** Removed by the unsaved edit: struck out, touched to put it back. */ removed?: boolean;
+  /** Not in the routine a trial starts from: badged "Nouveau". */ added?: boolean };
 
 // [row, step number, text] per band, after the mockup's .oitem and .onum.
 const STYLES = {
@@ -98,6 +99,13 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                     {step.name}
                   </Text>
                 </Pressable>
+                {step.added || step.removed ? (
+                  <View className={`min-h-[22px] justify-center rounded-full px-2 ${style.num}`}>
+                    <Text className={`font-sans-bold text-[12px] leading-4 ${style.numText}`}>
+                      {step.removed ? "Retiré" : "Nouveau"}
+                    </Text>
+                  </View>
+                ) : null}
                 {step.removed ? (
                   // Same action as the name, a bigger target; the name's label already says it.
                   <Pressable

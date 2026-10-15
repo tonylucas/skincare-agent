@@ -1,5 +1,5 @@
 import {
-  addItem, baseOf, changedDays, changedFrom, dayTags, describeException, exceptionOf, removeItem, reorder, restoreItem,
+  addItem, baseOf, changedDays, addedFrom, dayTags, describeException, exceptionOf, removeItem, reorder, restoreItem,
   sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
 } from "./routine";
 
@@ -65,10 +65,10 @@ describe("routine derivation", () => {
     expect(restoreItem(removed, week, "evening", "Huile démaquillante", "all")).toEqual(week);
   });
 
-  it("marks what a trial changes, step by step", () => {
+  it("badges what a trial adds, not what it moves or disables", () => {
     const from = [on("A"), on("B"), on("C")];
-    expect([...changedFrom(from, [on("A"), on("C"), on("B")])]).toEqual(["C", "B"]);
-    expect([...changedFrom(from, [on("A"), { name: "B", active: false }, on("C"), on("D")])]).toEqual(["B", "D"]);
+    expect([...addedFrom(from, [on("A"), on("C"), on("B")])]).toEqual([]);
+    expect([...addedFrom(from, [on("A"), { name: "B", active: false }, on("C"), on("D")])]).toEqual(["D"]);
   });
 
   it("undoes edits with their inverse", () => {
