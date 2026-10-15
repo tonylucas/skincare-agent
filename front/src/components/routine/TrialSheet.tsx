@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-  FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming,
+  SlideInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -27,10 +27,10 @@ type TrialSheetProps = {
 };
 
 /**
- * The mockup's .sheetv and .lab: a trial drawn as a sheet over the routine, dimmed behind
- * it, its head full width in the accent's pale tint so a trial never passes for the
- * routine. Dragging the head down closes it, like the cross. Present its route as a
- * transparentModal, so the routine shows through.
+ * The mockup's .sheetv and .lab: a trial drawn as a sheet over the routine, its head full
+ * width in the accent's pale tint so a trial never passes for the routine. Dragging the
+ * head down closes it, like the cross. Present its route as a transparentModal, so the
+ * routine shows through.
  */
 export function TrialSheet({ title, subtitle, onClose, closeLabel, note, children }: TrialSheetProps) {
   const insets = useSafeAreaInsets();
@@ -50,15 +50,10 @@ export function TrialSheet({ title, subtitle, onClose, closeLabel, note, childre
       } else drag.value = withSpring(0);
     });
   const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
-  // The scrim lifts as the sheet goes down.
-  const dimmed = useAnimatedStyle(() => ({ opacity: 1 - Math.min(drag.value / height, 1) }));
 
   return (
     <View className="flex-1" style={{ paddingTop: insets.top + 10 }}>
-      {/* NativeWind does not style Animated.View: the looks sit on the Views inside. */}
-      <Animated.View aria-hidden entering={FadeIn} style={[{ position: "absolute", inset: 0 }, dimmed]}>
-        <View className="flex-1 bg-scrim" />
-      </Animated.View>
+      {/* NativeWind does not style Animated.View: the sheet's look sits on the View inside. */}
       <Animated.View entering={SlideInDown.duration(280)} style={[{ flex: 1 }, dragged]}>
         <View className="flex-1 overflow-hidden rounded-t-2xl bg-bg">
           <GestureDetector gesture={pan}>
