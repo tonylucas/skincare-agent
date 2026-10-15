@@ -242,7 +242,8 @@ Règles déjà tranchées :
       que le compte débloque et prend l'e-mail sur place (`join`, maquette V5-B avec le
       champ de V5-C). `link-account` convertit la session sans perdre les données
       (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte
-      anonyme : ses données seraient perdues.
+      anonyme : ses données seraient perdues. « Supprimer mon compte » aussi : il n'y a
+      pas encore de compte (15/10/2026).
       RLS relue pour ce cas (les anonymes ont le rôle `authenticated`) : lectures déjà
       bornées à `auth.uid()`, aucune écriture client ; seul `consume_quota`, appelable en
       RPC, laissait des anonymes créés en masse épuiser le plafond global. Il les refuse
