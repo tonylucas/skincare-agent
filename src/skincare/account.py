@@ -35,6 +35,7 @@ def names_in(days: dict[str, DayRoutine]) -> set[str]:
 class Account(ABC):
     """Every read and write of one account."""
 
+    user_id: str
     # A Supabase anonymous sign-in: it keeps its products and profile, but never spends
     # the model until it becomes a real account.
     anonymous: bool = False

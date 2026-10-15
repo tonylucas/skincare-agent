@@ -35,6 +35,8 @@ function stateFor(error: Error, limit: number | undefined): State {
     case 401:
       return { icon: "info", title: "Ta session a expiré.", lines: [error.message], actions: ["signIn"] };
     case 429:
+      if (code === "rate_limited")
+        return { icon: "info", title: "Trop de requêtes d’un coup.", lines: [error.message], actions: ["retry", "home"] };
       return {
         icon: "history",
         title: limit ? `Tu as utilisé tes ${limit} analyses du jour.` : "Tu as utilisé tes analyses du jour.",

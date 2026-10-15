@@ -28,6 +28,11 @@ class FakeLLM(AgentLLM):
         return AIMessage("Espace le rétinol.")
 
 
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    api._hits.clear()
+
+
 @pytest.fixture
 def llm():
     return FakeLLM()
@@ -378,3 +383,45 @@ def test_an_analysis_links_each_product_to_its_single_sheet(client, db):
     assert db.aliases == {"cleanser": "renseigne"}
     assert db.product_keys == {"renseigne": "renseigne"}
     assert db.owned == {"renseigne"}
+
+
+def test_a_body_too_big_is_refused_before_being_read(client):
+    big = {"symptoms": "a" * api.MAX_BODY, "profile": ""}
+    assert client.put("/context", json=big).status_code == 413
+
+    def chunks():  # no Content-Length: the size is only known by counting
+        for _ in range(api.MAX_BODY // 1024 + 1):
+            yield b"x" * 1024
+
+    response = client.put(
+        "/context", content=chunks(), headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 413
+
+
+def test_an_account_is_limited_in_requests_per_minute(client):
+    for _ in range(api.PER_ACCOUNT):
+        assert client.post("/products", json={"name": "Sérum"}).status_code == 204
+    response = client.post("/products", json={"name": "Sérum"})
+    assert response.status_code == 429
+    assert response.json()["code"] == "rate_limited"
+
+
+def test_the_window_slides(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(api.time, "monotonic", lambda: now[0])
+    assert all(api.allow("k", 2) for _ in range(2))
+    assert not api.allow("k", 2)
+    now[0] += api.WINDOW
+    assert api.allow("k", 2)
+
+
+def test_an_ip_is_limited_before_its_token_is_checked(monkeypatch):
+    checked = []
+    monkeypatch.setattr(supa, "from_access_token", lambda token: checked.append(token))
+    client = TestClient(api.app)
+    headers = {"Authorization": "Bearer x", "Fly-Client-IP": "1.2.3.4"}
+    for _ in range(api.PER_IP):
+        api.allow("ip:1.2.3.4", api.PER_IP)
+    assert client.get("/export", headers=headers).status_code == 429
+    assert checked == []

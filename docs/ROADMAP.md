@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 28/09/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 15/10/2026).
 
 ## Contrainte structurante
 
@@ -61,6 +61,12 @@ plutôt que sur une intuition.
       l'ensemble des comptes, en plus des 5 et 30 par compte. Le quota par compte seul ne
       bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
       compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
+- [x] **Débit et taille des requêtes** (15/10/2026) : 30 requêtes par minute et par
+      compte, 120 par IP (vérifiée avant le jeton, chaque vérification coûtant un appel à
+      Supabase Auth), corps refusé au-delà de 256 Ko, compté à la lecture (une requête
+      `chunked` n'a pas de `Content-Length`). 429 avec le code `rate_limited`. Compteurs
+      en mémoire du processus : à déplacer en base si l'API tourne un jour sur plusieurs
+      machines.
 - [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
       éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
       à un compte. Voir le README.
