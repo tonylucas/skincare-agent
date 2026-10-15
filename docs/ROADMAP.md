@@ -69,7 +69,8 @@ plutôt que sur une intuition.
       machines.
 - [ ] **Erreurs de l'API dans Sentry** (15/10/2026) : SDK branché, inactif sans
       `SENTRY_DSN`. Ni corps, ni query string, ni variables locales, ni prompts : aucune
-      donnée de santé ne part (vérifié sur un événement capturé). Reste : créer
+      donnée de santé ne part (vérifié sur un événement capturé). Une 422 de schéma (bug du
+      front ou script) y remonte aussi, par route et champs, sans la valeur saisie. Reste : créer
       l'organisation en région UE, projet FastAPI, `fly secrets set SENTRY_DSN=…`, alerte
       sur nouvelle erreur. Sous-traitant ajouté à la politique de confidentialité.
 - [x] **Volume par compte** (15/10/2026) : 50 produits dans Mes produits (ajout, routine
