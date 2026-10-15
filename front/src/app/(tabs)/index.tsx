@@ -108,7 +108,7 @@ export default function Home() {
       <HomeFooter
         reviewVersion={reviewVersion}
         canAnalyse={canAnalyse}
-        upToDate={isUpToDate(latest, currentVersion, symptoms)}
+        upToDate={isUpToDate(latest, currentVersion, profile.data)}
         onReview={() => run("review")}
         onSymptoms={() => run("symptoms")}
         running={status === "running"}
