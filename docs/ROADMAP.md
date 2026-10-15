@@ -207,9 +207,11 @@ Règles déjà tranchées :
         aucune image n'est chargée.
   - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
         Système / Clair / Sombre, export JSON, suppression, mentions légales et
-        confidentialité. Reste : les champs structurés de la maquette V1 (âge, type de
-        peau, ville, grossesse) n'existent pas côté serveur, le profil reste un texte
-        libre ; « Utiliser un crédit offert » n'a pas d'endpoint.
+        confidentialité. Profil et symptômes guidés par des questions, ville dans son
+        propre champ (15/10/2026) : sans colonne, elle s'ajoute au profil en dernière
+        ligne (« Ville : … », `lib/profileCity.ts`). Reste : âge, type de peau et
+        grossesse restent dans le texte libre ; « Utiliser un crédit offert » n'a pas
+        d'endpoint.
   - [ ] Faire relire à Tony les textes écrits sans maquette (titre de connexion, chat
         vide, suggestions du chat, accueil sans analyse, écrans d'erreur 401 et 422) et
         la confidentialité réécrite (export, stockage sur l'appareil au lieu du cookie).

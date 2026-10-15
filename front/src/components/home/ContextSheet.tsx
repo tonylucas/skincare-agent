@@ -7,8 +7,10 @@ import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
 import { FormLabel } from "@/components/FormLabel";
 import { Note } from "@/components/Note";
+import { ProfileFields } from "@/components/ProfileFields";
 import { Sheet } from "@/components/Sheet";
 import { useSaveContext } from "@/hooks/homeContext";
+import { joinCity, splitCity } from "@/lib/profileCity";
 import { useHealthConsent } from "@/lib/session";
 
 // Same ceiling as the API (MAX_TEXT): the input stops there instead of a 422.
@@ -45,53 +47,41 @@ function ContextForm({
   hint,
 }: Omit<ContextSheetProps, "visible">) {
   const save = useSaveContext();
-  const [draft, setDraft] = useState({ symptoms, profile });
+  const [draft, setDraft] = useState({ symptoms, ...splitCity(profile) });
   // Asked once, the first time symptoms are written: the API keeps none without it.
   const needsConsent = !useHealthConsent();
   const [consent, setConsent] = useState(false);
-  const submit = () => save.mutate({ ...draft, consent: needsConsent }, { onSuccess: onClose });
+  const submit = () =>
+    save.mutate(
+      { symptoms: draft.symptoms, profile: joinCity(draft.profile, draft.city), consent: needsConsent },
+      { onSuccess: onClose },
+    );
 
   return (
     <Sheet title="Modifier mes symptômes" onClose={onClose}>
       {hint ? <Note>{hint}</Note> : null}
-      <Area
+      <FormLabel
         label="Ce que tu observes sur ta peau"
-        value={draft.symptoms}
-        onChange={(text) => setDraft((d) => ({ ...d, symptoms: text }))}
-        placeholder="Peau grasse, pores dilatés, rougeurs le soir…"
-      />
-      <Area
+        guide="Quoi, et où sur le visage ? Depuis quand ? À quel moment c’est pire : le matin, le soir, après un produit ?"
+      >
+        <Field
+          accessibilityLabel="Ce que tu observes sur ta peau"
+          value={draft.symptoms}
+          onChangeText={(text) => setDraft((d) => ({ ...d, symptoms: text }))}
+          placeholder="Petits boutons sur le menton depuis deux mois. Joues qui tiraillent après la douche."
+          maxLength={MAX_CHARS}
+          multiline
+          style={{ minHeight: 88, textAlignVertical: "top" }}
+        />
+      </FormLabel>
+      <ProfileFields
         label="Profil de peau · facultatif"
-        value={draft.profile}
-        onChange={(text) => setDraft((d) => ({ ...d, profile: text }))}
-        placeholder="Type de peau, sensibilités, allergies connues…"
+        value={draft}
+        onChange={({ profile, city }) => setDraft((d) => ({ ...d, profile, city }))}
       />
       {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
       <ErrorText error={save.error} />
       <Button label="Enregistrer" onPress={submit} disabled={needsConsent && !consent} loading={save.isPending} />
     </Sheet>
-  );
-}
-
-type AreaProps = {
-  label: string;
-  value: string;
-  onChange: (text: string) => void;
-  placeholder: string;
-};
-
-function Area({ label, value, onChange, placeholder }: AreaProps) {
-  return (
-    <FormLabel label={label}>
-      <Field
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        maxLength={MAX_CHARS}
-        multiline
-        style={{ minHeight: 88, textAlignVertical: "top" }}
-      />
-    </FormLabel>
   );
 }
