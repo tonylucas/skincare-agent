@@ -20,6 +20,9 @@ module.exports = {
         "sans-medium": ["BricolageGrotesque_500Medium"],
         "sans-semibold": ["BricolageGrotesque_600SemiBold"],
         "sans-bold": ["BricolageGrotesque_700Bold"],
+        // The mockup's titles (font-stretch 75%, weight 650): a static instance cut from the
+        // variable font, since React Native cannot set a width axis.
+        display: ["BricolageGrotesque_650Condensed"],
       },
     },
   },

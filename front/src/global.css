@@ -68,10 +68,10 @@ body {
 /* Type scale (.t-* in the mockup). Colour stays with the Text component. */
 @layer components {
   .t-display {
-    @apply font-sans-semibold text-[36px] leading-[38px] tracking-[-0.54px];
+    @apply font-display text-[36px] leading-[38px] tracking-[-0.54px];
   }
   .t-title {
-    @apply font-sans-semibold text-[30px] leading-[32px] tracking-[-0.3px];
+    @apply font-display text-[30px] leading-[32px] tracking-[-0.3px];
   }
   .t-head {
     @apply font-sans-semibold text-[21px] leading-[26px];

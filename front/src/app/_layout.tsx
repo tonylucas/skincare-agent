@@ -29,6 +29,7 @@ export default function RootLayout() {
     BricolageGrotesque_500Medium,
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_700Bold,
+    BricolageGrotesque_650Condensed: require("../../assets/fonts/BricolageGrotesque_650Condensed.ttf"),
   });
 
   useEffect(() => {

@@ -117,10 +117,13 @@ Grotesque, échelle typographique (display 36/38, title 30/32, head 21/26, body 
 callout 15/22, cap 13/18), bandelette de note en 10 segments, bandes matin (aube) et
 soir (nuit), rayons 18 (cartes), 24 (bandes), 16 (boutons).
 
-- **Largeur normale de Bricolage** pour commencer : la maquette condense les titres
-  (`font-stretch: 75%`), ce que les polices statiques ne proposent pas et que React
-  Native ne sait pas faire avec un axe variable. À revoir en générant des instances
-  statiques condensées si l'écart se voit trop.
+- **Titres condensés** : la maquette condense les titres (`font-stretch: 75%`), ce que
+  React Native ne sait pas faire avec un axe variable. `display` et `title` utilisent une
+  instance statique taillée dans la police variable de Google Fonts
+  (`assets/fonts/BricolageGrotesque_650Condensed.ttf`, famille `font-display`) :
+  `uvx --from fonttools fonttools varLib.instancer "BricolageGrotesque[opsz,wdth,wght].ttf"
+  wght=650 wdth=75 opsz=32 --static`. `head` (85 % dans la maquette) reste en largeur
+  normale.
 - **Mode sombre** : suit le système par défaut, forçable clair ou sombre depuis la page
   Compte (Système / Clair / Sombre), choix gardé sur l'appareil (AsyncStorage) et
   appliqué avant le premier affichage.
