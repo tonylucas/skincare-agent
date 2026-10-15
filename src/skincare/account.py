@@ -257,8 +257,11 @@ class Account(ABC):
         routine is never changed behind the person's back; the profile also waits for this
         account's health consent. The guest is deleted afterwards.
         """
+        mine = self.owned_products()
         for name, key in guest.owned_products().items():
-            self.own_product(name, key)
+            # A product the account already has keeps its own sheet link.
+            if name not in mine:
+                self.own_product(name, key)
         guest_routine = guest.current_version()
         if guest_routine and self.current_version() is None:
             self.save_routine(guest_routine.days)

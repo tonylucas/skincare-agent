@@ -107,10 +107,13 @@ def test_signing_in_keeps_what_the_anonymous_session_entered(client, db, monkeyp
 def test_a_taken_over_routine_fills_an_empty_account(db):
     guest = FakeDatabase()
     guest.save_routine(week("Sérum"))
+    guest.own_product("Sérum", "fiche-invité")
+    db.own_product("Sérum", "fiche-compte")
     db.write_context("", "déjà là")
     db.take_over(guest)
     assert db.current_version().products() == guest.current_version().products()
     assert db.context() == ("", "déjà là")
+    assert db.owned_products()["Sérum"] == "fiche-compte"
 
 
 def test_routine_save_and_export(client):
