@@ -67,6 +67,10 @@ plutôt que sur une intuition.
       `chunked` n'a pas de `Content-Length`). 429 avec le code `rate_limited`. Compteurs
       en mémoire du processus : à déplacer en base si l'API tourne un jour sur plusieurs
       machines.
+- [x] **Volume par compte** (15/10/2026) : 50 produits dans Mes produits (ajout, routine
+      enregistrée et reprise d'une session invitée, qui s'arrête au plafond) et 10 versions
+      de routine créées par jour UTC, essais et essais supprimés compris. Le débit ne
+      bornait pas le stockage : 30 sauvegardes par minute de 100 Ko, c'était 4 Go par jour.
 - [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
       éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
       à un compte. Voir le README.
