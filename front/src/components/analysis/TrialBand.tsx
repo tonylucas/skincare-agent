@@ -7,7 +7,7 @@ type TrialBandProps = {
   version: number;
   /** The routine's version, the one the trial is weighed against. */
   current: number | undefined;
-  /** Where its tip points along the selector, 0 to 1; none without a selector. */
+  /** Where its tip points along the selector, in px from its left edge; none without a selector. */
   caret?: number;
 };
 
@@ -19,7 +19,7 @@ export function TrialBand({ version, current, caret }: TrialBandProps) {
         <View
           aria-hidden
           className="absolute -top-1.5 -ml-1.5 h-3 w-3 rotate-45 rounded-[2px] bg-accent-soft"
-          style={{ left: `${caret * 100}%` }}
+          style={{ left: caret }}
         />
       ) : null}
       <View className="h-9 w-9 items-center justify-center rounded-full bg-accent">

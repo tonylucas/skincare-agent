@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useState } from "react";
 
 import type { StoredAnalysis } from "@/api/types";
 import { Button } from "@/components/Button";
@@ -10,7 +11,7 @@ import { Text } from "@/components/Text";
 import { Verdict } from "@/components/Verdict";
 import { useRoutineState } from "@/hooks/routineState";
 import { shortDate } from "@/lib/format";
-import { lastEvaluated } from "@/lib/versions";
+import { evaluatedVersions, selectorCells } from "@/lib/versions";
 
 import { AskField } from "./AskField";
 import { ReviewBody } from "./ReviewBody";
@@ -39,8 +40,11 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
     : analysis.baseline_version != null
       ? `Ta routine V${analysis.routine_version}, face aux symptômes notés sur la V${analysis.baseline_version}`
       : `Évaluation de ta routine V${analysis.routine_version}`;
-  const evaluated = demo ? [] : lastEvaluated(routine.analyses, versions);
-  const at = evaluated.findIndex((e) => e.version.version === analysis.routine_version);
+  const evaluated = demo ? [] : evaluatedVersions(routine.analyses, versions);
+  const cells = selectorCells(evaluated, current);
+  // Each cell's centre in the bar, by version: the trial band's tip points at the selected one.
+  const [centres, setCentres] = useState<Record<number, number>>({});
+  const shown = cells.shown.some((e) => e.version.version === analysis.routine_version);
   const askChat = () =>
     router.push({
       pathname: "/chat",
@@ -90,16 +94,18 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
       ) : (
         <VersionSelector
           entries={evaluated}
+          cells={cells}
           current={current}
           selected={analysis.routine_version}
+          onCellLayout={(v, x) => setCentres((c) => (c[v] === x ? c : { ...c, [v]: x }))}
         />
       )}
       {trial ? (
         <TrialBand
           version={analysis.routine_version}
           current={current}
-          // Points at the selected version, when the selector shows it.
-          caret={evaluated.length > 1 && at >= 0 ? (at + 0.5) / evaluated.length : undefined}
+          // Points at the selected version, when the bar shows it.
+          caret={evaluated.length > 1 && shown ? centres[analysis.routine_version] : undefined}
         />
       ) : (
         <Text variant="cap">{meta}</Text>
