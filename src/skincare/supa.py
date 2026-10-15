@@ -286,6 +286,14 @@ class Database(Account):
             "name", name
         ).execute()
 
+    def owned_products(self) -> dict[str, str | None]:
+        rows = self._mine("user_products", "name, product_key").execute().data
+        return {row["name"]: row["product_key"] for row in rows}
+
+    def delete(self) -> None:
+        # Through the account's own JWT: delete_account only ever removes the caller.
+        self.client.rpc("delete_account").execute()
+
     # -- analyses: columns for what is queried, `result` for the rest -------------
     def insert_analysis(self, analysis: Analysis) -> str:
         row = {**analysis_row(analysis), "user_id": self.user_id}

@@ -142,6 +142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Over
+         * @description After signing in from an anonymous session: keep what it entered (Account.take_over).
+         */
+        post: operations["take_over_account_take_over_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analyses": {
         parameters: {
             query?: never;
@@ -416,6 +436,11 @@ export interface components {
             morning?: components["schemas"]["RoutineItem"][];
             /** Evening */
             evening?: components["schemas"]["RoutineItem"][];
+        };
+        /** GuestIn */
+        GuestIn: {
+            /** Guest Token */
+            guest_token: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -765,6 +790,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ContextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_over_account_take_over_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestIn"];
             };
         };
         responses: {

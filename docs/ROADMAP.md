@@ -246,7 +246,11 @@ Règles déjà tranchées :
       champ de V5-C). `link-account` convertit la session sans perdre les données
       (e-mail confirmé, puis mot de passe). « Se déconnecter » disparaît du compte
       anonyme : ses données seraient perdues. « Supprimer mon compte » aussi : il n'y a
-      pas encore de compte (15/10/2026).
+      pas encore de compte (15/10/2026). Ses quotas du jour aussi (30/09/2026) : rien à
+      dépenser sans compte. Se connecter à un compte existant depuis une session anonyme
+      reprend ce qu'elle a saisi (`POST /account/take-over`, 30/09/2026) : ses produits
+      rejoignent Mes produits, sa routine et son profil seulement si le compte n'en a pas
+      (une routine existante n'est jamais changée), puis la session anonyme est supprimée.
       RLS relue pour ce cas (les anonymes ont le rôle `authenticated`) : lectures déjà
       bornées à `auth.uid()`, aucune écriture client ; seul `consume_quota`, appelable en
       RPC, laissait des anonymes créés en masse épuiser le plafond global. Il les refuse

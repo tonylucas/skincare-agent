@@ -11,9 +11,11 @@ export type Quotas = Record<QuotaKind, Quota>;
 const KINDS: QuotaKind[] = ["analyses", "chat_messages"];
 
 /** Today's remaining quota and offered credits per kind, from the `quotas_today` view (RLS). */
-export function useAccountQuotas() {
+/** `enabled` false for an anonymous session: it has no quota to spend. */
+export function useAccountQuotas(enabled = true) {
   return useQuery({
     queryKey: queryKeys.quotas,
+    enabled,
     // Analyses and chat spend quota elsewhere: refetch every time the page opens.
     staleTime: 0,
     queryFn: async (): Promise<Quotas> => {

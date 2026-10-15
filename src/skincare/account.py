@@ -92,6 +92,14 @@ class Account(ABC):
     @abstractmethod
     def disown_product(self, name: str) -> None: ...
 
+    @abstractmethod
+    def owned_products(self) -> dict[str, str | None]:
+        """Mes produits: each name, with the sheet it links to when there is one."""
+
+    @abstractmethod
+    def delete(self) -> None:
+        """The whole account: its auth user, and all its rows with it."""
+
     # -- analyses ------------------------------------------------------------------
     @abstractmethod
     def insert_analysis(self, analysis: Analysis) -> str:
@@ -240,6 +248,27 @@ class Account(ABC):
 
     def latest_analysis(self, version: int) -> Analysis | None:
         return next(iter(self.analyses(version=version, limit=1)), None)
+
+    def take_over(self, guest: Account) -> None:
+        """Bring in what an anonymous session entered before signing in to this account.
+
+        Its products always join Mes produits: a set, so nothing is overwritten. Its
+        routine and profile are taken only where this account has none, since an existing
+        routine is never changed behind the person's back; the profile also waits for this
+        account's health consent. The guest is deleted afterwards.
+        """
+        mine = self.owned_products()
+        for name, key in guest.owned_products().items():
+            # A product the account already has keeps its own sheet link.
+            if name not in mine:
+                self.own_product(name, key)
+        guest_routine = guest.current_version()
+        if guest_routine and self.current_version() is None:
+            self.save_routine(guest_routine.days)
+        symptoms, profile = guest.context()
+        if (symptoms or profile) and self.health_consent and self.context() == ("", ""):
+            self.write_context(symptoms, profile)
+        guest.delete()
 
     def export(self) -> Store:
         """Everything the account holds, in one document (GDPR portability)."""

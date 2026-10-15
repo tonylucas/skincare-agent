@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from conftest import FakeDatabase
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from test_agent import FakeLLM as AgentLLM
@@ -81,6 +82,38 @@ def test_symptoms_wait_for_the_health_consent(client, db):
     assert refused.status_code == 403 and refused.json()["code"] == "consent_required"
     assert db.context() == ("", "")
     assert client.put("/context", json={"symptoms": " ", "profile": ""}).status_code == 204
+
+
+def test_signing_in_keeps_what_the_anonymous_session_entered(client, db, monkeypatch):
+    guest = FakeDatabase()
+    guest.anonymous = True
+    guest.save_routine(week("Sérum", "Crème"))
+    guest.own_product("Masque")
+    guest.write_context("rougeurs", "peau mixte")
+    db.save_routine(week("Nettoyant"))
+    tokens = {"invité": guest, "autre": FakeDatabase()}
+    monkeypatch.setattr(supa, "from_access_token", tokens.__getitem__, raising=False)
+
+    assert client.post("/account/take-over", json={"guest_token": "invité"}).status_code == 204
+    assert {"Sérum", "Crème", "Masque", "Nettoyant"} <= set(db.owned_products())
+    assert [v.version for v in db.versions()] == [1]  # the account's routine is untouched
+    assert db.context() == ("rougeurs", "peau mixte")  # it had none
+    assert guest.deleted
+
+    # A real account's token never merges into another one.
+    assert client.post("/account/take-over", json={"guest_token": "autre"}).status_code == 422
+
+
+def test_a_taken_over_routine_fills_an_empty_account(db):
+    guest = FakeDatabase()
+    guest.save_routine(week("Sérum"))
+    guest.own_product("Sérum", "fiche-invité")
+    db.own_product("Sérum", "fiche-compte")
+    db.write_context("", "déjà là")
+    db.take_over(guest)
+    assert db.current_version().products() == guest.current_version().products()
+    assert db.context() == ("", "déjà là")
+    assert db.owned_products()["Sérum"] == "fiche-compte"
 
 
 def test_routine_save_and_export(client):

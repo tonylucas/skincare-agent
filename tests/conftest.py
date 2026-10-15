@@ -38,6 +38,7 @@ class FakeDatabase(Account):
         self.granted = {"analyses": 0, "chat_messages": 0}
         self.jobs: list[AnalysisJob] = []
         self.health_consent = True
+        self.deleted = False
 
     def detached(self) -> FakeDatabase:
         return self
@@ -106,6 +107,12 @@ class FakeDatabase(Account):
     def disown_product(self, name: str) -> None:
         self.owned.discard(name)
         self.product_keys.pop(name, None)
+
+    def owned_products(self) -> dict[str, str | None]:
+        return {name: self.product_keys.get(name) for name in self.owned}
+
+    def delete(self) -> None:
+        self.deleted = True
 
     def insert_analysis(self, analysis: Analysis) -> str:
         # Same foreign key as the table: an analysis needs an existing version.

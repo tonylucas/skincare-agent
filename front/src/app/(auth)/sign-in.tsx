@@ -14,6 +14,7 @@ import { FormLabel } from "@/components/FormLabel";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { takeOver } from "@/hooks/takeOver";
 import { useCaptcha } from "@/lib/captcha";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -24,19 +25,23 @@ const LEGAL_LINKS = [
 ] as const;
 
 export default function SignIn() {
-  const anonymous = useSession().session?.user.is_anonymous;
+  const { session } = useSession();
+  const anonymous = session?.user.is_anonymous;
+  // Kept before the sign-in replaces it: its entries join the account (takeOver).
+  const guest = anonymous ? session : null;
   const captcha = useCaptcha();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const signIn = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
         options: { captchaToken: await captcha() },
       });
       if (error) throw error;
+      if (guest) await takeOver(guest, data.user);
     },
     // Success needs nothing here: the root guard switches to the app once the session lands.
     onError: (error) => {
@@ -90,7 +95,9 @@ export default function SignIn() {
       <Text variant="display">Content de te revoir.</Text>
       <Text tone="ink2">Connecte-toi avec ton e-mail et ton mot de passe.</Text>
       {anonymous ? (
-        <Text variant="cap">Ce que tu as saisi sans compte ne sera pas repris dans ton compte.</Text>
+        <Text variant="cap">
+          Les produits saisis sans compte s’ajoutent aux tiens. Ta routine et ton profil ne sont pas remplacés.
+        </Text>
       ) : null}
       <FormLabel label="E-mail">
         <Field
