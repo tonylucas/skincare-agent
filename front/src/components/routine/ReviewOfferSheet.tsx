@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { Modal, Text as NativeText, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -6,22 +5,21 @@ import { Fine } from "@/components/Fine";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
-import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useSession } from "@/lib/session";
 
 export type SavedRoutine = { version: number; added: number; removed: number };
 
-type ReviewOfferSheetProps = { saved: SavedRoutine; onClose: () => void };
+type ReviewOfferSheetProps = {
+  saved: SavedRoutine;
+  /** Launched by the screen: this sheet unmounts at once, and the run's callbacks with it. */
+  onEvaluate: () => void;
+  onClose: () => void;
+};
 
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
 /** V2-Proposer-feuille: right after « Enregistrer », evaluate the new version in one tap. */
-export function ReviewOfferSheet({ saved: { version, added, removed }, onClose }: ReviewOfferSheetProps) {
-  // A shortcut to Ma peau's « Évaluer ma routine »: the run opens over Ma peau, where back leads.
-  const { launch } = useLaunchAnalysis((href) => {
-    router.navigate("/");
-    router.push(href);
-  });
+export function ReviewOfferSheet({ saved: { version, added, removed }, onEvaluate, onClose }: ReviewOfferSheetProps) {
   const { session } = useSession();
   const quotas = useAccountQuotas(!session?.user.is_anonymous);
   // Credits are spent once the day's quota is used up.
@@ -43,7 +41,7 @@ export function ReviewOfferSheet({ saved: { version, added, removed }, onClose }
             label={`Évaluer ma routine V${version}`}
             onPress={() => {
               onClose();
-              launch("review");
+              onEvaluate();
             }}
           />
           <Button label="Plus tard" variant="quiet" onPress={onClose} />

@@ -19,6 +19,7 @@ import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { hasActiveProduct } from "@/hooks/homeSummary";
+import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
@@ -30,6 +31,11 @@ export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const { trials, latestOf, baseline } = useRoutineState();
   const [saved, setSaved] = useState<SavedRoutine | null>(null);
+  // The sheet's shortcut to Ma peau's « Évaluer ma routine »: the run opens over Ma peau, where back leads.
+  const { launch } = useLaunchAnalysis((href) => {
+    router.navigate("/");
+    router.push(href);
+  });
   const [choice, setChoice] = useState<DayChoice>("all");
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
@@ -108,7 +114,7 @@ export default function Routine() {
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
       {/* A review needs a symptom analysis to be judged against, and a product to look at. */}
       {saved && baseline && hasActiveProduct(current) ? (
-        <ReviewOfferSheet saved={saved} onClose={() => setSaved(null)} />
+        <ReviewOfferSheet saved={saved} onEvaluate={() => launch("review")} onClose={() => setSaved(null)} />
       ) : null}
     </Screen>
   );
