@@ -2,13 +2,15 @@ import { Pressable, View } from "react-native";
 
 import { Plate } from "@/components/Plate";
 import { Text } from "@/components/Text";
+import { summarizeObserved } from "@/lib/concerns";
 
-type ObservedRowProps = { symptoms: string; onEdit: () => void };
+type ObservedRowProps = { concerns: readonly string[]; symptoms: string; onEdit: () => void };
 
-/** "Ce que tu observes": the saved symptoms, and "Modifier" to open the edit sheet. */
-export function ObservedRow({ symptoms, onEdit }: ObservedRowProps) {
-  const empty = !symptoms.trim();
-  const shown = empty ? "Rien de noté pour l’instant" : symptoms;
+/** "Ce que tu observes": the checked chips and the note, and "Modifier" to open the edit sheet. */
+export function ObservedRow({ concerns, symptoms, onEdit }: ObservedRowProps) {
+  const summary = summarizeObserved(concerns, symptoms);
+  const empty = !summary;
+  const shown = empty ? "Rien de noté pour l’instant" : summary;
   return (
     <Plate>
       <Pressable

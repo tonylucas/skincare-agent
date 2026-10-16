@@ -72,10 +72,10 @@ describe("hasActiveProduct", () => {
 describe("isUpToDate", () => {
   const latest = {
     routine_version: 1,
-    symptoms: "Rougeurs ",
+    symptoms: "Rougeurs\nSurtout le matin",
     profile: "Peau sèche",
   } as StoredAnalysis;
-  const same = { symptoms: "Rougeurs", profile: "Peau sèche" };
+  const same = { concerns: ["redness" as const], symptoms: "Surtout le matin ", profile: "Peau sèche" };
 
   it("is true for the same version, symptoms and profile", () => {
     expect(isUpToDate(latest, 1, same)).toBe(true);
@@ -83,7 +83,8 @@ describe("isUpToDate", () => {
 
   it("is false once the routine, the symptoms or the profile changed", () => {
     expect(isUpToDate(latest, 2, same)).toBe(false);
-    expect(isUpToDate(latest, 1, { ...same, symptoms: "Rougeurs, boutons" })).toBe(false);
+    expect(isUpToDate(latest, 1, { ...same, symptoms: "Le soir" })).toBe(false);
+    expect(isUpToDate(latest, 1, { ...same, concerns: ["redness", "breakouts"] })).toBe(false);
     expect(isUpToDate(latest, 1, { ...same, profile: "Peau mixte" })).toBe(false);
   });
 

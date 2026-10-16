@@ -116,7 +116,7 @@ export default function Account() {
       ) : null}
 
       {sheet === "profile" && context.data ? (
-        <ProfileSheet profile={profile} symptoms={context.data.symptoms} onClose={() => setSheet(null)} />
+        <ProfileSheet context={context.data} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === "delete" ? <DeleteSheet onClose={() => setSheet(null)} /> : null}
     </Screen>

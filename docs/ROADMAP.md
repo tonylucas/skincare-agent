@@ -238,6 +238,14 @@ Règles déjà tranchées :
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé. Rien à relancer
         tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).
+  - [x] « Ce que tu observes » en pastilles (16/10/2026, TAC-164, maquette V2F-01u) : 7
+        pastilles cochables (`profiles.concerns`, clés fixes vérifiées par un `check`) et
+        un texte libre facultatif de 500 caractères (`profiles.symptoms`, gardé tel quel
+        pour les données existantes). L'analyse reçoit les libellés puis le texte
+        (`describe_symptoms`, refait côté front dans `lib/concerns.ts` pour savoir si la
+        dernière analyse est à jour) : prompts Langfuse inchangés. Migration poussée le
+        16/10/2026 ; l'API doit être déployée avant le front. Reste : le refus pour signe
+        médical sur ce texte (étape 4 de GUARDRAILS.md, toujours à faire).
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

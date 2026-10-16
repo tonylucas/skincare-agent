@@ -1,20 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 
+import type { Concern } from "@/lib/concerns";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
 import { readError } from "./readError";
 
-export type Profile = { symptoms: string; profile: string };
+export type Profile = { concerns: Concern[]; symptoms: string; profile: string };
 
-/** The two free texts (RLS returns only this user's row); empty before the first save. */
+/** The checked concerns and the two free texts (RLS returns only this user's row); empty before the first save. */
 export function useProfile() {
   return useQuery({
     queryKey: queryKeys.profile,
     queryFn: async (): Promise<Profile> => {
-      const { data, error } = await supabase.from("profiles").select("symptoms, profile:about").maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("concerns, symptoms, profile:about").maybeSingle();
       if (error) throw readError();
-      return data ?? { symptoms: "", profile: "" };
+      // The table's check holds the same keys as Concern.
+      return data ? { ...data, concerns: data.concerns as Concern[] } : { concerns: [], symptoms: "", profile: "" };
     },
   });
 }

@@ -1,4 +1,7 @@
 import type { Adjustment, RoutineVersion, StoredAnalysis } from "@/api/types";
+import { describeSymptoms } from "@/lib/concerns";
+
+import type { Profile } from "./useProfile";
 
 const PRIORITY_RANK: Record<Adjustment["priority"], number> = {
   haute: 0,
@@ -48,12 +51,12 @@ export function reviewBaseline(
 export function isUpToDate(
   latest: StoredAnalysis | null,
   currentVersion: number | null,
-  context: { symptoms: string; profile: string },
+  context: Profile,
 ): boolean {
   return (
     !!latest &&
     latest.routine_version === currentVersion &&
-    latest.symptoms.trim() === context.symptoms.trim() &&
+    latest.symptoms.trim() === describeSymptoms(context.concerns, context.symptoms) &&
     (latest.profile ?? "").trim() === context.profile.trim()
   );
 }
