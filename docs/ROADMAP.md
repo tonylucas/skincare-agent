@@ -214,9 +214,8 @@ Règles déjà tranchées :
         compte alors parmi « Les jours qui changent ». Un produit retiré reste affiché, barré
         avec « Remettre », jusqu'à l'enregistrement. « Tester une variante » ouvre un
         essai à part (`/trial`), évalué contre la dernière analyse de symptômes sans
-        toucher à la routine ; son évaluation se termine sur « En faire ma routine
-        actuelle », « Garder la Vn » ou « Supprimer ». Un essai non évalué se rouvre et se
-        remplace à l'enregistrement. La routine actuelle est la dernière version adoptée
+        toucher à la routine ; son évaluation se termine sur « Adopter » ou « Abandonner
+        l'essai » (16/10/2026, voir plus bas). La routine actuelle est la dernière version adoptée
         (`routine_versions.adopted_at`), un essai supprimé l'est en douceur (`deleted_at`,
         les numéros ne bougent pas). Le résultat d'une analyse montre 4 versions évaluées
         au plus pour passer de l'une à l'autre, la plus récente à droite et la routine
@@ -231,8 +230,7 @@ Règles déjà tranchées :
         titre condensé et la croix, glisser l'en-tête vers le bas pour fermer ; plus de
         cadre autour de l'écran ni de produits entourés, mais « Nouveau » et « Retiré » sur
         la ligne ; barre d'actions fixe sous un filet. Son résultat reste une page normale
-        (retour « Ma peau ») : flacon sur les essais du sélecteur, essai choisi en accent,
-        bandeau « Essai Vn, pas encore ta routine » pointé vers lui. Fermer l'essai, par la croix, le glissement ou le retour,
+        (retour « Ma peau »). Fermer l'essai, par la croix, le glissement ou le retour,
         jette le brouillon non enregistré. Le jour s'y choisit par la même pastille que
         dans Routine (15/10/2026).
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
@@ -249,6 +247,21 @@ Règles déjà tranchées :
         dernière analyse est à jour) : prompts Langfuse inchangés. Migration poussée le
         16/10/2026 ; l'API doit être déployée avant le front. Reste : le refus pour signe
         médical sur ce texte (étape 4 de GUARDRAILS.md, toujours à faire).
+  - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026, TAC-165,
+        maquettes V2F-04 à 06) : l'évaluation d'un essai se termine sur « Adopter » ou
+        « Abandonner l'essai », sans sélecteur de versions, bandeau ni retour (le geste et
+        le retour Android sont bloqués jusqu'au choix). Son analyse s'attend sur place, sans
+        « Réduire » ni « Continuer en arrière-plan » : son résultat n'est accessible nulle
+        part ailleurs, et Ma peau ne parle jamais d'essai (pas même d'un essai échoué). Plus de « Garder pour
+        plus tard », d'essai rouvert ni de liste « Tes essais » ; quitter un essai modifié
+        demande confirmation (V2F-04b, par la croix ou le glissement). Le front ne lit plus
+        que les versions adoptées : Mes produits, l'historique et le sélecteur ne
+        connaissent plus d'essai. Tout enregistrement abandonne les essais restés en attente
+        (application fermée avant de choisir). Migration `abandon_pending_trials` : les
+        essais en attente en base sont abandonnés (`deleted_at`), 3 sur le projet distant
+        au 16/10/2026. Reste : la pousser au déploiement de l'API ; le retour Android ou du
+        navigateur quitte l'essai sans confirmation ; libellés « Essayer un changement » et
+        « Comparer » (TAC-166) ; écran de comparaison (TAC-169).
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

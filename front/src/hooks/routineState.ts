@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import type { RoutineVersion, StoredAnalysis } from "@/api/types";
-import { currentOf, latestByVersion, routineAnalyses, trialsOf } from "@/lib/versions";
+import { currentOf } from "@/lib/versions";
 
 import { latestAnalysis, reviewBaseline } from "./homeSummary";
 import { useAnalyses } from "./useAnalyses";
@@ -12,13 +12,9 @@ export type RoutineState = {
   versions: RoutineVersion[];
   /** "Ma routine actuelle": the latest adopted version. */
   current: RoutineVersion | undefined;
-  /** Never adopted versions, newest first. */
-  trials: RoutineVersion[];
-  /** The analyses of the versions still there: a deleted trial's go with it. */
+  /** The analyses of the routine's versions: a trial's evaluation is never listed. */
   analyses: StoredAnalysis[];
-  /** The latest analysis of each version. */
-  latestOf: Map<number, StoredAnalysis>;
-  /** The latest analysis of the routine's history: a trial's evaluation shows with the trial. */
+  /** The latest of them. */
   latest: StoredAnalysis | null;
   /** What a review is judged against, as the API's `last_symptom_analysis()`. */
   baseline: StoredAnalysis | null;
@@ -35,10 +31,8 @@ export function routineState(
   return {
     versions: [...all],
     current: currentOf(all),
-    trials: trialsOf(all),
     analyses: live,
-    latestOf: latestByVersion(live),
-    latest: latestAnalysis(routineAnalyses(live, all)),
+    latest: latestAnalysis(live),
     baseline: reviewBaseline(live),
   };
 }

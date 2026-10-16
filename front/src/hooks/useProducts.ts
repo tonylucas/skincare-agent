@@ -6,7 +6,7 @@ import { groupProducts, type Source } from "@/lib/products";
 import { queryKeys } from "@/lib/queryKeys";
 import { toWeek } from "@/lib/routine";
 import { supabase } from "@/lib/supabase";
-import { currentOf, trialsOf } from "@/lib/versions";
+import { currentOf } from "@/lib/versions";
 
 import { readError } from "./readError";
 import { useRoutineVersions } from "./useRoutineVersions";
@@ -23,18 +23,12 @@ export function useOwnedProducts() {
   });
 }
 
-/**
- * Mes produits, grouped: the stored list plus what the routine and the live trials hold
- * (a trial may still carry a name an analysis replaced in the list).
- */
+/** Mes produits, grouped: the stored list plus what the routine holds. */
 export function useProducts() {
   const owned = useOwnedProducts();
   const versions = useRoutineVersions();
   const current = currentOf(versions.data ?? []);
-  const sources: Source[] = [
-    ...(current ? [{ version: current.version, trial: false, week: toWeek(current.days) }] : []),
-    ...trialsOf(versions.data ?? []).map((v) => ({ version: v.version, trial: true, week: toWeek(v.days) })),
-  ];
+  const sources: Source[] = current ? [{ version: current.version, week: toWeek(current.days) }] : [];
   const ready = !!owned.data && !!versions.data;
   return {
     groups: ready ? groupProducts(owned.data!.map((row) => row.name), sources) : null,

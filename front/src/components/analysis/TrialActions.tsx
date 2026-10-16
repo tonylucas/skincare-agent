@@ -1,75 +1,44 @@
-import { router } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, Text as NativeText, View } from "react-native";
+import { router, useNavigation } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
+import { useRef } from "react";
 
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
-import { Icon } from "@/components/Icon";
-import { Sheet } from "@/components/Sheet";
-import { Text } from "@/components/Text";
-import { useAdoptVersion, useDeleteTrial } from "@/hooks/versionMutations";
+import { useAbandonTrial, useAdoptVersion } from "@/hooks/versionMutations";
 
-type TrialActionsProps = { trial: number; current: number | undefined };
-
-// Back to the tab under the modal, rather than a second Routine stacked on top.
-const toRoutine = () => router.dismissTo("/routine");
-
-/** Under a trial's evaluation: adopt it, keep the routine, or delete the trial. */
-export function TrialActions({ trial, current }: TrialActionsProps) {
+/**
+ * Under a trial's evaluation (V2F-05): adopt it or abandon it, nothing else. Until one is
+ * chosen, the screen cannot be left (back gesture, Android back): a trial is never pending.
+ */
+export function TrialActions({ trial }: { trial: number }) {
   const adopt = useAdoptVersion();
-  const [confirm, setConfirm] = useState(false);
+  const abandon = useAbandonTrial();
+  const navigation = useNavigation();
+  const decided = useRef(false);
+  usePreventRemove(true, ({ data }) => {
+    if (decided.current) navigation.dispatch(data.action);
+  });
+  const toRoutine = () => {
+    decided.current = true;
+    router.dismissTo("/routine");
+  };
   return (
     <>
-      <ErrorText error={adopt.error} />
+      <ErrorText error={adopt.error ?? abandon.error} />
       <Button
-        label="En faire ma routine actuelle"
+        label="Adopter"
+        // Back to the tab under the modal, rather than a second Routine stacked on top.
         onPress={() => adopt.mutate(trial, { onSuccess: toRoutine })}
         loading={adopt.isPending}
+        disabled={abandon.isPending}
       />
-      <View className="flex-row gap-2">
-        <View className="flex-1">
-          <Button label={current ? `Garder la V${current}` : "Garder ma routine"} variant="soft" onPress={toRoutine} />
-        </View>
-        <View className="flex-1">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Supprimer l’essai V${trial}`}
-            onPress={() => setConfirm(true)}
-            className="min-h-[54px] w-full flex-row items-center justify-center gap-2 rounded-2xl bg-sunken px-5 active:opacity-80"
-          >
-            <Icon name="trash" size={20} className="text-low" />
-            <NativeText className="font-sans-semibold text-[17px] leading-[22px] text-low">Supprimer</NativeText>
-          </Pressable>
-        </View>
-      </View>
-      {confirm ? <DeleteTrialSheet trial={trial} onClose={() => setConfirm(false)} /> : null}
+      <Button
+        label="Abandonner l’essai"
+        variant="quiet"
+        onPress={() => abandon.mutate(trial, { onSuccess: toRoutine })}
+        loading={abandon.isPending}
+        disabled={adopt.isPending}
+      />
     </>
-  );
-}
-
-function DeleteTrialSheet({ trial, onClose }: { trial: number; onClose: () => void }) {
-  const remove = useDeleteTrial();
-  return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Sheet title={`Supprimer l’essai V${trial} ?`} onClose={onClose}>
-        <Text variant="callout" tone="ink2">
-          Il disparaît de tes listes, avec son évaluation. Les autres versions gardent leur numéro.
-        </Text>
-        <ErrorText error={remove.error} />
-        {/* Button has no destructive variant: same .btn geometry, in the low colour. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Supprimer la V${trial}`}
-          accessibilityState={{ busy: remove.isPending, disabled: remove.isPending }}
-          disabled={remove.isPending}
-          onPress={() => remove.mutate(trial, { onSuccess: toRoutine })}
-          className="min-h-[54px] w-full flex-row items-center justify-center gap-2 rounded-2xl bg-low px-5 active:opacity-80"
-        >
-          {remove.isPending ? <ActivityIndicator className="text-on-ink" /> : <Icon name="trash" size={20} className="text-on-ink" />}
-          <NativeText className="font-sans-semibold text-[17px] leading-[22px] text-on-ink">{`Supprimer la V${trial}`}</NativeText>
-        </Pressable>
-        <Button label={`Garder la V${trial}`} variant="quiet" onPress={onClose} />
-      </Sheet>
-    </Modal>
   );
 }

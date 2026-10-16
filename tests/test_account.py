@@ -92,17 +92,18 @@ def test_a_trial_leaves_the_routine_until_adopted(db):
     assert db.routine().version == 1
 
 
-def test_editing_a_trial_replaces_it_unless_it_was_evaluated(db):
+def test_a_save_abandons_the_trial_left_pending(db):
     db.save_routine(week(morning=["A"]))
     db.save_routine(week(morning=["B"]), trial=True)
+    db.record_analysis(Analysis(kind="review", routine_version=2, symptoms="x"))
 
-    assert db.save_routine(week(morning=["B"]), trial=True, replaces=2) == 2
-    assert db.save_routine(week(morning=["C"]), trial=True, replaces=2) == 3
-    assert db.version(2) is None  # deleted, and 3 keeps its number
-
-    db.record_analysis(Analysis(kind="review", routine_version=3, symptoms="x"))
-    assert db.save_routine(week(morning=["D"]), trial=True, replaces=3) == 4
-    assert db.version(3) is not None
+    # The app closed before adopting or abandoning it: the next trial abandons it.
+    assert db.save_routine(week(morning=["C"]), trial=True) == 3
+    assert db.version(2) is None
+    # A routine change too, and the routine itself stays.
+    assert db.save_routine(week(morning=["D"])) == 4
+    assert db.version(3) is None
+    assert db.version(1) is not None
 
 
 def test_a_stored_rename_onto_a_name_already_there_leaves_it_once(db):

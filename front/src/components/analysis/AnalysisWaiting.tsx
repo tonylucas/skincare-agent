@@ -20,6 +20,8 @@ type AnalysisWaitingProps = {
   stage?: number;
   /** The example routine's run: nothing is stored, so no footer (leave in background, kept in Ma peau). */
   demo?: boolean;
+  /** A trial's run: waited for on screen, its result is only shown at the end. */
+  trial?: boolean;
   onLeave: () => void;
 };
 
@@ -55,18 +57,19 @@ export function AnalysisWaiting({
   baselineDate,
   stage = 0,
   demo = false,
+  trial = false,
   onLeave,
 }: AnalysisWaitingProps) {
   return (
     <Screen
-      header={
-        <Header>
-          <BackLink label="Réduire" direction="down" onPress={onLeave} />
-        </Header>
-      }
+      header={<Header>{trial ? null : <BackLink label="Réduire" direction="down" onPress={onLeave} />}</Header>}
       contentClassName="gap-7 pt-7"
       footer={
-        demo ? undefined : (
+        demo ? undefined : trial ? (
+          <Fine className="justify-center" textClassName="text-center">
+            Environ une minute. Reste sur cet écran : tu choisiras ensuite d’adopter cet essai ou de l’abandonner.
+          </Fine>
+        ) : (
           <>
             {/* The mockup promises a notification; there is none yet, the store keeps the result. */}
             <Fine className="justify-center" textClassName="text-center">

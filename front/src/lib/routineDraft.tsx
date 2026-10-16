@@ -2,14 +2,11 @@ import { createContext, useContext, useState, type Dispatch, type ReactNode, typ
 
 import type { Draft, Week } from "./routine";
 
-/** A trial being edited: a new one (`replaces` null) or a saved, unevaluated one. */
-export type TrialDraft = { replaces: number | null; week: Week };
-
 type DraftState = {
   draft: Draft | null;
   setDraft: Dispatch<SetStateAction<Draft | null>>;
-  trial: TrialDraft | null;
-  setTrial: Dispatch<SetStateAction<TrialDraft | null>>;
+  trial: Week | null;
+  setTrial: Dispatch<SetStateAction<Week | null>>;
 };
 
 const DraftContext = createContext<DraftState>({
@@ -26,7 +23,7 @@ const DraftContext = createContext<DraftState>({
  */
 export function RoutineDraftProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [trial, setTrial] = useState<TrialDraft | null>(null);
+  const [trial, setTrial] = useState<Week | null>(null);
   return <DraftContext.Provider value={{ draft, setDraft, trial, setTrial }}>{children}</DraftContext.Provider>;
 }
 

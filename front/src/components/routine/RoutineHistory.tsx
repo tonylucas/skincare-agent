@@ -12,7 +12,7 @@ type RoutineHistoryProps = { versions: RoutineVersion[]; visible: boolean; onClo
 const countProducts = (version: RoutineVersion) =>
   new Set(Object.values(toWeek(version.days)).flatMap((d) => [...d.morning, ...d.evening].map((i) => i.name))).size;
 
-/** "Historique des versions": read-only, newest first, the routine and the trials named. */
+/** "Historique des versions": read-only, newest first, the routine named. */
 export function RoutineHistory({ versions, visible, onClose }: RoutineHistoryProps) {
   const current = currentOf(versions)?.version;
   return (
@@ -23,7 +23,7 @@ export function RoutineHistory({ versions, visible, onClose }: RoutineHistoryPro
             {[...versions].reverse().map((version) => {
               const count = countProducts(version);
               const kind =
-                version.version === current ? "ta routine actuelle" : version.adopted_at ? "ancienne routine" : "essai";
+                version.version === current ? "ta routine actuelle" : "ancienne routine";
               return (
                 <PlateRow
                   key={version.version}

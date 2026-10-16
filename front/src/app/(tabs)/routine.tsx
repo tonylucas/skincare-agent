@@ -13,7 +13,6 @@ import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
 import { ProductsButton } from "@/components/routine/ProductsButton";
 import { ReviewOfferSheet, type SavedRoutine } from "@/components/routine/ReviewOfferSheet";
-import { TrialList } from "@/components/routine/TrialList";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useUndo } from "@/components/UndoToast";
@@ -25,10 +24,10 @@ import { DAYS } from "@/lib/days";
 import { longDate } from "@/lib/format";
 import { isEmptyWeek, productChanges, type Scope } from "@/lib/routine";
 
-/** Ma routine (V3, option A): the current routine in steps, then the trials kept apart. */
+/** Ma routine: the current routine in steps; a change is tried apart (/trial). */
 export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
-  const { trials, latestOf, baseline } = useRoutineState();
+  const { baseline } = useRoutineState();
   const [saved, setSaved] = useState<SavedRoutine | null>(null);
   // The sheet's shortcut to Ma peau's « Évaluer ma routine »: the run opens over Ma peau, where back leads.
   const { launch } = useLaunchAnalysis((href) => {
@@ -112,7 +111,6 @@ export default function Routine() {
       {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
       <DayScope value={choice} onChange={setChoice} week={week} />
       <RoutineEditor week={week} edit={undo.edit} day={day} saved={stored} />
-      <TrialList trials={trials} evaluations={latestOf} />
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
       {/* A review needs a symptom analysis to be judged against, and a product to look at. */}
       {saved && baseline && hasActiveProduct(current) ? (

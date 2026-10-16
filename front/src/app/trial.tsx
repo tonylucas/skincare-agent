@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, Text as NativeText, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
@@ -9,6 +9,8 @@ import { DayScope } from "@/components/routine/DayScope";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { TrialSheet } from "@/components/routine/TrialSheet";
 import { Screen } from "@/components/Screen";
+import { Sheet } from "@/components/Sheet";
+import { Text } from "@/components/Text";
 import { useUndo } from "@/components/UndoToast";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { useRoutineVersions } from "@/hooks/useRoutineVersions";
@@ -20,43 +22,38 @@ import { useDraftState } from "@/lib/routineDraft";
 import { currentOf } from "@/lib/versions";
 
 /**
- * V3-A2, a trial apart from the routine, in a sheet over it: /trial starts one from the
- * routine, /trial?version=N reopens a saved trial not yet evaluated. Saving never adopts it.
+ * V2F-04, a trial apart from the routine, in a sheet over it. It is only saved to be
+ * evaluated, and then adopted or abandoned: leaving drops it (V2F-04b asks first).
  */
 export default function Trial() {
-  const { version } = useLocalSearchParams<{ version?: string }>();
-  const replaces = version ? Number(version) : null;
   const versions = useRoutineVersions();
   const { trial, setTrial } = useDraftState();
   const [choice, setChoice] = useState<Scope>("all");
+  const [quitting, setQuitting] = useState(false);
   // Set once saved: the screen is leaving, the draft must not start again behind it.
   const [left, setLeft] = useState(false);
   const saveTrial = useSaveTrial();
   const { launch, starting } = useLaunchAnalysis(router.replace);
 
   const current = currentOf(versions.data ?? []);
-  const reopened = replaces !== null ? versions.data?.find((v) => v.version === replaces) : undefined;
   const from = toWeek(current?.days);
-  // What the trial held before these edits: its removals stay shown until saved.
-  const saved = toWeek((reopened ?? current)?.days);
 
-  // The draft starts from the reopened trial, or the routine.
+  // The draft starts from the routine.
   useEffect(() => {
-    if (left || !versions.data || trial?.replaces === replaces) return;
-    setTrial({ replaces, week: toWeek((reopened ?? current)?.days) });
-  }, [left, versions.data, replaces, reopened, current, trial?.replaces, setTrial]);
+    if (left || !versions.data || trial) return;
+    setTrial(toWeek(current?.days));
+  }, [left, versions.data, current, trial, setTrial]);
   // Leaving drops the unsaved draft, by the cross as by a swipe down or the back button.
   useEffect(() => () => setTrial(null), [setTrial]);
 
-  const edit = (next: Week) => setTrial({ replaces, week: next });
-  const undo = useUndo(trial?.week ?? from, edit);
+  const undo = useUndo(trial ?? from, setTrial);
 
   const close = () => {
     if (router.canGoBack()) router.back();
     else router.dismissTo("/routine");
   };
 
-  if (left || !trial || trial.replaces !== replaces) {
+  if (left || !trial) {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
         <ActivityIndicator accessibilityLabel="Chargement de l’essai" />
@@ -64,31 +61,28 @@ export default function Trial() {
     );
   }
 
-  const week = trial.week;
+  const week: Week = trial;
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
   const unchanged = sameWeek(week, from);
-  const busy = saveTrial.isPending || starting;
 
-  const save = (then: (version: number) => void) =>
-    saveTrial.mutate(
-      { days: week, replaces },
-      {
-        onSuccess: ({ version }) => {
-          if (version === null) return;
-          setLeft(true);
-          setTrial(null);
-          then(version);
-        },
+  const evaluate = () =>
+    saveTrial.mutate(week, {
+      onSuccess: ({ version }) => {
+        if (version === null) return;
+        setLeft(true);
+        setTrial(null);
+        launch("review", version);
       },
-    );
+    });
 
   return (
     <TrialSheet
-      title={replaces ? `Essai V${replaces}` : "Nouvel essai"}
+      title="Nouvel essai"
       subtitle={`À partir de la V${current?.version ?? 1}, ta routine actuelle`}
       note="Change des produits ou leur ordre. Ta routine ne bouge pas tant que tu n’adoptes pas cet essai."
-      onClose={close}
-      closeLabel="Fermer l’essai sans l’enregistrer"
+      onClose={() => (unchanged ? close() : setQuitting(true))}
+      confirmClose={!unchanged}
+      closeLabel="Quitter l’essai"
     >
       <Screen
         topInset={false}
@@ -105,20 +99,42 @@ export default function Trial() {
             ) : null}
             <Button
               label="Évaluer cet essai"
-              onPress={() => save((v) => launch("review", v))}
+              onPress={evaluate}
               disabled={unchanged || !hasActiveProduct({ version: 0, days: week })}
-              loading={busy}
+              loading={saveTrial.isPending || starting}
             />
-            <Button label="Garder pour plus tard" variant="quiet" onPress={() => save(close)} disabled={unchanged || busy} />
           </>
         }
       >
         <DayScope value={choice} onChange={setChoice} week={week} />
-        <RoutineEditor week={week} edit={undo.edit} day={day} saved={saved} from={from} trial />
+        <RoutineEditor week={week} edit={undo.edit} day={day} saved={from} from={from} trial />
         <Fine icon="info">
           {`Les différences avec la V${current?.version ?? 1} sont signalées.${day ? "" : " Glisse la poignée pour changer l’ordre."}`}
         </Fine>
       </Screen>
+      {quitting ? <QuitSheet onStay={() => setQuitting(false)} onQuit={close} /> : null}
     </TrialSheet>
+  );
+}
+
+/** V2F-04b: leaving a trial with changes loses them, so it asks first. */
+function QuitSheet({ onStay, onQuit }: { onStay: () => void; onQuit: () => void }) {
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onStay}>
+      <Sheet title="Quitter l’essai ?" onClose={onStay}>
+        <Text tone="ink2">Tes changements dans cet essai ne seront pas gardés. Ta routine actuelle ne change pas.</Text>
+        <View className="gap-1.5">
+          <Button label="Continuer l’essai" onPress={onStay} />
+          {/* Button has no destructive quiet variant: the same .btn.quiet, in the low colour. */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onQuit}
+            className="min-h-11 w-full items-center justify-center px-5 active:opacity-70"
+          >
+            <NativeText className="font-sans-medium text-[16px] text-low">Quitter sans garder</NativeText>
+          </Pressable>
+        </View>
+      </Sheet>
+    </Modal>
   );
 }

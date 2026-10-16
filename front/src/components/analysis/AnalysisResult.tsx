@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { useState } from "react";
 
 import type { StoredAnalysis } from "@/api/types";
 import { Button } from "@/components/Button";
@@ -17,24 +16,25 @@ import { AskField } from "./AskField";
 import { ReviewBody } from "./ReviewBody";
 import { SymptomsBody } from "./SymptomsBody";
 import { TrialActions } from "./TrialActions";
-import { TrialBand } from "./TrialBand";
 import { VersionSelector } from "./VersionSelector";
 
 /**
- * A stored analysis: V2-Resultat for symptoms, V2-Revue for a review. A trial's
- * evaluation (V3-A3) says so under the selector and ends on what to do with it. `demo` is the
- * example routine's result: none of the account's versions, and it ends on adding one's own.
+ * A stored analysis: V2-Resultat for symptoms, V2-Revue for a review. A trial's evaluation
+ * (V2F-05) has no selector, and ends on adopting or abandoning it. `demo` is the example
+ * routine's result: none of the account's versions, and it ends on adding one's own.
  */
 export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAnalysis; demo?: boolean }) {
   const routine = useRoutineState();
   const { versions } = routine;
   const current = routine.current?.version;
-  const version = versions.find((v) => v.version === analysis.routine_version);
-  const trial = !demo && !!version && !version.adopted_at;
+  // Only adopted versions are listed: one missing, once they are loaded, is a trial.
+  const trial =
+    !demo && !!routine.queries.versions.data && !versions.some((v) => v.version === analysis.routine_version);
   const review = analysis.kind === "review";
-  // A trial says what it is in its band instead.
   const meta = demo
     ? "Analyse d’une routine d’exemple"
+    : trial
+    ? "Essai comparé à ta routine actuelle"
     : !review
     ? `Analyse de tes symptômes, routine V${analysis.routine_version}`
     : analysis.baseline_version != null
@@ -42,9 +42,6 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
       : `Évaluation de ta routine V${analysis.routine_version}`;
   const evaluated = demo ? [] : evaluatedVersions(routine.analyses, versions);
   const cells = selectorCells(evaluated, current);
-  // Each cell's centre in the bar, by version: the trial band's tip points at the selected one.
-  const [centres, setCentres] = useState<Record<number, number>>({});
-  const shown = cells.shown.some((e) => e.version.version === analysis.routine_version);
   const askChat = () =>
     router.push({
       pathname: "/chat",
@@ -54,17 +51,20 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
     <Screen
       header={
         <Header
-          back
+          back={!trial}
           right={
             <Text variant="cap" className="pr-2">
               {demo ? "Exemple" : shortDate(analysis.created_at)}
             </Text>
           }
         >
-          <BackLink
-            label="Ma peau"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-          />
+          {/* A trial's evaluation is left only by adopting or abandoning it. */}
+          {trial ? null : (
+            <BackLink
+              label="Ma peau"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            />
+          )}
         </Header>
       }
       contentClassName="gap-4 pt-1"
@@ -72,7 +72,7 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
         demo ? (
           <Button label="Ajouter mes produits" onPress={() => router.replace("/routine")} />
         ) : trial ? (
-          <TrialActions trial={analysis.routine_version} current={current} />
+          <TrialActions trial={analysis.routine_version} />
         ) : (
           <AskField
             label={
@@ -91,25 +91,10 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
           Une routine fictive, analysée pour l’exemple : rien n’est enregistré. Ajoute tes
           produits pour l’analyse de ta propre peau.
         </Note>
-      ) : (
-        <VersionSelector
-          entries={evaluated}
-          cells={cells}
-          current={current}
-          selected={analysis.routine_version}
-          onCellLayout={(v, x) => setCentres((c) => (c[v] === x ? c : { ...c, [v]: x }))}
-        />
+      ) : trial ? null : (
+        <VersionSelector entries={evaluated} cells={cells} current={current} selected={analysis.routine_version} />
       )}
-      {trial ? (
-        <TrialBand
-          version={analysis.routine_version}
-          current={current}
-          // Points at the selected version, when the bar shows it.
-          caret={evaluated.length > 1 && shown ? centres[analysis.routine_version] : undefined}
-        />
-      ) : (
-        <Text variant="cap">{meta}</Text>
-      )}
+      <Text variant="cap">{meta}</Text>
       {analysis.headline ? (
         <Text variant="display">{analysis.headline}</Text>
       ) : null}

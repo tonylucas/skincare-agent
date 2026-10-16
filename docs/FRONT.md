@@ -43,22 +43,23 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   occupaient ; réordonner un jour ne touche que lui (`reorder`). L'ordre de la base est
   celui de la plupart des jours.
 - **Mes produits** (`lib/products.ts`, testé) : la liste stockée plus les noms de la
-  routine et des essais vivants, groupés par usage ; chaque produit dit son moment et son
+  routine, groupés par usage ; chaque produit dit son moment et son
   étape. On y va par le bouton de l'en-tête de Routine ; l'ajout à un moment propose
   d'abord « Tes produits ».
-- **La routine actuelle et les essais** : la routine est la dernière version adoptée
-  (`adopted_at`), les autres versions jamais adoptées sont des essais (`lib/versions.ts`).
+- **La routine actuelle et les essais** : le front ne lit que les versions adoptées ; la
+  routine est la dernière (`adopted_at`, `lib/versions.ts`). Un essai n'est jamais en
+  attente : enregistré pour être évalué, puis adopté ou abandonné. Une analyse dont la
+  version n'est pas dans la liste est donc celle d'un essai.
   Un écran qui croise versions et analyses (Ma peau, Routine, Chat, l'analyse) lit
-  `useRoutineState()` (`hooks/routineState.ts`) : routine actuelle, essais, analyses des
-  versions encore là, dernière analyse par version, analyse de référence d'une revue,
-  calculés une fois pour tous.
+  `useRoutineState()` (`hooks/routineState.ts`) : routine actuelle, analyses de ses
+  versions, analyse de référence d'une revue, calculés une fois pour tous.
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
   (`/trial`), dessiné en feuille (`TrialSheet`, la même sur toutes les plateformes :
   route en `transparentModal`, Routine visible derrière, en-tête bleu pâle, croix ou
-  glisser vers le bas pour fermer). Son évaluation est une page normale : le sélecteur
-  marque les essais d'un flacon, et un bandeau rattaché à l'essai choisi (`TrialBand`)
-  précède la barre de décision. Ma
-  peau n'affiche que les analyses de la routine.
+  glisser vers le bas pour fermer, avec confirmation s'il a des changements). Son
+  évaluation est une page normale, sans sélecteur, qui finit sur « Adopter » ou
+  « Abandonner l'essai » (`TrialActions`). Ma peau n'affiche que les analyses de la
+  routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
   `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
   (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
