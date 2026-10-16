@@ -86,7 +86,7 @@ export default function Account() {
 
       <AccountSection title="Routine">
         <AccountRow
-          label="Historique des versions"
+          label="Toutes tes versions"
           value={latest ? `V${latest.version}` : "Aucune"}
           onPress={latest ? () => router.navigate({ pathname: "/routine", params: { history: "1" } }) : undefined}
         />
