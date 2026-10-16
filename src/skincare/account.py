@@ -49,13 +49,13 @@ class Account(ABC):
     def detached(self) -> Account:
         """The same account, for work that outlives the request (a background analysis)."""
 
-    # -- profile: the two free texts ---------------------------------------------
+    # -- profile: the observed concerns and the two free texts --------------------
     @abstractmethod
-    def context(self) -> tuple[str, str]:
-        """(symptoms, profile), empty until the first PUT /context."""
+    def context(self) -> tuple[str, str, list[str]]:
+        """(symptoms, profile, concerns), empty until the first PUT /context."""
 
     @abstractmethod
-    def write_context(self, symptoms: str, profile: str) -> None: ...
+    def write_context(self, symptoms: str, profile: str, concerns: list[str] = ()) -> None: ...
 
     # -- routine versions ----------------------------------------------------------
     @abstractmethod
@@ -276,18 +276,20 @@ class Account(ABC):
             and len(mine | names_in(guest_routine.days)) <= MAX_PRODUCTS
         ):
             self.save_routine(guest_routine.days)
-        symptoms, profile = guest.context()
-        if (symptoms or profile) and self.health_consent and self.context() == ("", ""):
-            self.write_context(symptoms, profile)
+        symptoms, profile, concerns = guest.context()
+        has_any = symptoms or profile or concerns
+        if has_any and self.health_consent and self.context() == ("", "", []):
+            self.write_context(symptoms, profile, concerns)
         guest.delete()
 
     def export(self) -> Store:
         """Everything the account holds, in one document (GDPR portability)."""
-        symptoms, profile = self.context()
+        symptoms, profile, concerns = self.context()
         return Store(
             versions=self.versions(),
             analyses=list(reversed(self.analyses())),
             conversations=self.conversations(),
+            concerns=concerns,
             symptoms=symptoms,
             profile=profile,
         )

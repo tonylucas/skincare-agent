@@ -16,12 +16,23 @@ from skincare.models.analysis import (
     ProductInfo,
 )
 from skincare.models.chat import ChatMessage, Conversation
-from skincare.models.common import DAY_LABELS, DAYS, MOMENT_LABELS, MOMENTS, Day, Moment
+from skincare.models.common import (
+    CONCERN_LABELS,
+    DAY_LABELS,
+    DAYS,
+    MOMENT_LABELS,
+    MOMENTS,
+    Concern,
+    Day,
+    Moment,
+    describe_symptoms,
+)
 from skincare.models.job import AnalysisJob
 from skincare.models.routine import DayRoutine, RoutineItem, RoutineVersion
 from skincare.models.store import Store
 
 __all__ = [
+    "CONCERN_LABELS",
     "DAYS",
     "DAY_LABELS",
     "MOMENTS",
@@ -36,6 +47,7 @@ __all__ = [
     "Cause",
     "CauseReview",
     "ChatMessage",
+    "Concern",
     "Conversation",
     "Day",
     "DayRoutine",
@@ -45,4 +57,5 @@ __all__ = [
     "RoutineItem",
     "RoutineVersion",
     "Store",
+    "describe_symptoms",
 ]
