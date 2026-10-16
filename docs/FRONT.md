@@ -61,8 +61,9 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   « Abandonner l'essai » (`TrialActions`). Ma peau n'affiche que les analyses de la
   routine.
 - **Une analyse est une tâche serveur** : `POST /analyses` répond 202 avec la ligne
-  `analysis_jobs`, que le front relit toutes les 2 s tant qu'elle est `running`
-  (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
+  `analysis_jobs`, que le front suit en direct tant qu'elle est `running` : abonnement
+  Supabase Realtime à ses `UPDATE` (la RLS filtre ce que chaque compte reçoit), et
+  relecture de la ligne à chaque (ré)abonnement (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
   partir, recharger, revenir. La base refuse une deuxième analyse en cours (409 : le front
   ouvre celle qui tourne). Une tâche `running` depuis plus de 10 min (le `STALE_AFTER` de
   l'API) compte comme échouée (`jobStatus`) : Ma peau propose de relancer, et ce

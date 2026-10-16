@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useId } from "react";
 
 import { ApiError } from "@/api/errors";
 import type { AnalysisJob } from "@/api/types";
@@ -45,13 +46,45 @@ export async function fetchLatestJob(queryClient: QueryClient): Promise<Analysis
   return job;
 }
 
-/** Latest job, polled every 2 s while it runs: survives a refresh or leaving the screen. */
+/**
+ * Latest job, followed live while it runs (Supabase Realtime): survives a refresh or
+ * leaving the screen, since every (re)subscription rereads the row.
+ */
 export function useLatestJob() {
   const queryClient = useQueryClient();
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.latestJob,
     queryFn: () => fetchLatestJob(queryClient),
-    // ponytail: polling, not Realtime; switch if the 2 s reads ever matter.
-    refetchInterval: (query) => (jobStatus(query.state.data) === "running" ? 2000 : false),
   });
+  const running = jobStatus(query.data) === "running" ? query.data?.id : undefined;
+  // One topic per subscriber: Ma peau and the waiting screen are mounted together, and
+  // realtime-js hands back the existing channel for a topic already open.
+  const topic = `analysis_job:${useId()}`;
+
+  useEffect(() => {
+    if (!running) return;
+    const reread = () => queryClient.invalidateQueries({ queryKey: queryKeys.latestJob });
+    const channel = supabase
+      .channel(topic)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "analysis_jobs", filter: `id=eq.${running}` },
+        ({ new: row }) => {
+          // Progress lands as is; the end goes through the read, which refreshes Ma peau.
+          if ((row as AnalysisJob).status === "running") {
+            queryClient.setQueryData(queryKeys.latestJob, row as AnalysisJob);
+          } else void reread();
+        },
+      )
+      // Also after a reconnection: whatever changed while offline is read back.
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void reread();
+      });
+    return () => void supabase.removeChannel(channel);
+  }, [running, topic, queryClient]);
+
+  // ponytail: no poll left to re-evaluate jobStatus, so a job orphaned without a server
+  // restart (never seen: a restart's sweep fails it, and Realtime brings that) shows as
+  // stale only on the next read. Add a one-shot timer at STALE_AFTER_MS if it ever happens.
+  return query;
 }

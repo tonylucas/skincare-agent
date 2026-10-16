@@ -421,8 +421,11 @@ Règles déjà tranchées :
         barre et affiche « N fiches sur M » ; une évaluation coche les étapes 2 et 3
         ensemble (un seul appel au modèle). Une écriture perdue ne fait pas échouer
         l'analyse.
-  - [ ] Polling de 2 s remplacé par Supabase Realtime (Postgres Changes sur
-        `analysis_jobs`, relecture à la reconnexion).
+  - [x] Polling de 2 s remplacé par Supabase Realtime (16/10/2026) : `analysis_jobs`
+        publiée, Postgres Changes filtré par la RLS (vérifié en local : un autre compte ne
+        reçoit rien), relecture de la ligne à chaque (ré)abonnement. Dette : sans polling,
+        un job orphelin sans redémarrage du serveur ne passe « échoué » qu'à la relecture
+        suivante (commentaire `ponytail:` dans `hooks/analysisJob.ts`).
   - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
 - [ ] *Plus tard* : refus pour signe médical (étape 4 de [GUARDRAILS.md](GUARDRAILS.md)),
       suggestions de produits à la saisie.

@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(27);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -232,6 +232,13 @@ select isnt_empty(
     'with their data'
 );
 select isnt_empty('select 1 from public.products', 'the shared catalogue stays');
+
+-- The waiting screen follows its job live; RLS filters what each account receives.
+select ok(
+    exists(select 1 from pg_publication_tables
+           where pubname = 'supabase_realtime' and tablename = 'analysis_jobs'),
+    'analysis_jobs is published to Realtime'
+);
 
 select * from finish();
 rollback;
