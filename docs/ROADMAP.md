@@ -293,7 +293,7 @@ Règles déjà tranchées :
         conseils tiennent sur une ligne et leur pourquoi s'ouvre au toucher ; causes et
         produits passent dans « Détails de l'analyse », replié, deux groupes dans la même
         carte. Les versions s'ouvrent par l'horloge en haut à droite, à côté de la date
-        (la feuille « Toutes tes versions » d'avant, sa refonte est TAC-170) ; plus de barre
+        (la feuille « Toutes tes versions », refaite par TAC-170) ; plus de barre
         de 4 versions. Retirés avec la maquette : la légende « Analyse de tes symptômes,
         routine Vn », le résumé de 3 lignes, les sources et le « nom retrouvé » des fiches
         produit, « Voir les N autres ». Une évaluation (revue) s'affiche de la même façon, ses
@@ -304,6 +304,16 @@ Règles déjà tranchées :
         pas ; la phrase « Une lésion qui change, saigne ou fait mal se montre à un
         médecin » reste. Reste : faire sortir à l'IA une action prioritaire distincte, avec
         le produit visé, libellé court et explication séparée.
+  - [x] Feuille « Toutes tes versions » (16/10/2026, TAC-170, maquette V2F-09) : une
+        seule feuille, ouverte par l'horloge sur Routine (et par « Historique des
+        versions » du Compte) et sur un résultat ; elle remplace l'« Historique des
+        versions » de Routine (`RoutineHistory` supprimé). Chaque version adoptée, la plus
+        récente en tête, avec sa période (« Depuis le 14 oct. », « Du 1er au 14 oct. »,
+        `adoptedVersions`) et la note de sa dernière analyse ; « Actuelle » sur la routine,
+        le bouton radio sur la version affichée (la routine, sur Routine). Toucher une
+        version ouvre sa dernière analyse ; une version jamais analysée n'a pas de note et
+        ne s'ouvre pas. Écart : la barre de note des anciennes lignes est retirée, comme
+        sur la maquette.
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

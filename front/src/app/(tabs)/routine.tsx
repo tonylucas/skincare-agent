@@ -11,12 +11,12 @@ import { Note } from "@/components/Note";
 import { DayScope } from "@/components/routine/DayScope";
 import { FirstLaunch } from "@/components/routine/FirstLaunch";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
-import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
 import { ProductsButton } from "@/components/routine/ProductsButton";
 import { AnalyseOfferSheet, type SavedRoutine } from "@/components/routine/AnalyseOfferSheet";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { VersionSelector } from "@/components/VersionSelector";
 import { useUndo } from "@/components/UndoToast";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { hasActiveProduct, latestAnalysis } from "@/hooks/homeSummary";
@@ -91,7 +91,7 @@ export default function Routine() {
           right={
             <View className="flex-row items-center gap-0.5">
               <ProductsButton />
-              <IconButton icon="history" label="Historique des versions" size={22} onPress={() => setHistoryOpen(true)} />
+              <IconButton icon="history" label="Toutes tes versions" size={22} onPress={() => setHistoryOpen(true)} />
             </View>
           }
         >
@@ -137,7 +137,14 @@ export default function Routine() {
       {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
       <DayScope value={choice} onChange={setChoice} week={week} />
       <RoutineEditor week={week} edit={undo.edit} day={day} saved={stored} />
-      <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
+      <VersionSelector
+        versions={versions.data ?? []}
+        analyses={analyses}
+        selected={current?.version}
+        onOpen={(a) => router.push({ pathname: "/analysis", params: { id: a.id } })}
+        visible={historyOpen || !!history}
+        onClose={closeHistory}
+      />
       {/* The analysis starts from what is observed, and needs a product to look at; else Ma peau asks first. */}
       {saved && observed && hasActiveProduct(current) ? (
         <AnalyseOfferSheet saved={saved} onAnalyse={() => launch("symptoms")} onClose={() => setSaved(null)} />
