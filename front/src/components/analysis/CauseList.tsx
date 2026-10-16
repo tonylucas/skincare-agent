@@ -16,18 +16,25 @@ export function CauseList({ title, causes }: CauseListProps) {
     <Section title={title}>
       <Plate>
         {causes.map((cause, i) => (
-          <PlateItem key={i} className="gap-1">
-            <View className="flex-row items-start justify-between gap-2">
-              <Text variant="callout" strong className="flex-1">
-                {cause.label}
-              </Text>
-              <Likelihood value={cause.likelihood ?? "possible"} />
-            </View>
-            {cause.detail ? <Text variant="cap">{cause.detail}</Text> : null}
-          </PlateItem>
+          <CauseItem key={i} cause={cause} />
         ))}
       </Plate>
     </Section>
+  );
+}
+
+/** One cause, as an item of a Plate. */
+export function CauseItem({ cause }: { cause: Cause }) {
+  return (
+    <PlateItem className="gap-1">
+      <View className="flex-row items-start justify-between gap-2">
+        <Text variant="callout" strong className="flex-1">
+          {cause.label}
+        </Text>
+        <Likelihood value={cause.likelihood ?? "possible"} />
+      </View>
+      {cause.detail ? <Text variant="cap">{cause.detail}</Text> : null}
+    </PlateItem>
   );
 }
 

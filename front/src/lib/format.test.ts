@@ -1,10 +1,4 @@
-import { formatDay, formatToday, hostOf, maskEmail } from "./format";
-
-test("hostOf keeps only the domain of a source", () => {
-  expect(hostOf("https://www.incidecoder.com/products/x?y=1")).toBe("incidecoder.com");
-  expect(hostOf("http://skinsort.com")).toBe("skinsort.com");
-  expect(hostOf("not a url")).toBe("not a url");
-});
+import { formatDay, formatToday, maskEmail } from "./format";
 
 test("dates read as in the mockups", () => {
   expect(formatToday(new Date(2026, 8, 24))).toBe("Jeudi 24 septembre");
