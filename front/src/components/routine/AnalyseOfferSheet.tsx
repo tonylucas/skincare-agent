@@ -9,17 +9,17 @@ import { useSession } from "@/lib/session";
 
 export type SavedRoutine = { version: number; added: number; removed: number };
 
-type ReviewOfferSheetProps = {
+type AnalyseOfferSheetProps = {
   saved: SavedRoutine;
   /** Launched by the screen: this sheet unmounts at once, and the run's callbacks with it. */
-  onEvaluate: () => void;
+  onAnalyse: () => void;
   onClose: () => void;
 };
 
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
-/** V2-Proposer-feuille: right after « Enregistrer », evaluate the new version in one tap. */
-export function ReviewOfferSheet({ saved: { version, added, removed }, onEvaluate, onClose }: ReviewOfferSheetProps) {
+/** V2-Proposer-feuille: right after « Enregistrer », Ma peau's one action, « Analyser ma peau », in one tap. */
+export function AnalyseOfferSheet({ saved: { version, added, removed }, onAnalyse, onClose }: AnalyseOfferSheetProps) {
   const { session } = useSession();
   const quotas = useAccountQuotas(!session?.user.is_anonymous);
   // Credits are spent once the day's quota is used up.
@@ -34,14 +34,14 @@ export function ReviewOfferSheet({ saved: { version, added, removed }, onEvaluat
           </View>
         ) : null}
         <Text variant="callout" tone="ink2">
-          Évalue-la pour voir ce qu’elle corrige de ta dernière analyse.
+          Analyse ta peau avec cette routine pour voir ce qu’elle change.
         </Text>
         <View className="gap-1">
           <Button
-            label={`Évaluer ma routine V${version}`}
+            label="Analyser ma peau"
             onPress={() => {
               onClose();
-              onEvaluate();
+              onAnalyse();
             }}
           />
           <Button label="Plus tard" variant="quiet" onPress={onClose} />

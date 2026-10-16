@@ -197,7 +197,8 @@ Règles déjà tranchées :
         (15/10/2026, maquette « Routine enregistrée · proposer l'évaluation ») : produits
         ajoutés et retirés en chiffres, « Évaluer ma routine Vn » lance l'analyse, « Plus
         tard » ferme. Seulement s'il existe une analyse de symptômes pour la juger et un
-        produit actif. Sélection du jour revue (15/10/2026, maquettes V2 et
+        produit actif (feuille retirée le 16/10/2026, TAC-166 : Ma peau signale le
+        changement). Sélection du jour revue (15/10/2026, maquettes V2 et
         V3 « choisir un jour » / « le mardi ») : la barre de 7 jours et « Les jours qui
         changent » laissent place à une pastille « Chaque jour ⌄ » en haut de la liste
         (Routine et Nouvel essai), avec « Exceptions le mardi et le dimanche » ; elle ouvre
@@ -232,7 +233,8 @@ Règles déjà tranchées :
         la ligne ; barre d'actions fixe sous un filet. Son résultat reste une page normale
         (retour « Ma peau »). Fermer l'essai, par la croix, le glissement ou le retour,
         jette le brouillon non enregistré. Le jour s'y choisit par la même pastille que
-        dans Routine (15/10/2026).
+        dans Routine (15/10/2026). Remplacée par une page le 16/10/2026 (TAC-166, voir
+        plus bas).
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé (remplacée par
         « Analyser ma peau » le 16/10/2026, voir plus bas). Rien à relancer
@@ -260,9 +262,8 @@ Règles déjà tranchées :
         connaissent plus d'essai. Tout enregistrement abandonne les essais restés en attente
         (application fermée avant de choisir). Migration `abandon_pending_trials` : les
         essais en attente en base sont abandonnés (`deleted_at`), 3 sur le projet distant
-        au 16/10/2026. Reste : la pousser au déploiement de l'API ; le retour Android ou du
-        navigateur quitte l'essai sans confirmation ; libellés « Essayer un changement » et
-        « Comparer » (TAC-166) ; écran de comparaison (TAC-169).
+        au 16/10/2026. Reste : la pousser au déploiement de l'API ; écran de comparaison
+        (TAC-169).
   - [x] Ma peau, flow simplifié (16/10/2026, TAC-166, maquettes V2F-01, 02b, 07 et 08) :
         un seul geste, « Analyser ma peau » (routine actuelle face à ce qui te gêne) ; plus
         d'« Évaluer ma routine Vn » ni d'« Analyser plutôt mes symptômes » sur Ma peau.
@@ -271,7 +272,20 @@ Règles déjà tranchées :
         analyse, le bouton reste grisé tant que rien n'a changé, avec la phrase pour le
         relancer ; sinon une note dit ce qui a changé : la routine, ce qui te gêne (pastilles,
         texte ou profil, sans tenir compte des espaces ni des majuscules) ou les deux
-        (`changeNote`). Reste : Routine et essai du flow simplifié (TAC-166, autre PR).
+        (`changeNote`).
+  - [x] Flow simplifié, Routine et essai (16/10/2026, TAC-166, maquettes V2F-03, 04,
+        04b et 06) : « Essayer un changement » remplace « Tester une variante » ; sous
+        « Ma routine », « V1, analysée le 24 sept. » (ou « V2, adoptée à l'instant », « il
+        y a … » selon `savedAgo`, tant que la version n'a pas d'analyse postérieure à son
+        adoption) et l'étiquette « Actuelle ». Après « Adopter », Routine dit « C'est ta
+        nouvelle routine. La V1 reste dans ton historique. » jusqu'à ce qu'on quitte
+        l'onglet. Après « Enregistrer », la feuille propose « Analyser ma peau » au lieu
+        d'« Évaluer ma routine Vn » (seulement si quelque chose est noté dans « Ce que tu
+        observes »). L'essai devient une page (retour
+        « Routine », légende « Essai », bandeau « Essai — ta routine actuelle ne change
+        pas ») : un produit retiré reste barré avec « Annuler », « Comparer » reste
+        désactivé tant que rien n'a changé. Quitter un essai modifié demande confirmation
+        aussi par le geste, le retour Android ou celui du navigateur (`usePreventRemove`).
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

@@ -128,11 +128,7 @@ export default function Home() {
       <UnsavedRoutine />
       {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
       {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
-        <FailedAnalysis
-          error={job.error}
-          // ponytail: the Routine tab still launches reviews; drop this branch once it no longer does.
-          onRetry={() => (job.kind === "review" ? launch("review", job.routine_version) : analyse())}
-        />
+        <FailedAnalysis error={job.error} onRetry={analyse} />
       ) : null}
       {latest ? (
         <>

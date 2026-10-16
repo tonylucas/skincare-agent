@@ -72,7 +72,7 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
         demo ? (
           <Button label="Ajouter mes produits" onPress={() => router.replace("/routine")} />
         ) : trial ? (
-          <TrialActions trial={analysis.routine_version} />
+          <TrialActions trial={analysis.routine_version} current={current} />
         ) : (
           <AskField
             label={

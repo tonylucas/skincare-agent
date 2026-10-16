@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
+import type { NavigationProp, ParamListBase } from "expo-router/react-navigation";
 import { ActivityIndicator, View } from "react-native";
 
 import { Button } from "@/components/Button";
+import { CurrentTag } from "@/components/CurrentTag";
 import { Header } from "@/components/Header";
 import { IconButton } from "@/components/IconButton";
 import { Note } from "@/components/Note";
@@ -12,24 +14,26 @@ import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
 import { ProductsButton } from "@/components/routine/ProductsButton";
-import { ReviewOfferSheet, type SavedRoutine } from "@/components/routine/ReviewOfferSheet";
+import { AnalyseOfferSheet, type SavedRoutine } from "@/components/routine/AnalyseOfferSheet";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useUndo } from "@/components/UndoToast";
-import { hasActiveProduct } from "@/hooks/homeSummary";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
+import { hasActiveProduct, latestAnalysis } from "@/hooks/homeSummary";
+import { useProfile } from "@/hooks/useProfile";
 import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
-import { longDate } from "@/lib/format";
-import { isEmptyWeek, productChanges, type Scope } from "@/lib/routine";
+import { shortDate } from "@/lib/format";
+import { isEmptyWeek, productChanges, savedAgo, type Scope } from "@/lib/routine";
 
 /** Ma routine: the current routine in steps; a change is tried apart (/trial). */
 export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
-  const { baseline } = useRoutineState();
+  const { analyses } = useRoutineState();
+  const profile = useProfile();
   const [saved, setSaved] = useState<SavedRoutine | null>(null);
-  // The sheet's shortcut to Ma peau's « Évaluer ma routine »: the run opens over Ma peau, where back leads.
+  // The sheet's shortcut to Ma peau's « Analyser ma peau »: the run opens over Ma peau, where back leads.
   const { launch } = useLaunchAnalysis((href) => {
     router.navigate("/");
     router.push(href);
@@ -38,18 +42,23 @@ export default function Routine() {
   const undo = useUndo(week, edit);
   // Leaving the tab goes back to every day: a day must not be edited unawares later on.
   // The tabs' own state only: a sheet opened over Routine (add, trial) keeps the day.
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   useEffect(
     () =>
       navigation.addListener("state", ({ data }) => {
         const { routes, index } = data.state;
-        if (routes[index]?.name !== "routine") setChoice("all");
+        if (routes[index]?.name === "routine") return;
+        setChoice("all");
+        // setParams fires "state" again: only when there is something to clear, or it loops.
+        const params = routes.find((r) => r.name === "routine")?.params as { adopted?: string } | undefined;
+        if (params?.adopted) navigation.setParams({ adopted: undefined });
       }),
     [navigation],
   );
   const [historyOpen, setHistoryOpen] = useState(false);
   // /routine?history=1 (from Compte) opens the version history; closing drops the param.
-  const { history } = useLocalSearchParams<{ history?: string }>();
+  // /routine?adopted=<n> (after adopting a trial, V2F-06) says so until the tab is left.
+  const { history, adopted } = useLocalSearchParams<{ history?: string; adopted?: string }>();
   const closeHistory = () => {
     setHistoryOpen(false);
     if (history) router.setParams({ history: undefined });
@@ -66,6 +75,13 @@ export default function Routine() {
   if (!versions.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
 
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
+  const observed = !!profile.data && (profile.data.concerns.length > 0 || !!profile.data.symptoms.trim());
+  // An adopted trial was compared before its adoption: that review does not make it "analysée".
+  const analysed =
+    current &&
+    latestAnalysis(
+      analyses.filter((a) => a.routine_version === current.version && (a.created_at ?? "") > (current.adopted_at ?? "")),
+    );
 
   return (
     <Screen
@@ -84,7 +100,14 @@ export default function Routine() {
             {dirty ? (
               <Text variant="cap">Modifications non enregistrées</Text>
             ) : current?.adopted_at ? (
-              <Text variant="cap">{`V${current.version}, ta routine actuelle depuis le ${longDate(current.adopted_at)}`}</Text>
+              <View className="flex-row items-center gap-[5px]">
+                <Text variant="cap" numberOfLines={1} className="shrink">
+                  {analysed
+                    ? `V${current.version}, analysée le ${shortDate(analysed.created_at ?? undefined)}`
+                    : `V${current.version}, adoptée ${savedAgo(current.adopted_at)}`}
+                </Text>
+                <CurrentTag />
+              </View>
             ) : null}
           </View>
         </Header>
@@ -102,19 +125,22 @@ export default function Routine() {
               error={error}
             />
           ) : (
-            <Button label="Tester une variante" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
+            <Button label="Essayer un changement" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
           )}
         </>
       }
     >
       {versions.error ? <Note>{versions.error.message}</Note> : null}
+      {adopted && !dirty ? (
+        <Note icon="check">{`C’est ta nouvelle routine. La V${adopted} reste dans ton historique.`}</Note>
+      ) : null}
       {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
       <DayScope value={choice} onChange={setChoice} week={week} />
       <RoutineEditor week={week} edit={undo.edit} day={day} saved={stored} />
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
-      {/* A review needs a symptom analysis to be judged against, and a product to look at. */}
-      {saved && baseline && hasActiveProduct(current) ? (
-        <ReviewOfferSheet saved={saved} onEvaluate={() => launch("review")} onClose={() => setSaved(null)} />
+      {/* The analysis starts from what is observed, and needs a product to look at; else Ma peau asks first. */}
+      {saved && observed && hasActiveProduct(current) ? (
+        <AnalyseOfferSheet saved={saved} onAnalyse={() => launch("symptoms")} onClose={() => setSaved(null)} />
       ) : null}
     </Screen>
   );

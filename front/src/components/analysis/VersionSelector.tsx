@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import type { RoutineVersion, StoredAnalysis } from "@/api/types";
+import { CurrentTag } from "@/components/CurrentTag";
 import { ScoreStrip } from "@/components/ScoreStrip";
 import { Sheet } from "@/components/Sheet";
 import { Text as Label } from "@/components/Text";
@@ -96,11 +97,7 @@ export function VersionSelector({ entries, cells, current, selected }: VersionSe
                     <View className="flex-1">
                       <View className="flex-row items-center gap-[5px]">
                         <Text className="font-sans-semibold text-[15px] leading-5 text-ink">{`V${version.version}`}</Text>
-                        {version.version === current ? (
-                          <View className="min-h-5 justify-center rounded-[10px] border border-ink3 bg-sunken px-[7px]">
-                            <Text className="font-sans-bold text-[11px] text-ink">Actuelle</Text>
-                          </View>
-                        ) : null}
+                        {version.version === current ? <CurrentTag /> : null}
                       </View>
                       <Text className="font-sans text-[12px] leading-4 text-ink2">
                         {version.version === current

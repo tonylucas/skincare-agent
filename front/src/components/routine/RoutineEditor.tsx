@@ -34,8 +34,9 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
     const added = from ? addedFrom(listOf(from, moment), items) : null;
     return withRemoved(listOf(saved, moment), items).map((item) => ({
       ...item,
+      // A trial's removal is said by its "Annuler" alone (V2F-04).
       badge: item.removed
-        ? "Retiré"
+        ? trial ? undefined : "Retiré"
         : added?.has(item.name)
           ? "Nouveau"
           : item.skipped
@@ -69,7 +70,7 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
 
   return (
     <>
-      {/* A trial says it under the list, with its differences (V3-A2). */}
+      {/* A trial says it under the list (V2F-04). */}
       {day || !from ? (
         <Fine icon="info">
           {day
@@ -87,6 +88,7 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
           onPress={(step) => onPress(moment, step)}
           stepLabel={stepLabel}
           onAdd={() => add(moment)}
+          restoreLabel={trial ? "Annuler" : "Remettre"}
         />
       ))}
       {MOMENTS.some((m) => stepsOf(m).some((s) => s.removed)) ? (
