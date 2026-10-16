@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { View } from "react-native";
 
 import { Steps, type Step } from "@/components/Steps";
@@ -5,18 +6,39 @@ import { Text } from "@/components/Text";
 
 import { DemoCard } from "./DemoCard";
 
-type HomeEmptyProps = { hasProducts: boolean; hasSymptoms: boolean };
+type HomeEmptyProps = {
+  /** "4 produits le matin, 3 le soir"; empty while the routine has no active product. */
+  routine?: string;
+  /** The summary of what the user observes; empty while nothing is noted. */
+  observed?: string;
+  onEditObserved?: () => void;
+};
 
 /** First launch (no analysis yet): where the user stands on the way to a first analysis. */
-export function HomeEmpty({ hasProducts, hasSymptoms }: HomeEmptyProps) {
+export function HomeEmpty({ routine, observed, onEditObserved }: HomeEmptyProps) {
+  const hasProducts = !!routine;
+  const hasSymptoms = !!observed;
   const steps: Step[] = [
-    { label: "Ta routine de base", state: hasProducts ? "done" : "current" },
+    hasProducts
+      ? {
+          label: "Ta routine de base",
+          caption: routine,
+          state: "done",
+          action: { label: "Voir", onPress: () => router.push("/routine") },
+        }
+      : { label: "Ta routine de base", state: "current" },
     {
-      label: "Ce que tu observes sur ta peau",
+      label: "Ce que tu observes",
+      caption: observed,
       state: hasSymptoms ? "done" : hasProducts ? "current" : "todo",
+      action:
+        hasProducts && onEditObserved
+          ? { label: hasSymptoms ? "Modifier" : "Décrire", onPress: onEditObserved }
+          : undefined,
     },
     {
-      label: "Ta première analyse · environ 1 min",
+      label: "Ta première analyse",
+      caption: "Environ 1 minute",
       state: hasProducts && hasSymptoms ? "current" : "todo",
     },
   ];
@@ -31,8 +53,8 @@ export function HomeEmpty({ hasProducts, hasSymptoms }: HomeEmptyProps) {
             Où en est ta peau ? Décris ce que tu observes.
           </Text>
           <Text tone="ink2">
-            Rougeurs, boutons, tiraillements, zones grasses : l’analyse part de
-            ce que tu vois, puis regarde ce que ta routine peut y changer.
+            L’analyse part de ce que tu vois, puis regarde ce que ta routine
+            peut y changer.
           </Text>
         </>
       ) : (

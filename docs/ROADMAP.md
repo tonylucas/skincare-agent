@@ -234,7 +234,8 @@ Règles déjà tranchées :
         jette le brouillon non enregistré. Le jour s'y choisit par la même pastille que
         dans Routine (15/10/2026).
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
-        modifiables, relance en évaluation quand la routine a changé. Rien à relancer
+        modifiables, relance en évaluation quand la routine a changé (remplacée par
+        « Analyser ma peau » le 16/10/2026, voir plus bas). Rien à relancer
         tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).
   - [x] « Ce que tu observes » en pastilles (16/10/2026, TAC-164, maquette V2F-01u) : 9
         pastilles cochables (`profiles.concerns`, clés fixes vérifiées par un `check`),
@@ -262,6 +263,15 @@ Règles déjà tranchées :
         au 16/10/2026. Reste : la pousser au déploiement de l'API ; le retour Android ou du
         navigateur quitte l'essai sans confirmation ; libellés « Essayer un changement » et
         « Comparer » (TAC-166) ; écran de comparaison (TAC-169).
+  - [x] Ma peau, flow simplifié (16/10/2026, TAC-166, maquettes V2F-01, 02b, 07 et 08) :
+        un seul geste, « Analyser ma peau » (routine actuelle face à ce qui te gêne) ; plus
+        d'« Évaluer ma routine Vn » ni d'« Analyser plutôt mes symptômes » sur Ma peau.
+        Sans analyse, les 3 étapes disent où on en est (produits du matin et du soir avec
+        « Voir », ce que tu observes avec « Modifier », « Environ 1 minute »). Avec une
+        analyse, le bouton reste grisé tant que rien n'a changé, avec la phrase pour le
+        relancer ; sinon une note dit ce qui a changé : la routine, ce qui te gêne (pastilles,
+        texte ou profil, sans tenir compte des espaces ni des majuscules) ou les deux
+        (`changeNote`). Reste : Routine et essai du flow simplifié (TAC-166, autre PR).
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

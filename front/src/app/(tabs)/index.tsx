@@ -16,10 +16,16 @@ import { LatestAnalysis } from "@/components/home/LatestAnalysis";
 import { ObservedRow } from "@/components/home/ObservedRow";
 import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
 import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
-import { jobHref, useLaunchAnalysis, type AnalysisKind } from "@/hooks/analysisRun";
-import { firstAdjustment, hasActiveProduct, isUpToDate } from "@/hooks/homeSummary";
+import { jobHref, useLaunchAnalysis } from "@/hooks/analysisRun";
+import {
+  changeNote,
+  firstAdjustment,
+  hasActiveProduct,
+  routineCaption,
+} from "@/hooks/homeSummary";
 import { useProfile } from "@/hooks/useProfile";
 import { useRoutineState } from "@/hooks/routineState";
+import { summarizeObserved } from "@/lib/concerns";
 import { formatToday } from "@/lib/format";
 
 const FILL_FIRST =
@@ -86,31 +92,22 @@ export default function Home() {
   const currentVersion = current?.version ?? null;
   const canAnalyse = hasActiveProduct(current);
   const hasSymptoms = concerns.length > 0 || !!symptoms.trim();
-  const reviewVersion =
-    latest &&
-    currentVersion !== null &&
-    currentVersion !== latest.routine_version &&
-    routine.baseline
-      ? currentVersion
-      : null;
 
   const openAnalysis = () =>
     latest &&
     router.push({ pathname: "/analysis", params: { id: latest.id } });
-  const run = (kind: AnalysisKind) => {
-    if (kind === "symptoms" && !hasSymptoms)
-      return setSheet({ hint: FILL_FIRST });
-    launch(kind);
-  };
+  // Ma peau only analyses the current routine against what bothers the user today.
+  const analyse = () =>
+    hasSymptoms ? launch("symptoms") : setSheet({ hint: FILL_FIRST });
 
+  const change = changeNote(latest, currentVersion, profile.data);
   const footer =
     latest || canAnalyse ? (
       <HomeFooter
-        reviewVersion={reviewVersion}
         canAnalyse={canAnalyse}
-        upToDate={isUpToDate(latest, currentVersion, profile.data)}
-        onReview={() => run("review")}
-        onSymptoms={() => run("symptoms")}
+        upToDate={!!latest && !change}
+        change={change}
+        onAnalyse={analyse}
         running={status === "running"}
         onResume={() => job && router.push(jobHref(job))}
       />
@@ -131,7 +128,11 @@ export default function Home() {
       <UnsavedRoutine />
       {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
       {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
-        <FailedAnalysis error={job.error} onRetry={() => run(job.kind)} />
+        <FailedAnalysis
+          error={job.error}
+          // ponytail: the Routine tab still launches reviews; drop this branch once it no longer does.
+          onRetry={() => (job.kind === "review" ? launch("review", job.routine_version) : analyse())}
+        />
       ) : null}
       {latest ? (
         <>
@@ -141,9 +142,13 @@ export default function Home() {
           ) : null}
         </>
       ) : (
-        <HomeEmpty hasProducts={canAnalyse} hasSymptoms={hasSymptoms} />
+        <HomeEmpty
+          routine={routineCaption(current)}
+          observed={summarizeObserved(concerns, symptoms)}
+          onEditObserved={() => setSheet({})}
+        />
       )}
-      {latest || canAnalyse ? (
+      {latest ? (
         <ObservedRow concerns={concerns} symptoms={symptoms} onEdit={() => setSheet({})} />
       ) : null}
       <ContextSheet
