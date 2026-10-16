@@ -221,7 +221,8 @@ Règles déjà tranchées :
         les numéros ne bougent pas). Le résultat d'une analyse montre 4 versions évaluées
         au plus pour passer de l'une à l'autre, la plus récente à droite et la routine
         actuelle épinglée en premier ; les plus anciennes passent derrière une case « ··· »
-        qui ouvre la liste complète (15/10/2026, maquette V3-Barre-versions). Ma peau
+        qui ouvre la liste complète (15/10/2026, maquette V3-Barre-versions ; remplacé le
+        16/10/2026 par l'horloge de l'en-tête, TAC-168, voir plus bas). Ma peau
         n'affiche que les analyses de la routine. Migration `routine_trials` poussée et types régénérés le
         27/09/2026. Reste : revenir à une ancienne routine est possible par l'API
         (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
@@ -286,6 +287,23 @@ Règles déjà tranchées :
         pas ») : un produit retiré reste barré avec « Annuler », « Comparer » reste
         désactivé tant que rien n'a changé. Quitter un essai modifié demande confirmation
         aussi par le geste, le retour Android ou celui du navigateur (`usePreventRemove`).
+  - [x] Résultat simplifié (16/10/2026, TAC-168, maquettes V2F-02 et V2F-Resultat
+        replié / déplié) : sous le titre et la note, une seule carte « À faire en premier »
+        (`firstAdjustment`, la même que sur Ma peau, avec son pourquoi) ; les autres
+        conseils tiennent sur une ligne et leur pourquoi s'ouvre au toucher ; causes et
+        produits passent dans « Détails de l'analyse », replié, deux groupes dans la même
+        carte. Les versions s'ouvrent par l'horloge en haut à droite, à côté de la date
+        (la feuille « Toutes tes versions » d'avant, sa refonte est TAC-170) ; plus de barre
+        de 4 versions. Retirés avec la maquette : la légende « Analyse de tes symptômes,
+        routine Vn », le résumé de 3 lignes, les sources et le « nom retrouvé » des fiches
+        produit, « Voir les N autres ». Une évaluation (revue) s'affiche de la même façon, ses
+        nouveaux problèmes en guise de causes : plus de « Cause par cause », de résumé ni de
+        « Point de départ » (`ReviewBody`, `CauseReviewList`, `BaselineLink`,
+        `AdjustmentList` supprimés). Écarts : la carte et chaque conseil affichent le moment
+        (« Tous les matins ») là où la maquette met le produit, que le résultat ne donne
+        pas ; la phrase « Une lésion qui change, saigne ou fait mal se montre à un
+        médecin » reste. Reste : faire sortir à l'IA une action prioritaire distincte, avec
+        le produit visé, libellé court et explication séparée.
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

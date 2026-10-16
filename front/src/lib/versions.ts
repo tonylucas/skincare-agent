@@ -34,14 +34,3 @@ export function evaluatedVersions(
     .map((version) => ({ version, analysis: latest.get(version.version)! }))
     .sort((a, b) => a.version.version - b.version.version);
 }
-
-/**
- * The selector's cells (V3-Barre-versions): `count` at most, oldest first. The routine is
- * pinned, the others are the latest versions; `hidden` are behind « ··· ».
- */
-export function selectorCells(entries: readonly Evaluated[], current: number | undefined, count = 4) {
-  const pinned = entries.find((e) => e.version.version === current);
-  const latest = entries.filter((e) => e !== pinned).slice(-(pinned ? count - 1 : count));
-  const shown = (pinned ? [pinned, ...latest] : latest).sort((a, b) => a.version.version - b.version.version);
-  return { shown, hidden: entries.length - shown.length };
-}

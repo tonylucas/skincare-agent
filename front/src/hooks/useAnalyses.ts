@@ -10,7 +10,7 @@ import { readError } from "./readError";
 // `analysis_results` view has the result's parts as columns, in the API's shape.
 const SUMMARY =
   "id, kind, routine_version, baseline_version, created_at, symptoms, profile, score, level, headline, summary, " +
-  "causes, cause_reviews, new_causes, adjustments";
+  "causes, new_causes, adjustments";
 const WHOLE = `${SUMMARY}, routine_text, products`;
 
 /** The account's analyses without their product sheets, newest first. */

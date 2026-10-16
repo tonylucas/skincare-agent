@@ -1,33 +1,21 @@
 import { Text as NativeText, View } from "react-native";
 
 import type { Cause } from "@/api/types";
-import { Plate } from "@/components/Plate";
 import { PlateItem } from "@/components/PlateItem";
 import { Text } from "@/components/Text";
 
-import { Section } from "./Section";
-
-type CauseListProps = { title: string; causes: readonly Cause[] };
-
-/** "Ce qui l'explique": each cause with its likelihood (filled dot = probable). */
-export function CauseList({ title, causes }: CauseListProps) {
-  if (!causes.length) return null;
+/** "Ce qui l'explique": one cause with its likelihood (filled dot = probable), as an item of a Plate. */
+export function CauseItem({ cause }: { cause: Cause }) {
   return (
-    <Section title={title}>
-      <Plate>
-        {causes.map((cause, i) => (
-          <PlateItem key={i} className="gap-1">
-            <View className="flex-row items-start justify-between gap-2">
-              <Text variant="callout" strong className="flex-1">
-                {cause.label}
-              </Text>
-              <Likelihood value={cause.likelihood ?? "possible"} />
-            </View>
-            {cause.detail ? <Text variant="cap">{cause.detail}</Text> : null}
-          </PlateItem>
-        ))}
-      </Plate>
-    </Section>
+    <PlateItem className="gap-1">
+      <View className="flex-row items-start justify-between gap-2">
+        <Text variant="callout" strong className="flex-1">
+          {cause.label}
+        </Text>
+        <Likelihood value={cause.likelihood ?? "possible"} />
+      </View>
+      {cause.detail ? <Text variant="cap">{cause.detail}</Text> : null}
+    </PlateItem>
   );
 }
 

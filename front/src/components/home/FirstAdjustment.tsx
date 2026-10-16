@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import type { Adjustment } from "@/api/types";
@@ -8,10 +9,15 @@ import { Text } from "@/components/Text";
 
 import { AdjustmentMoment } from "@/components/AdjustmentMoment";
 
-type FirstAdjustmentProps = { adjustment: Adjustment; onPress: () => void };
+type FirstAdjustmentProps = {
+  adjustment: Adjustment;
+  onPress?: () => void;
+  /** Under the change: its reason, on the result. */
+  children?: ReactNode;
+};
 
-/** The plate "À faire en premier": the top-priority adjustment of the latest analysis. */
-export function FirstAdjustment({ adjustment, onPress }: FirstAdjustmentProps) {
+/** The plate "À faire en premier": the top-priority adjustment (Ma peau, the result). */
+export function FirstAdjustment({ adjustment, onPress, children }: FirstAdjustmentProps) {
   return (
     <Plate>
       <PlateItem
@@ -26,6 +32,7 @@ export function FirstAdjustment({ adjustment, onPress }: FirstAdjustmentProps) {
           <AdjustmentMoment adjustment={adjustment} />
         </View>
         <Text strong>{adjustment.change}</Text>
+        {children}
       </PlateItem>
     </Plate>
   );

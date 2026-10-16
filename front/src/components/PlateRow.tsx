@@ -14,14 +14,18 @@ type PlateRowProps = {
   trailing?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** A row that unfolds what follows it: its chevron points down, or up once open. */
+  expanded?: boolean;
 };
 
 /** The mockup's .row: a 56 px line of a Plate, usually leading somewhere. */
-export function PlateRow({ title, caption, overline, trailing, onPress, accessibilityLabel }: PlateRowProps) {
+export function PlateRow({ title, caption, overline, trailing, onPress, accessibilityLabel, expanded }: PlateRowProps) {
+  const chevron = expanded == null ? "forward" : expanded ? "up" : "down";
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={expanded == null ? undefined : { expanded }}
       disabled={!onPress}
       onPress={onPress}
       className="min-h-14 w-full flex-row items-center gap-3 px-4 py-2.5 active:opacity-70"
@@ -33,7 +37,7 @@ export function PlateRow({ title, caption, overline, trailing, onPress, accessib
         </Text>
         {caption ? <Text variant="cap">{caption}</Text> : null}
       </View>
-      {trailing ?? (onPress ? <Icon name="forward" size={18} className="text-ink2" /> : null)}
+      {trailing ?? (onPress ? <Icon name={chevron} size={18} className="text-ink2" /> : null)}
     </Pressable>
   );
 }

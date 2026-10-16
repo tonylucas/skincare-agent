@@ -31,11 +31,6 @@ export function formatToday(date: Date = new Date()): string {
   );
 }
 
-/** "https://www.incidecoder.com/products/x" -> "incidecoder.com". */
-export function hostOf(url: string): string {
-  return url.replace(/^[a-z]+:\/\/(www\.)?/i, "").split(/[/?#]/)[0] || url;
-}
-
 /** "tony@exemple.fr" -> "t•••@exemple.fr", as in the Compte footer and on the confirmation screen. */
 export function maskEmail(email: string): string {
   const at = email.indexOf("@");
