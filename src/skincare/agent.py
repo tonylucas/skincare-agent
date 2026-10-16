@@ -13,7 +13,6 @@ from skincare.models import (
     Adjustment,
     Analysis,
     Cause,
-    CauseReview,
     ProductInfo,
     RoutineVersion,
 )
@@ -29,6 +28,7 @@ MAX_PRODUCTS = 40
 # in the prompts, enforced here: a schema bound would fail the whole analysis instead.
 MAX_CAUSES = 4
 MAX_ADJUSTMENTS = 5
+MAX_IMPROVEMENTS = 4
 
 
 class Diagnosis(BaseModel):
@@ -43,8 +43,18 @@ class Recommendation(BaseModel):
 
 
 class Review(Recommendation):
-    cause_reviews: list[CauseReview] = Field(default_factory=list)
-    new_causes: list[Cause] = Field(default_factory=list)
+    """A trial compared with the routine: what the comparison screen shows, nothing more."""
+
+    headline: str = Field(
+        "",
+        description="Une seule phrase, 12 mots au plus, qui commence par « Mieux », "
+        "« Pas mieux » ou « Moins bien » et nomme le changement.",
+    )
+    improvements: list[str] = Field(
+        default_factory=list,
+        description="Ce que l'essai fait mieux que la routine actuelle, 4 au plus, "
+        "10 mots au plus chacun. Vide s'il ne fait rien mieux.",
+    )
 
 
 class _State(TypedDict, total=False):
@@ -55,8 +65,7 @@ class _State(TypedDict, total=False):
     products: list[ProductInfo]
     renames: dict[str, str]
     causes: list[Cause]
-    cause_reviews: list[CauseReview]
-    new_causes: list[Cause]
+    improvements: list[str]
     score: int
     headline: str
     summary: str
@@ -99,8 +108,9 @@ def build_graph(llm, db: Account):
         return {"causes": result.causes[:MAX_CAUSES]}
 
     def review(state: _State) -> _State:
-        """Judge a routine that has not been followed yet, against what the previous one
-        was blamed for. It cannot have caused anything, so nothing is imputed to it."""
+        """Compare a trial, not followed yet, with the routine of the baseline: same score
+        scale, so the verdict is the difference. It cannot have caused anything, so
+        nothing is imputed to it."""
         baseline = state["baseline"]
         template = prompts.template("skincare/routine-review")
         result = (template | llm.with_structured_output(Review)).invoke(
@@ -111,12 +121,12 @@ def build_graph(llm, db: Account):
                 "symptoms": prompts.quote(baseline.symptoms),
                 "profile": _profile_text(state.get("profile", "")),
                 "causes": _causes_text(baseline.causes) or "Aucune retenue.",
+                "before_score": baseline.score,
             }
         )
         return _verdict(result) | {
             "causes": baseline.causes,
-            "cause_reviews": result.cause_reviews,
-            "new_causes": result.new_causes[:MAX_CAUSES],
+            "improvements": result.improvements[:MAX_IMPROVEMENTS],
         }
 
     def recommend(state: _State) -> _State:
@@ -194,8 +204,8 @@ def run_analysis(
 ) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis.
 
-    With a `baseline`, this is a review: `version` has not been followed yet, so it is
-    judged on whether it answers the causes found on `baseline`, and the symptoms are
+    With a `baseline`, this is a review: `version` is a trial, not followed yet, so it is
+    compared with the routine `baseline` analysed, against its causes, and the symptoms are
     read from that baseline rather than from what is typed today. Without one, the
     routine is the one the person has been living with and the symptoms are its own.
 
@@ -245,7 +255,7 @@ def run_analysis(
         summary=state["summary"],
         products=state["products"],
         causes=state["causes"],
-        cause_reviews=state.get("cause_reviews", []),
-        new_causes=state.get("new_causes", []),
         adjustments=state["adjustments"],
+        improvements=state.get("improvements", []),
+        before_score=baseline.score if baseline else None,
     )

@@ -59,6 +59,12 @@ def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
                 f"- {c.label} ({c.likelihood}) {c.detail}".rstrip() for c in analysis.new_causes
             )
         )
+    if analysis.improvements:
+        blocks.append(
+            f"CE QUE L'ESSAI AMÉLIORE ({analysis.verdict or 'comparaison'}, "
+            f"note avant : {analysis.before_score}/10)\n"
+            + "\n".join(f"- {line}" for line in analysis.improvements)
+        )
     if analysis.adjustments:
         blocks.append(
             "AJUSTEMENTS PROPOSÉS\n"

@@ -154,46 +154,49 @@ Donne aussi :
 
 Réponds en français, en tutoyant la personne."""
 
-ROUTINE_REVIEW = """Tu accompagnes une personne sur sa routine de soin cosmétique.
+ROUTINE_REVIEW = """Tu accompagnes une personne sur sa routine de soin cosmétique. Elle
+envisage un essai : une variante de sa routine actuelle. Compare l'essai à la routine.
 {{stance}}
 {{guard}}
 
 Ce que la personne dit d'elle :
 {{profile}}
 
-POINT DE DÉPART — la routine qu'elle suivait quand les symptômes sont apparus :
+ROUTINE ACTUELLE — celle qu'elle suit, notée {{before_score}}/10 :
 {{baseline_routine}}
 
-Symptômes observés sur cette routine-là :
+Symptômes observés :
 {{symptoms}}
 
-Causes retenues alors :
+Causes retenues :
 {{causes}}
 
-ROUTINE À ÉVALUER — celle qu'elle envisage maintenant :
+ESSAI — la variante qu'elle envisage :
 {{routine}}
 
-Informations sur les produits de cette nouvelle routine :
+Informations sur les produits de l'essai :
 {{products}}
 
-Cette nouvelle routine n'a pas encore été suivie : elle n'a donc causé aucun symptôme.
-Ne lui impute rien.
+L'essai n'a pas encore été suivi : il n'a donc causé aucun symptôme. Ne lui impute rien.
 
-Reprends les causes une par une, dans cause_reviews, une entrée par cause :
-- label : le libellé de la cause, recopié tel quel ;
-- status : « corrigée » si la nouvelle routine la traite entièrement, « partielle » si
-  elle la traite en partie, « intacte » si elle la laisse entière ;
-- detail : UNE phrase de 25 mots au plus, qui dit ce que la nouvelle routine change, ou
-  ne change pas.
+Donne :
+- score : de 0 à 10, la note de l'essai, sur la même échelle que la note de la routine
+  actuelle ({{before_score}}/10). Note plus haut seulement si l'essai fait réellement
+  mieux face aux causes ci-dessus, plus bas s'il fait moins bien ou introduit un
+  problème, la même note s'il ne change rien d'important.
+  Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
+- headline : UNE phrase, 12 mots au plus, qui commence par le verdict puis nomme le
+  changement : « Mieux » si ton score dépasse {{before_score}}, « Pas mieux » s'il
+  l'égale, « Moins bien » s'il est plus bas (par exemple « Mieux sans le gel exfoliant. »,
+  « Pas mieux : le rétinol reste tous les soirs. »).
+- improvements : ce que l'essai fait mieux que la routine actuelle, 4 au plus, chacun en
+  10 mots au plus (« Moins d'acides le soir »). Laisse la liste vide s'il ne fait rien
+  mieux ; n'invente rien.
+- summary : 3 phrases au plus : ce que l'essai change, et ce qui reste.
 
-Si la nouvelle routine introduit un problème qui n'existait pas, liste-le dans
-new_causes (4 au plus) : label de 10 mots au plus, likelihood « probable » ou
-« possible », detail en une phrase de 25 mots au plus. Laisse la liste vide sinon ;
-n'invente rien, et ne reformule pas une cause de départ en nouveau problème.
-
-Propose les ajustements qui manquent encore, 5 au plus, le plus important d'abord.
-Chaque cause « partielle » ou « intacte » doit recevoir au moins un ajustement. Pour
-chaque ajustement :
+Propose les ajustements qui manquent encore à l'essai, 5 au plus, le plus important
+d'abord. Chaque cause que l'essai laisse entière ou en partie doit recevoir au moins un
+ajustement. Pour chaque ajustement :
 - days : les jours visés ; laisse la liste vide s'il vaut pour toute la semaine ;
 - moment : « morning », « evening », ou « both » pour le matin et le soir ;
 - change : UNE action, à l'impératif et en tutoyant, 15 mots au plus (« Ajoute une crème
@@ -205,17 +208,6 @@ chaque ajustement :
   solaire minéral SPF50 »). Ne cite jamais une marque ni un nom commercial ;
 - priority : « haute » si la peau reste en souffrance sans ce changement, « moyenne » si
   le changement améliore nettement la routine, « basse » pour un confort.
-
-Donne aussi :
-- score : de 0 à 10, à quel point cette nouvelle routine répond aux causes ci-dessus.
-  0 à 2 = elle n'y répond pas, ou aggrave ; 3 à 4 = elle traite une cause mineure et
-  laisse les principales ; 5 à 6 = elle traite la cause principale mais en laisse une
-  autre entière ; 7 à 8 = elle répond à toutes les causes, avec des réserves de confort ;
-  9 à 10 = elle y répond entièrement et n'introduit aucun nouveau problème.
-  Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
-- headline : une seule phrase, 12 mots maximum, qui dit si la nouvelle routine corrige le
-  tir (par exemple « Les acides sont espacés, mais toujours aucune protection solaire »).
-- summary : 3 phrases au plus : ce que la nouvelle routine corrige, et ce qui reste.
 
 Réponds en français, en tutoyant la personne."""
 
