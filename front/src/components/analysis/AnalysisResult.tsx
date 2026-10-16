@@ -16,14 +16,13 @@ import { shortDate } from "@/lib/format";
 import { evaluatedVersions } from "@/lib/versions";
 
 import { AskField } from "./AskField";
-import { ReviewBody } from "./ReviewBody";
 import { SymptomsBody } from "./SymptomsBody";
 import { TrialActions } from "./TrialActions";
 import { VersionSelector } from "./VersionSelector";
 
 /**
- * A stored analysis: V2F-Resultat for symptoms, V2-Revue for a review. A trial's evaluation
- * (V2F-05) has no versions, and ends on adopting or abandoning it. `demo` is the example
+ * A stored analysis, always V2F-Resultat (a review too). A trial's evaluation (V2F-05) has
+ * no versions, and ends on adopting or abandoning it. `demo` is the example
  * routine's result: none of the account's versions, and it ends on adding one's own.
  */
 export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAnalysis; demo?: boolean }) {
@@ -34,13 +33,6 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
   // Only adopted versions are listed: one missing, once they are loaded, is a trial.
   const trial =
     !demo && !!routine.queries.versions.data && !versions.some((v) => v.version === analysis.routine_version);
-  const review = analysis.kind === "review";
-  // A symptoms result opens on its headline; a review or a trial says what it compares.
-  const meta = trial
-    ? "Essai comparé à ta routine actuelle"
-    : analysis.baseline_version != null
-      ? `Ta routine V${analysis.routine_version}, face aux symptômes notés sur la V${analysis.baseline_version}`
-      : `Évaluation de ta routine V${analysis.routine_version}`;
   const withVersions = !demo && !trial;
   const askChat = () =>
     router.push({
@@ -79,10 +71,7 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
         ) : trial ? (
           <TrialActions trial={analysis.routine_version} current={current} />
         ) : (
-          <AskField
-            label={review ? "Poser une question sur cette évaluation" : "Poser une question"}
-            onPress={askChat}
-          />
+          <AskField label="Poser une question" onPress={askChat} />
         )
       }
       footerClassName="border-t border-line bg-bg"
@@ -93,17 +82,12 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
           produits pour l’analyse de ta propre peau.
         </Note>
       ) : null}
-      {review || trial ? <Text variant="cap">{meta}</Text> : null}
+      {trial ? <Text variant="cap">Essai comparé à ta routine actuelle</Text> : null}
       {analysis.headline ? (
         <Text variant="display">{analysis.headline}</Text>
       ) : null}
       <Verdict analysis={analysis} />
-      {review && analysis.summary ? <Text>{analysis.summary}</Text> : null}
-      {review ? (
-        <ReviewBody analysis={analysis} />
-      ) : (
-        <SymptomsBody key={analysis.id} analysis={analysis} />
-      )}
+      <SymptomsBody key={analysis.id} analysis={analysis} />
       {withVersions ? (
         <VersionSelector
           entries={evaluatedVersions(routine.analyses, versions)}

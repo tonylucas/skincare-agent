@@ -296,8 +296,10 @@ Règles déjà tranchées :
         (la feuille « Toutes tes versions » d'avant, sa refonte est TAC-170) ; plus de barre
         de 4 versions. Retirés avec la maquette : la légende « Analyse de tes symptômes,
         routine Vn », le résumé de 3 lignes, les sources et le « nom retrouvé » des fiches
-        produit, « Voir les N autres ». L'évaluation (revue) garde sa légende, son résumé et
-        sa mise en page (TAC-169). Écarts : la carte et chaque conseil affichent le moment
+        produit, « Voir les N autres ». Une évaluation (revue) s'affiche de la même façon, ses
+        nouveaux problèmes en guise de causes : plus de « Cause par cause », de résumé ni de
+        « Point de départ » (`ReviewBody`, `CauseReviewList`, `BaselineLink`,
+        `AdjustmentList` supprimés). Écarts : la carte et chaque conseil affichent le moment
         (« Tous les matins ») là où la maquette met le produit, que le résultat ne donne
         pas ; la phrase « Une lésion qui change, saigne ou fait mal se montre à un
         médecin » reste. Reste : faire sortir à l'IA une action prioritaire distincte, avec

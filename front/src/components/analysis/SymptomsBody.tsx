@@ -28,7 +28,11 @@ export function SymptomsBody({ analysis }: { analysis: Analysis }) {
         </FirstAdjustment>
       ) : null}
       <Tips adjustments={adjustments.filter((a) => a !== first)} />
-      <Details causes={analysis.causes ?? []} products={analysis.products ?? []} />
+      {/* A review (a trial's comparison) has no causes of its own: what it adds stands in. */}
+      <Details
+        causes={analysis.causes?.length ? analysis.causes : (analysis.new_causes ?? [])}
+        products={analysis.products ?? []}
+      />
       <Fine icon="info" className="pb-5 pt-2">
         Conseils cosmétiques, pas un avis médical. Une lésion qui change, saigne
         ou fait mal se montre à un médecin.
