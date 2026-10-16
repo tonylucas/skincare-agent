@@ -3,6 +3,7 @@ import Sortable from "react-native-sortables";
 
 import { Band } from "@/components/Band";
 import { Icon } from "@/components/Icon";
+import { FINE_POINTER } from "@/lib/pointer";
 import type { Moment } from "@/lib/routine";
 
 /** A product at its step, with its difference from what it is compared with, if any. */
@@ -73,6 +74,9 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
           data={steps}
           keyExtractor={(step) => step.name}
           customHandle
+          // A touch drag waits for a long press, so a swipe still scrolls; a mouse drags at
+          // once, as on any desktop: holding still first is not what a mouse user does.
+          dragActivationDelay={FINE_POINTER ? 0 : undefined}
           activeItemScale={1.02}
           onDragEnd={({ data }) => onReorder(data.map((step) => step.name))}
           renderItem={({ item: step, index }) => {
