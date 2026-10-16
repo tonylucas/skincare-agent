@@ -86,7 +86,7 @@ def test_symptoms_wait_for_the_health_consent(client, db):
     db.health_consent = False
     refused = client.put("/context", json={"symptoms": "rougeurs", "profile": ""})
     assert refused.status_code == 403 and refused.json()["code"] == "consent_required"
-    assert db.context() == ("", "")
+    assert db.context() == ("", "", [])
     assert client.put("/context", json={"symptoms": " ", "profile": ""}).status_code == 204
 
 
@@ -103,7 +103,7 @@ def test_signing_in_keeps_what_the_anonymous_session_entered(client, db, monkeyp
     assert client.post("/account/take-over", json={"guest_token": "invité"}).status_code == 204
     assert {"Sérum", "Crème", "Masque", "Nettoyant"} <= set(db.owned_products())
     assert [v.version for v in db.versions()] == [1]  # the account's routine is untouched
-    assert db.context() == ("rougeurs", "peau mixte")  # it had none
+    assert db.context() == ("rougeurs", "peau mixte", [])  # it had none
     assert guest.deleted
 
     # A real account's token never merges into another one.
@@ -118,7 +118,7 @@ def test_a_taken_over_routine_fills_an_empty_account(db):
     db.write_context("", "déjà là")
     db.take_over(guest)
     assert db.current_version().products() == guest.current_version().products()
-    assert db.context() == ("", "déjà là")
+    assert db.context() == ("", "déjà là", [])
     assert db.owned_products()["Sérum"] == "fiche-compte"
 
 
@@ -159,7 +159,20 @@ def test_routine_is_bounded_and_blank_names_dropped(client, db):
 def test_context_is_capped(client, db):
     assert client.put("/context", json={"symptoms": "x" * 2001}).status_code == 422
     assert client.put("/context", json={"symptoms": "rougeurs"}).status_code == 204
-    assert db.context() == ("rougeurs", "")
+    assert db.context() == ("rougeurs", "", [])
+    assert client.put("/context", json={"symptoms": "x" * 501}).status_code == 422
+
+
+def test_concerns_are_fixed_keys_and_the_analysis_reads_their_labels(client, db):
+    body = {"concerns": ["redness", "shine", "shine"], "symptoms": " Surtout le matin "}
+    assert client.put("/context", json=body).status_code == 204
+    assert db.context() == (" Surtout le matin ", "", ["redness", "shine"])
+    assert client.put("/context", json={"concerns": ["acne"]}).status_code == 422
+
+    db.save_routine(week("Cleanser"))
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    # In the chips' order, whatever the order they were checked in.
+    assert db.analyses()[0].symptoms == "Peau qui brille, Rougeurs\nSurtout le matin"
 
 
 def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, db):

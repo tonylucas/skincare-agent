@@ -5,10 +5,13 @@ import { unwrap } from "@/api/errors";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
-type ContextBody = { symptoms: string; profile: string };
+import type { Profile } from "./useProfile";
+
+// PUT /context rewrites all three: a form that edits one passes the others through.
+type ContextBody = Profile;
 
 /**
- * PUT /context: what the user observes and their skin profile. `consent` records the
+ * PUT /context: what the user observes (chips and free text) and their skin profile. `consent` records the
  * health-data consent on the account first: the API refuses these texts without it.
  */
 export function useSaveContext() {
@@ -24,6 +27,6 @@ export function useSaveContext() {
       return unwrap(api.PUT("/context", { body }));
     },
     // What was sent is what is stored: no reread needed.
-    onSuccess: (_, { symptoms, profile }) => queryClient.setQueryData(queryKeys.profile, { symptoms, profile }),
+    onSuccess: (_, { consent: _consent, ...saved }) => queryClient.setQueryData(queryKeys.profile, saved),
   });
 }

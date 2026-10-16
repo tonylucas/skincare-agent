@@ -8,71 +8,85 @@ import { Field } from "@/components/Field";
 import { FormLabel } from "@/components/FormLabel";
 import { Note } from "@/components/Note";
 import { ProfileFields } from "@/components/ProfileFields";
+import { ChoiceGroup } from "@/components/routine/ChoiceGroup";
 import { Sheet } from "@/components/Sheet";
+import { Text } from "@/components/Text";
 import { useSaveContext } from "@/hooks/homeContext";
+import type { Profile } from "@/hooks/useProfile";
+import { CONCERNS, type Concern } from "@/lib/concerns";
 import { joinCity, splitCity } from "@/lib/profileCity";
 import { useHealthConsent } from "@/lib/session";
 
-// Same ceiling as the API (MAX_TEXT): the input stops there instead of a 422.
-const MAX_CHARS = 2000;
+// Same ceiling as the API (MAX_NOTE): the input stops there instead of a 422.
+const MAX_NOTE = 500;
 
 type ContextSheetProps = {
   visible: boolean;
   onClose: () => void;
-  symptoms: string;
-  profile: string;
+  context: Profile;
   /** Shown on top, e.g. why the sheet opened instead of the analysis. */
   hint?: string;
 };
 
-/** Edit what the user observes and their skin profile (PUT /context). */
+/** Edit what the user observes (chips and free text) and their skin profile (PUT /context). */
 export function ContextSheet({ visible, onClose, ...form }: ContextSheetProps) {
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/* Mounted per opening: the draft starts from the saved text, with no stale error. */}
       {visible ? <ContextForm onClose={onClose} {...form} /> : null}
     </Modal>
   );
 }
 
-function ContextForm({
-  onClose,
-  symptoms,
-  profile,
-  hint,
-}: Omit<ContextSheetProps, "visible">) {
+function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visible">) {
   const save = useSaveContext();
-  const [draft, setDraft] = useState({ symptoms, ...splitCity(profile) });
+  const [draft, setDraft] = useState({ ...context, ...splitCity(context.profile) });
   // Asked once, the first time symptoms are written: the API keeps none without it.
   const needsConsent = !useHealthConsent();
   const [consent, setConsent] = useState(false);
+  const toggle = (key: Concern) =>
+    setDraft((d) => ({
+      ...d,
+      concerns: d.concerns.includes(key) ? d.concerns.filter((c) => c !== key) : [...d.concerns, key],
+    }));
   const submit = () =>
     save.mutate(
-      { symptoms: draft.symptoms, profile: joinCity(draft.profile, draft.city), consent: needsConsent },
+      {
+        concerns: draft.concerns,
+        symptoms: draft.symptoms,
+        profile: joinCity(draft.profile, draft.city),
+        consent: needsConsent,
+      },
       { onSuccess: onClose },
     );
 
   return (
-    <Sheet title="Modifier mes symptômes" onClose={onClose}>
+    <Sheet title="Modifier ce que tu observes" onClose={onClose}>
       {hint ? <Note>{hint}</Note> : null}
+      <ChoiceGroup
+        label="Ce que tu observes"
+        choices={CONCERNS.map(({ key, label }) => ({
+          label,
+          selected: draft.concerns.includes(key),
+          onPress: () => toggle(key),
+        }))}
+      />
       <FormLabel
-        label="Ce que tu observes sur ta peau"
-        guide="Quoi, et où sur le visage ? Depuis quand ? À quel moment c’est pire : le matin, le soir, après un produit ?"
+        label="Autre chose à ajouter ?"
+        guide="Facultatif. Par exemple : des taches, des rides, quand ça arrive, ce que tu as déjà essayé."
       >
         <Field
-          accessibilityLabel="Ce que tu observes sur ta peau"
+          accessibilityLabel="Autre chose à ajouter ?"
           value={draft.symptoms}
           onChangeText={(text) => setDraft((d) => ({ ...d, symptoms: text }))}
-          placeholder="Petits boutons sur le menton depuis deux mois. Joues qui tiraillent après la douche."
-          maxLength={MAX_CHARS}
+          maxLength={MAX_NOTE}
           multiline
+          numberOfLines={3}
           style={{ minHeight: 88, textAlignVertical: "top" }}
         />
+        <Text variant="cap" tone="ink3" className="self-end tabular-nums">
+          {`${draft.symptoms.length} / ${MAX_NOTE}`}
+        </Text>
       </FormLabel>
       <ProfileFields
         label="Profil de peau · facultatif"

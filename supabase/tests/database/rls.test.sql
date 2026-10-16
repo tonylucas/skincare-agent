@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -35,6 +35,16 @@ select id, 'analyses', 3 from auth.users where email like '_@example.org';
 insert into public.quota_usage (user_id, day, analyses) values
     ('00000000-0000-0000-0000-00000000000a', current_date, 1),
     ('00000000-0000-0000-0000-00000000000b', current_date, 4);
+
+-- The chips are a closed list: an unknown key never reaches the table.
+select throws_ok(
+    $$update public.profiles set concerns = '{shine,acne}' where about = 'profil'$$,
+    '23514', null, 'profiles.concerns only takes known keys'
+);
+select throws_ok(
+    $$update public.profiles set symptoms = repeat('x', 501) where about = 'profil'$$,
+    '23514', null, 'profiles.symptoms is capped at 500 characters'
+);
 
 -- The user ids a role sees in a table or view, whoever they belong to.
 create function pg_temp.owners(relation text) returns uuid[]

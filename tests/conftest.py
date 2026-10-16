@@ -25,7 +25,7 @@ class FakeDatabase(Account):
 
     def __init__(self) -> None:
         self.user_id = "user-1"
-        self.symptoms, self.profile = "", ""
+        self.symptoms, self.profile, self.concerns = "", "", []
         self.stored_versions: list[RoutineVersion] = []
         self.stored_analyses: dict[str, Analysis] = {}  # by id, in insertion order
         self.chat: dict[int, list[ChatMessage]] = {}
@@ -44,11 +44,11 @@ class FakeDatabase(Account):
     def detached(self) -> FakeDatabase:
         return self
 
-    def context(self) -> tuple[str, str]:
-        return self.symptoms, self.profile
+    def context(self) -> tuple[str, str, list[str]]:
+        return self.symptoms, self.profile, list(self.concerns)
 
-    def write_context(self, symptoms: str, profile: str) -> None:
-        self.symptoms, self.profile = symptoms, profile
+    def write_context(self, symptoms: str, profile: str, concerns: list[str] = ()) -> None:
+        self.symptoms, self.profile, self.concerns = symptoms, profile, list(concerns)
 
     def current_version(self) -> RoutineVersion | None:
         adopted = [v for v in self.stored_versions if v.adopted_at is not None]

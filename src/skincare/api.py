@@ -30,7 +30,7 @@ from skincare.account import MAX_PRODUCTS, Account, names_in
 load_dotenv()
 from skincare import jobs
 from skincare.llm import get_llm
-from skincare.models import DAYS, AnalysisJob, Day, DayRoutine, Store
+from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store, describe_symptoms
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +54,7 @@ sentry_sdk.init(
 
 # Free text ends up in every prompt: the cap is on the bill as much as on abuse.
 MAX_TEXT = 2000
+MAX_NOTE = 500  # the free text added to the concern chips
 MAX_NAME = 120
 MAX_ITEMS = 40  # per moment, the same ceiling as the products researched per analysis
 # What fills the database without spending the model, with MAX_PRODUCTS.
@@ -278,7 +279,9 @@ class ProductIn(BaseModel):
 
 
 class ContextIn(BaseModel):
-    symptoms: str = Field("", max_length=MAX_TEXT)
+    # The checked chips of "Ce que tu observes", and the free text that goes with them.
+    concerns: list[Concern] = Field(default_factory=list, max_length=len(Concern.__args__))
+    symptoms: str = Field("", max_length=MAX_NOTE)
     profile: str = Field("", max_length=MAX_TEXT)
 
 
@@ -376,11 +379,12 @@ def disown_product(name: str, db: DB) -> None:
 @app.put("/context", status_code=204)
 def save_context(body: ContextIn, db: DB) -> None:
     # Health data: never stored before the consent, which the front asks for in the form.
-    if (body.symptoms.strip() or body.profile.strip()) and not db.health_consent:
+    has_any = body.concerns or body.symptoms.strip() or body.profile.strip()
+    if has_any and not db.health_consent:
         raise CodedError(
             403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
         )
-    db.write_context(body.symptoms, body.profile)
+    db.write_context(body.symptoms, body.profile, list(dict.fromkeys(body.concerns)))
 
 
 @app.post("/account/take-over", status_code=204)
@@ -435,7 +439,8 @@ def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks)
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")
         raise
-    symptoms, profile = db.context()
+    note, profile, concerns = db.context()
+    symptoms = describe_symptoms(concerns, note)
     background.add_task(jobs.run, db, job.id, version, symptoms, profile, baseline, llm)
     return job
 

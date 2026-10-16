@@ -80,12 +80,12 @@ export default function Home() {
     );
   }
 
-  const { symptoms, profile: skin } = profile.data;
+  const { concerns, symptoms } = profile.data;
   const { latest, current } = routine;
   const adjustment = firstAdjustment(latest?.adjustments);
   const currentVersion = current?.version ?? null;
   const canAnalyse = hasActiveProduct(current);
-  const hasSymptoms = !!symptoms.trim();
+  const hasSymptoms = concerns.length > 0 || !!symptoms.trim();
   const reviewVersion =
     latest &&
     currentVersion !== null &&
@@ -143,14 +143,13 @@ export default function Home() {
         <HomeEmpty hasProducts={canAnalyse} hasSymptoms={hasSymptoms} />
       )}
       {latest || canAnalyse ? (
-        <ObservedRow symptoms={symptoms} onEdit={() => setSheet({})} />
+        <ObservedRow concerns={concerns} symptoms={symptoms} onEdit={() => setSheet({})} />
       ) : null}
       <ContextSheet
         visible={sheet !== null}
         hint={sheet?.hint}
         onClose={() => setSheet(null)}
-        symptoms={symptoms}
-        profile={skin}
+        context={profile.data}
       />
     </Screen>
   );

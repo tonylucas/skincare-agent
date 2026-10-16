@@ -191,17 +191,20 @@ class Database(Account):
         # Redundant under RLS, but the only boundary on a detached() session.
         return self.client.table(table).select(columns).eq("user_id", self.user_id)
 
-    # -- profile: the two free texts ---------------------------------------------
-    def context(self) -> tuple[str, str]:
-        rows = self._mine("profiles", "symptoms, about").execute().data
-        return (rows[0]["symptoms"], rows[0]["about"]) if rows else ("", "")
+    # -- profile: the observed concerns and the two free texts --------------------
+    def context(self) -> tuple[str, str, list[str]]:
+        rows = self._mine("profiles", "symptoms, about, concerns").execute().data
+        return (
+            (rows[0]["symptoms"], rows[0]["about"], rows[0]["concerns"]) if rows else ("", "", [])
+        )
 
-    def write_context(self, symptoms: str, profile: str) -> None:
+    def write_context(self, symptoms: str, profile: str, concerns: list[str] = ()) -> None:
         _writer().table("profiles").upsert(
             {
                 "user_id": self.user_id,
                 "symptoms": symptoms,
                 "about": profile,
+                "concerns": list(concerns),
                 "updated_at": _now(),
             },
             on_conflict="user_id",

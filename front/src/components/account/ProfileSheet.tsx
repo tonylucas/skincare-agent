@@ -8,14 +8,15 @@ import { ProfileFields } from "@/components/ProfileFields";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useSaveContext } from "@/hooks/homeContext";
+import type { Profile } from "@/hooks/useProfile";
 import { joinCity, splitCity } from "@/lib/profileCity";
 import { useHealthConsent } from "@/lib/session";
 
-type ProfileSheetProps = { profile: string; symptoms: string; onClose: () => void };
+type ProfileSheetProps = { context: Profile; onClose: () => void };
 
-/** Edits the free-text skin profile, keeping the symptoms as they are. */
-export function ProfileSheet({ profile, symptoms, onClose }: ProfileSheetProps) {
-  const [draft, setDraft] = useState(() => splitCity(profile));
+/** Edits the free-text skin profile, keeping what the user observes as it is. */
+export function ProfileSheet({ context, onClose }: ProfileSheetProps) {
+  const [draft, setDraft] = useState(() => splitCity(context.profile));
   const save = useSaveContext();
   const needsConsent = !useHealthConsent();
   const [consent, setConsent] = useState(false);
@@ -33,7 +34,7 @@ export function ProfileSheet({ profile, symptoms, onClose }: ProfileSheetProps) 
           disabled={needsConsent && !consent}
           loading={save.isPending}
           onPress={() =>
-            save.mutate({ profile: joinCity(draft.profile, draft.city), symptoms, consent: needsConsent }, { onSuccess: onClose })
+            save.mutate({ ...context, profile: joinCity(draft.profile, draft.city), consent: needsConsent }, { onSuccess: onClose })
           }
         />
       </Sheet>
