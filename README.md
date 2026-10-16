@@ -163,11 +163,12 @@ Le front web est une deuxième application, `skincare-ai`
 (**https://skincare-ai.fly.dev**) : l'export web d'Expo servi par nginx
 (`front/Dockerfile`, `front/fly.toml`), arrêtée hors trafic. Les `EXPO_PUBLIC_*` sont
 figées au build (`[build.args]` de `front/fly.toml`) ; l'API accepte son origine par
-le secret `SKINCARE_CORS_ORIGINS`. Déploiement : `fly deploy --ha=false` dans `front/`.
+le secret `SKINCARE_CORS_ORIGINS`. Déploiement : `make deploy-front`.
 
 | Commande | Effet |
 | --- | --- |
-| `make deploy` | Construit l'image et la déploie (`fly deploy --ha=false`) |
+| `make deploy` | Construit l'image de l'API et la déploie (`fly deploy --ha=false`) |
+| `make deploy-front` | Idem pour le front web (`skincare-ai`, depuis `front/`) |
 | `fly secrets set SKINCARE_PAUSED=1 -a skincare-agent` | **Frein d'urgence** : suspend analyses et chat, redémarrage en quelques secondes, sans rebuild. `=0` pour reprendre |
 | `fly logs -a skincare-agent` | Logs, où partent les détails des erreurs masquées à l'écran |
 | `fly secrets list -a skincare-agent` | Noms des secrets (jamais leurs valeurs) |

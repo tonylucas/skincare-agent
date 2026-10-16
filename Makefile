@@ -1,4 +1,4 @@
-.PHONY: install api test test-db lint format db types deploy
+.PHONY: install api test test-db lint format db types deploy deploy-front
 
 install:
 	uv sync
@@ -35,3 +35,7 @@ types:
 # notices at this traffic.
 deploy:
 	fly deploy --ha=false
+
+# The web front, its own Fly app (front/fly.toml): the EXPO_PUBLIC_* are baked in at build.
+deploy-front:
+	cd front && fly deploy --ha=false
