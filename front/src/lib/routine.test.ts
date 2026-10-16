@@ -1,5 +1,5 @@
 import {
-  addItem, baseOf, changedDays, addedFrom, dayTags, describeDay, describeException, exceptionOf, productChanges,
+  addItem, baseOf, changedDays, addedFrom, dayTags, describeDay, describeException, exceptionOf,
   removeItem, reorder, restoreItem, sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
 } from "./routine";
 
@@ -129,12 +129,3 @@ test("a draft equal to the stored week is dropped, another change keeps it on it
   expect(settleDraft(draft, removeItem(base, "evening", "Rétinol 0,2 %", "all"))).toBe(draft);
 });
 
-test("counts the products a save adds and removes, not the ones it moves or reorders", () => {
-  const base = mockupWeek();
-  let week = addItem(base, "morning", "Sérum", "all");
-  week = addItem(week, "evening", "Gel nettoyant doux", "all");
-  week = removeItem(week, "evening", "Masque à l’argile", "sunday");
-  week = reorder(week, "morning", ["Écran solaire SPF 50", "Sérum", "Gel nettoyant doux"], "all");
-  expect(productChanges(base, week)).toEqual({ added: 1, removed: 1 });
-  expect(productChanges(base, base)).toEqual({ added: 0, removed: 0 });
-});

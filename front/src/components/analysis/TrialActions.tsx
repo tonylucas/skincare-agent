@@ -10,7 +10,7 @@ import { useAbandonTrial, useAdoptVersion } from "@/hooks/versionMutations";
  * Under a trial's evaluation (V2F-05): adopt it or abandon it, nothing else. Until one is
  * chosen, the screen cannot be left (back gesture, Android back): a trial is never pending.
  */
-export function TrialActions({ trial }: { trial: number }) {
+export function TrialActions({ trial, current }: { trial: number; current?: number }) {
   const adopt = useAdoptVersion();
   const abandon = useAbandonTrial();
   const navigation = useNavigation();
@@ -18,9 +18,10 @@ export function TrialActions({ trial }: { trial: number }) {
   usePreventRemove(true, ({ data }) => {
     if (decided.current) navigation.dispatch(data.action);
   });
-  const toRoutine = () => {
+  // Adopted, Routine says which version it replaced (V2F-06).
+  const toRoutine = (adopted?: number) => {
     decided.current = true;
-    router.dismissTo("/routine");
+    router.dismissTo(adopted ? { pathname: "/routine", params: { adopted } } : "/routine");
   };
   return (
     <>
@@ -28,14 +29,14 @@ export function TrialActions({ trial }: { trial: number }) {
       <Button
         label="Adopter"
         // Back to the tab under the modal, rather than a second Routine stacked on top.
-        onPress={() => adopt.mutate(trial, { onSuccess: toRoutine })}
+        onPress={() => adopt.mutate(trial, { onSuccess: () => toRoutine(current) })}
         loading={adopt.isPending}
         disabled={abandon.isPending}
       />
       <Button
         label="Abandonner l’essai"
         variant="quiet"
-        onPress={() => abandon.mutate(trial, { onSuccess: toRoutine })}
+        onPress={() => abandon.mutate(trial, { onSuccess: () => toRoutine() })}
         loading={abandon.isPending}
         disabled={adopt.isPending}
       />

@@ -21,7 +21,7 @@ import { supabase } from "@/lib/supabase";
 const FEATURES: { icon: IconName; title: string; detail: string }[] = [
   { icon: "skin", title: "L’analyse de tes symptômes", detail: "Les causes possibles dans ta routine, par priorité." },
   { icon: "sliders", title: "Des ajustements concrets", detail: "Quel produit retirer, déplacer ou espacer." },
-  { icon: "flask", title: "Tester une variante", detail: "Chaque essai est évalué face à ton point de départ." },
+  { icon: "flask", title: "Essayer un changement", detail: "Chaque essai est comparé à ta routine actuelle." },
   { icon: "chat", title: "Tes questions", detail: "Le chat répond à partir de ton analyse." },
   { icon: "phone", title: "Sur tous tes appareils", detail: "Sans compte, tout reste sur ce téléphone." },
 ];

@@ -52,15 +52,8 @@ export function useRoutineWeek() {
       mutation.reset();
       setDraft(null);
     },
-    /** `onSaved` gets the new version number, and the week it replaced. */
-    save: (onSaved?: (version: number, before: Week) => void) => {
-      if (!dirty || !draft) return;
-      const before = stored;
-      mutation.mutate(draft.week, {
-        onSuccess: (res) => {
-          if (res.version !== null) onSaved?.(res.version, before);
-        },
-      });
+    save: () => {
+      if (dirty && draft) mutation.mutate(draft.week);
     },
     saving: mutation.isPending,
     error: mutation.error,
