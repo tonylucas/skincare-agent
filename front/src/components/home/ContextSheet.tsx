@@ -61,7 +61,7 @@ function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visibl
     );
 
   return (
-    <Sheet title="Ce que tu observes" onClose={onClose}>
+    <Sheet title="Modifier ce que tu observes" onClose={onClose}>
       {hint ? <Note>{hint}</Note> : null}
       <ChoiceGroup
         label="Ce que tu observes"
