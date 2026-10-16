@@ -51,17 +51,20 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
     <Screen
       header={
         <Header
-          back
+          back={!trial}
           right={
             <Text variant="cap" className="pr-2">
               {demo ? "Exemple" : shortDate(analysis.created_at)}
             </Text>
           }
         >
-          <BackLink
-            label="Ma peau"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-          />
+          {/* A trial's evaluation is left only by adopting or abandoning it. */}
+          {trial ? null : (
+            <BackLink
+              label="Ma peau"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            />
+          )}
         </Header>
       }
       contentClassName="gap-4 pt-1"

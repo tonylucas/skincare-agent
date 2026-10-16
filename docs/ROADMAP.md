@@ -249,7 +249,8 @@ Règles déjà tranchées :
         médical sur ce texte (étape 4 de GUARDRAILS.md, toujours à faire).
   - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026, TAC-165,
         maquettes V2F-04 à 06) : l'évaluation d'un essai se termine sur « Adopter » ou
-        « Abandonner l'essai », sans sélecteur de versions ni bandeau. Plus de « Garder pour
+        « Abandonner l'essai », sans sélecteur de versions, bandeau ni retour (le geste et
+        le retour Android sont bloqués jusqu'au choix). Plus de « Garder pour
         plus tard », d'essai rouvert ni de liste « Tes essais » ; quitter un essai modifié
         demande confirmation (V2F-04b, par la croix ou le glissement). Le front ne lit plus
         que les versions adoptées : Mes produits, l'historique et le sélecteur ne

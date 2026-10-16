@@ -1,21 +1,33 @@
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
+import { useRef } from "react";
 
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { useAbandonTrial, useAdoptVersion } from "@/hooks/versionMutations";
 
-// Back to the tab under the modal, rather than a second Routine stacked on top.
-const toRoutine = () => router.dismissTo("/routine");
-
-/** Under a trial's evaluation (V2F-05): adopt it or abandon it, nothing else. */
+/**
+ * Under a trial's evaluation (V2F-05): adopt it or abandon it, nothing else. Until one is
+ * chosen, the screen cannot be left (back gesture, Android back): a trial is never pending.
+ */
 export function TrialActions({ trial }: { trial: number }) {
   const adopt = useAdoptVersion();
   const abandon = useAbandonTrial();
+  const navigation = useNavigation();
+  const decided = useRef(false);
+  usePreventRemove(true, ({ data }) => {
+    if (decided.current) navigation.dispatch(data.action);
+  });
+  const toRoutine = () => {
+    decided.current = true;
+    router.dismissTo("/routine");
+  };
   return (
     <>
       <ErrorText error={adopt.error ?? abandon.error} />
       <Button
         label="Adopter"
+        // Back to the tab under the modal, rather than a second Routine stacked on top.
         onPress={() => adopt.mutate(trial, { onSuccess: toRoutine })}
         loading={adopt.isPending}
         disabled={abandon.isPending}
