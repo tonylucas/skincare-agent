@@ -37,10 +37,11 @@ export default function Routine() {
     () =>
       navigation.addListener("state", ({ data }) => {
         const { routes, index } = data.state;
-        if (routes[index]?.name !== "routine") {
-          setChoice("all");
-          navigation.setParams({ adopted: undefined });
-        }
+        if (routes[index]?.name === "routine") return;
+        setChoice("all");
+        // setParams fires "state" again: only when there is something to clear, or it loops.
+        const params = routes.find((r) => r.name === "routine")?.params as { adopted?: string } | undefined;
+        if (params?.adopted) navigation.setParams({ adopted: undefined });
       }),
     [navigation],
   );
