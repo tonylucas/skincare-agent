@@ -21,16 +21,26 @@ export function latestByVersion(analyses: readonly StoredAnalysis[]): Map<number
   return latest;
 }
 
-export type Evaluated = { version: RoutineVersion; analysis: StoredAnalysis };
+const day = (d: Date) => (d.getDate() === 1 ? "1er" : String(d.getDate()));
+const month = (d: Date) => d.toLocaleDateString("fr-FR", { month: "short" });
 
-/** Every evaluated version, oldest first, each with its latest analysis. */
-export function evaluatedVersions(
-  analyses: readonly StoredAnalysis[],
-  versions: readonly RoutineVersion[],
-): Evaluated[] {
-  const latest = latestByVersion(analyses);
-  return versions
-    .filter((v) => latest.has(v.version))
-    .map((version) => ({ version, analysis: latest.get(version.version)! }))
-    .sort((a, b) => a.version.version - b.version.version);
+/** "Depuis le 14 oct.", "Du 1er au 14 oct.", "Du 24 sept. au 1er oct.": a version's time as the routine. */
+export function adoptedPeriod(from: string, to?: string): string {
+  const start = new Date(from);
+  if (!to) return `Depuis le ${day(start)} ${month(start)}`;
+  const end = new Date(to);
+  // ponytail: the year is never shown; add it when a history spans more than a year.
+  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  return `Du ${day(start)}${sameMonth ? "" : ` ${month(start)}`} au ${day(end)} ${month(end)}`;
+}
+
+export type Adopted = { version: RoutineVersion; period: string };
+
+/** Every adopted version, the latest adopted first, with its time as the routine. */
+export function adoptedVersions(versions: readonly RoutineVersion[]): Adopted[] {
+  const adopted = versions.filter((v) => v.adopted_at).sort((a, b) => (a.adopted_at! < b.adopted_at! ? 1 : -1));
+  return adopted.map((version, i) => ({
+    version,
+    period: adoptedPeriod(version.adopted_at!, adopted[i - 1]?.adopted_at ?? undefined),
+  }));
 }

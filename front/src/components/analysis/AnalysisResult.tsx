@@ -11,14 +11,13 @@ import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { Verdict } from "@/components/Verdict";
+import { VersionSelector } from "@/components/VersionSelector";
 import { useRoutineState } from "@/hooks/routineState";
 import { shortDate } from "@/lib/format";
-import { evaluatedVersions } from "@/lib/versions";
 
 import { AskField } from "./AskField";
 import { SymptomsBody } from "./SymptomsBody";
 import { TrialActions } from "./TrialActions";
-import { VersionSelector } from "./VersionSelector";
 
 /**
  * A stored analysis, always V2F-Resultat (a review too). A trial's evaluation (V2F-05) has
@@ -90,9 +89,10 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
       <SymptomsBody key={analysis.id} analysis={analysis} />
       {withVersions ? (
         <VersionSelector
-          entries={evaluatedVersions(routine.analyses, versions)}
-          current={current}
+          versions={versions}
+          analyses={routine.analyses}
           selected={analysis.routine_version}
+          onOpen={(a) => a.routine_version !== analysis.routine_version && router.setParams({ id: a.id })}
           visible={versionsOpen}
           onClose={() => setVersionsOpen(false)}
         />
