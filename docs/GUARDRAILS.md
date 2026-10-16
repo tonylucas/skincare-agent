@@ -42,7 +42,7 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Cas | Aujourd'hui | Réponse | Détecté par | Crédit |
 | --- | --- | --- | --- | --- |
 | Aucun produit actif (routine vide, ou tous désactivés) | Renvoie « Aucun produit » mais **le crédit est déjà débité** | Bouton désactivé, « ajoute au moins un produit » | Front + serveur | Aucun |
-| Symptômes vides (« Analyser mes symptômes ») | Le modèle reçoit un bloc vide et comble le vide | Bloquer, ou proposer « Évaluer cette routine » | Front + serveur | Aucun |
+| Symptômes vides (« Analyser ma peau ») | Le modèle reçoit un bloc vide et comble le vide | Bloquer : la feuille « Ce que tu observes » s'ouvre pour le décrire d'abord | Front + serveur | Aucun |
 | « Évaluer cette routine » sur une routine identique à celle de l'analyse de départ | Juge la routine fautive comme si elle était neuve : incohérent | « Modifie d'abord ta routine » | Front + serveur | Aucun |
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |

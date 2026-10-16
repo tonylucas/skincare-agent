@@ -22,7 +22,7 @@ export function FirstLaunch() {
         </>
       }
     >
-      <HomeEmpty hasProducts={false} hasSymptoms={false} />
+      <HomeEmpty />
     </Screen>
   );
 }

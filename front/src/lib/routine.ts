@@ -107,7 +107,7 @@ export function baseOf(week: Week, moment: Moment): Item[] {
   });
 }
 
-const activeNames = (items: Item[]) => items.filter((i) => i.active).map((i) => i.name);
+export const activeNames = (items: Item[]) => items.filter((i) => i.active).map((i) => i.name);
 
 /** Active products added on that day, base products it goes without, and a changed order. */
 export function exceptionOf(week: Week, moment: Moment, day: Day, base = baseOf(week, moment)): Exception {

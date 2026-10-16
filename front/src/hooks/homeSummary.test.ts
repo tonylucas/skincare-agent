@@ -1,11 +1,12 @@
 import type { Adjustment, RoutineVersion, StoredAnalysis } from "@/api/types";
 
 import {
+  changeNote,
   firstAdjustment,
   hasActiveProduct,
-  isUpToDate,
   latestAnalysis,
   reviewBaseline,
+  routineCaption,
 } from "./homeSummary";
 
 const adj = (priority: Adjustment["priority"], change: string) =>
@@ -69,26 +70,47 @@ describe("hasActiveProduct", () => {
   });
 });
 
-describe("isUpToDate", () => {
+describe("changeNote", () => {
   const latest = {
     routine_version: 1,
     symptoms: "Rougeurs\nSurtout le matin",
     profile: "Peau sèche",
   } as StoredAnalysis;
   const same = { concerns: ["redness" as const], symptoms: "Surtout le matin ", profile: "Peau sèche" };
+  const ROUTINE = "Ta routine a changé depuis ta dernière analyse.";
+  const OBSERVED = "Ce qui te gêne a changé depuis ta dernière analyse.";
 
-  it("is true for the same version, symptoms and profile", () => {
-    expect(isUpToDate(latest, 1, same)).toBe(true);
+  it("is null for the same version, symptoms and profile, or without an analysis", () => {
+    expect(changeNote(latest, 1, same)).toBeNull();
+    expect(changeNote(null, 1, same)).toBeNull();
   });
 
-  it("is false once the routine, the symptoms or the profile changed", () => {
-    expect(isUpToDate(latest, 2, same)).toBe(false);
-    expect(isUpToDate(latest, 1, { ...same, symptoms: "Le soir" })).toBe(false);
-    expect(isUpToDate(latest, 1, { ...same, concerns: ["redness", "breakouts"] })).toBe(false);
-    expect(isUpToDate(latest, 1, { ...same, profile: "Peau mixte" })).toBe(false);
+  it("ignores spaces and case", () => {
+    expect(changeNote(latest, 1, { ...same, symptoms: " surtout  le MATIN", profile: "peau sèche" })).toBeNull();
   });
 
-  it("is false without an analysis", () => {
-    expect(isUpToDate(null, 1, same)).toBe(false);
+  it("says what changed since the latest analysis", () => {
+    expect(changeNote(latest, 2, same)).toBe(ROUTINE);
+    expect(changeNote(latest, 1, { ...same, symptoms: "Le soir" })).toBe(OBSERVED);
+    expect(changeNote(latest, 1, { ...same, concerns: ["redness", "breakouts"] })).toBe(OBSERVED);
+    expect(changeNote(latest, 1, { ...same, profile: "Peau mixte" })).toBe(OBSERVED);
+    expect(changeNote(latest, 2, { ...same, concerns: [] })).toBe(
+      "Ta routine et ce qui te gêne ont changé depuis ta dernière analyse.",
+    );
+  });
+});
+
+describe("routineCaption", () => {
+  const version = (days: object) => ({ version: 1, days }) as unknown as RoutineVersion;
+  const item = (name: string, active = true) => ({ name, active });
+
+  it("counts the distinct active products of each moment", () => {
+    const days = {
+      monday: { morning: [item("Gel"), item("Crème")], evening: [item("Gel")] },
+      tuesday: { morning: [item("Gel"), item("Sérum", false)] },
+    };
+    expect(routineCaption(version(days))).toBe("2 produits le matin, 1 le soir");
+    expect(routineCaption(version({ monday: { evening: [item("Gel")] } }))).toBe("1 produit le soir");
+    expect(routineCaption(undefined)).toBe("");
   });
 });
