@@ -238,8 +238,11 @@ Règles déjà tranchées :
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé. Rien à relancer
         tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).
-  - [x] « Ce que tu observes » en pastilles (16/10/2026, TAC-164, maquette V2F-01u) : 7
-        pastilles cochables (`profiles.concerns`, clés fixes vérifiées par un `check`) et
+  - [x] « Ce que tu observes » en pastilles (16/10/2026, TAC-164, maquette V2F-01u) : 9
+        pastilles cochables (`profiles.concerns`, clés fixes vérifiées par un `check`),
+        choisies parmi les plus fréquentes en privilégiant ce qu'une routine provoque
+        (picotements, peau qui pèle, tiraillements) ; taches, rides et cernes sont
+        suggérés dans le texte libre et
         un texte libre facultatif de 500 caractères (`profiles.symptoms`, gardé tel quel
         pour les données existantes). L'analyse reçoit les libellés puis le texte
         (`describe_symptoms`, refait côté front dans `lib/concerns.ts` pour savoir si la

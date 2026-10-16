@@ -407,7 +407,7 @@ export interface components {
         /** ContextIn */
         ContextIn: {
             /** Concerns */
-            concerns?: ("oily" | "enlarged_pores" | "tightness" | "redness" | "breakouts" | "dull" | "dry_patches")[];
+            concerns?: ("breakouts" | "blackheads" | "shine" | "redness" | "tightness" | "stinging" | "peeling" | "dry_patches" | "dull")[];
             /**
              * Symptoms
              * @default
@@ -534,7 +534,7 @@ export interface components {
             /** Conversations */
             conversations?: components["schemas"]["Conversation"][];
             /** Concerns */
-            concerns?: ("oily" | "enlarged_pores" | "tightness" | "redness" | "breakouts" | "dull" | "dry_patches")[];
+            concerns?: ("breakouts" | "blackheads" | "shine" | "redness" | "tightness" | "stinging" | "peeling" | "dry_patches" | "dull")[];
             /**
              * Symptoms
              * @default

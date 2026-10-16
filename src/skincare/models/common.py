@@ -33,17 +33,28 @@ MOMENT_LABELS: dict[str, str] = {"morning": "Matin", "evening": "Soir"}
 
 # "Ce que tu observes": the chips the person checks, stored as these keys (the
 # `profiles.concerns` check lists them too), labelled for the person and the model.
+# The most frequent ones, weighted towards what a routine causes (stinging, peeling).
 Concern = Literal[
-    "oily", "enlarged_pores", "tightness", "redness", "breakouts", "dull", "dry_patches"
+    "breakouts",
+    "blackheads",
+    "shine",
+    "redness",
+    "tightness",
+    "stinging",
+    "peeling",
+    "dry_patches",
+    "dull",
 ]
 CONCERN_LABELS: dict[str, str] = {
-    "oily": "Peau grasse",
-    "enlarged_pores": "Pores dilatés",
-    "tightness": "Tiraillements",
-    "redness": "Rougeurs",
     "breakouts": "Boutons",
-    "dull": "Teint terne",
+    "blackheads": "Points noirs",
+    "shine": "Peau qui brille",
+    "redness": "Rougeurs",
+    "tightness": "Tiraillements",
+    "stinging": "Picotements, brûlures",
+    "peeling": "Peau qui pèle",
     "dry_patches": "Zones sèches",
+    "dull": "Teint terne",
 }
 
 

@@ -4,13 +4,15 @@ export type Concern = NonNullable<components["schemas"]["ContextIn"]["concerns"]
 
 /** The chips of "Ce que tu observes", in display order (models.CONCERN_LABELS). */
 export const CONCERNS: { key: Concern; label: string }[] = [
-  { key: "oily", label: "Peau grasse" },
-  { key: "enlarged_pores", label: "Pores dilatés" },
-  { key: "tightness", label: "Tiraillements" },
-  { key: "redness", label: "Rougeurs" },
   { key: "breakouts", label: "Boutons" },
-  { key: "dull", label: "Teint terne" },
+  { key: "blackheads", label: "Points noirs" },
+  { key: "shine", label: "Peau qui brille" },
+  { key: "redness", label: "Rougeurs" },
+  { key: "tightness", label: "Tiraillements" },
+  { key: "stinging", label: "Picotements, brûlures" },
+  { key: "peeling", label: "Peau qui pèle" },
   { key: "dry_patches", label: "Zones sèches" },
+  { key: "dull", label: "Teint terne" },
 ];
 
 const labels = (concerns: readonly string[]) =>
@@ -24,7 +26,7 @@ export function describeSymptoms(concerns: readonly string[], note: string): str
   return [labels(concerns).join(", "), note.trim()].filter(Boolean).join("\n");
 }
 
-/** The home row's summary: "Peau grasse, pores dilatés, et une précision". */
+/** The home row's summary: "Boutons, points noirs, et une précision". */
 export function summarizeObserved(concerns: readonly string[], note: string): string {
   const [first, ...rest] = labels(concerns);
   const chips = first ? [first, ...rest.map((l) => l.toLowerCase())].join(", ") : "";

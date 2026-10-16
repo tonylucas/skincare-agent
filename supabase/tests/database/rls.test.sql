@@ -38,7 +38,7 @@ insert into public.quota_usage (user_id, day, analyses) values
 
 -- The chips are a closed list: an unknown key never reaches the table.
 select throws_ok(
-    $$update public.profiles set concerns = '{oily,acne}' where about = 'profil'$$,
+    $$update public.profiles set concerns = '{shine,acne}' where about = 'profil'$$,
     '23514', null, 'profiles.concerns only takes known keys'
 );
 

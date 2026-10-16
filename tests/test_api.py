@@ -164,15 +164,15 @@ def test_context_is_capped(client, db):
 
 
 def test_concerns_are_fixed_keys_and_the_analysis_reads_their_labels(client, db):
-    body = {"concerns": ["redness", "oily", "oily"], "symptoms": " Surtout le matin "}
+    body = {"concerns": ["redness", "shine", "shine"], "symptoms": " Surtout le matin "}
     assert client.put("/context", json=body).status_code == 204
-    assert db.context() == (" Surtout le matin ", "", ["redness", "oily"])
+    assert db.context() == (" Surtout le matin ", "", ["redness", "shine"])
     assert client.put("/context", json={"concerns": ["acne"]}).status_code == 422
 
     db.save_routine(week("Cleanser"))
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     # In the chips' order, whatever the order they were checked in.
-    assert db.analyses()[0].symptoms == "Peau grasse, Rougeurs\nSurtout le matin"
+    assert db.analyses()[0].symptoms == "Peau qui brille, Rougeurs\nSurtout le matin"
 
 
 def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, db):

@@ -73,7 +73,7 @@ function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visibl
       />
       <FormLabel
         label="Autre chose à ajouter ?"
-        guide="Facultatif. Par exemple : quand ça arrive, ce que tu as déjà essayé."
+        guide="Facultatif. Par exemple : des taches, des rides, quand ça arrive, ce que tu as déjà essayé."
       >
         <Field
           accessibilityLabel="Autre chose à ajouter ?"
