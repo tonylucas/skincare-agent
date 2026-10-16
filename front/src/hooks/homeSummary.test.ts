@@ -5,7 +5,6 @@ import {
   firstAdjustment,
   hasActiveProduct,
   latestAnalysis,
-  reviewBaseline,
   routineCaption,
 } from "./homeSummary";
 
@@ -28,19 +27,6 @@ describe("latestAnalysis", () => {
 
   it("returns null without analyses", () => {
     expect(latestAnalysis([])).toBeNull();
-  });
-});
-
-describe("reviewBaseline", () => {
-  it("is the latest symptoms analysis, never a review", () => {
-    const list = [
-      analysis("2026-09-23T10:00:00Z", "review"),
-      analysis("2026-09-22T10:00:00Z"),
-    ];
-    expect(reviewBaseline(list)?.created_at).toBe("2026-09-22T10:00:00Z");
-    expect(
-      reviewBaseline([analysis("2026-09-23T10:00:00Z", "review")]),
-    ).toBeNull();
   });
 });
 

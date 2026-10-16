@@ -16,12 +16,14 @@ import { useRoutineState } from "@/hooks/routineState";
 import { shortDate } from "@/lib/format";
 
 import { AskField } from "./AskField";
+import { ComparisonBody } from "./ComparisonBody";
 import { SymptomsBody } from "./SymptomsBody";
 import { TrialActions } from "./TrialActions";
 
 /**
- * A stored analysis, always V2F-Resultat (a review too). A trial's evaluation (V2F-05) has
- * no versions, and ends on adopting or abandoning it. `demo` is the example
+ * A stored analysis, V2F-Resultat (a review of the routine too). A trial's comparison
+ * (V2F-05) has its verdict against the routine, no versions, and ends on adopting or
+ * abandoning it. `demo` is the example
  * routine's result: none of the account's versions, and it ends on adding one's own.
  */
 export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAnalysis; demo?: boolean }) {
@@ -85,8 +87,12 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
       {analysis.headline ? (
         <Text variant="display">{analysis.headline}</Text>
       ) : null}
-      <Verdict analysis={analysis} />
-      <SymptomsBody key={analysis.id} analysis={analysis} />
+      <Verdict analysis={analysis} compared={trial} />
+      {trial ? (
+        <ComparisonBody analysis={analysis} />
+      ) : (
+        <SymptomsBody key={analysis.id} analysis={analysis} />
+      )}
       {withVersions ? (
         <VersionSelector
           versions={versions}

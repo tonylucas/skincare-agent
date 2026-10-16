@@ -97,3 +97,23 @@ def test_the_model_never_sees_the_computed_labels():
             assert '"when"' not in text
             assert '"level"' not in text
             assert '"status_label"' not in text
+            assert '"verdict"' not in text
+            # Filled by the code: only Analysis, which the model never answers, has it.
+            assert schema is Analysis or '"before_score"' not in text
+
+
+def test_a_trial_s_verdict_is_its_score_against_the_routine_s():
+    def verdict(score, before, kind="review"):
+        products = [ProductInfo(name="X")]
+        return Analysis(
+            kind=kind,
+            routine_version=2,
+            symptoms="",
+            score=score,
+            products=products,
+            before_score=before,
+        ).verdict
+
+    assert (verdict(7, 6), verdict(6, 6), verdict(5, 6)) == ("Mieux", "Pas mieux", "Moins bien")
+    # No comparison: a symptoms analysis, or a review stored before the before score.
+    assert verdict(7, 6, kind="symptoms") is None and verdict(7, None) is None

@@ -9,13 +9,10 @@ import { Screen } from "@/components/Screen";
 import { Steps, type Step } from "@/components/Steps";
 import { Text } from "@/components/Text";
 import type { AnalysisKind } from "@/hooks/analysisRun";
-import { longDate } from "@/lib/format";
 
 type AnalysisWaitingProps = {
   kind: AnalysisKind;
   meta: string;
-  /** created_at of the symptoms analysis a review is judged against. */
-  baselineDate?: string;
   /** The stage in progress (0 to 2); earlier ones show as done. */
   stage?: number;
   /** The example routine's run: nothing is stored, so no footer (leave in background, kept in Ma peau). */
@@ -28,20 +25,12 @@ type AnalysisWaitingProps = {
 // ponytail: the job reports only running/done/failed, so a real run stays on the first
 // stage (product research, where every run starts); only the demo moves `stage`. Live progress (AG-UI) will
 // tick the stages, fill the strip and give the "N fiches sur M" caption.
-function stages(
-  kind: AnalysisKind,
-  stage: number,
-  baselineDate?: string,
-): Step[] {
+function stages(kind: AnalysisKind, stage: number): Step[] {
   const review = kind === "review";
   const steps: Omit<Step, "state">[] = [
     { label: "Recherche des produits" },
-    {
-      label:
-        review && baselineDate
-          ? `Comparaison avec tes symptômes du ${longDate(baselineDate)}`
-          : "Comparaison avec tes symptômes",
-    },
+    // A review is a trial's comparison with the routine (TAC-169).
+    { label: review ? "Comparaison avec ta routine actuelle" : "Comparaison avec tes symptômes" },
     { label: review ? "Ce qu’il reste à changer" : "Ce qu’il faut changer" },
   ];
   return steps.map((step, i) => ({
@@ -54,7 +43,6 @@ function stages(
 export function AnalysisWaiting({
   kind,
   meta,
-  baselineDate,
   stage = 0,
   demo = false,
   trial = false,
@@ -90,7 +78,7 @@ export function AnalysisWaiting({
         <Text variant="display">On lit tes produits un par un.</Text>
       </View>
       <ScoreStrip value={(stage * 10) / 3} variant="run" />
-      <Steps steps={stages(kind, stage, baselineDate)} />
+      <Steps steps={stages(kind, stage)} />
     </Screen>
   );
 }

@@ -41,13 +41,6 @@ export function hasActiveProduct(version: RoutineVersion | undefined): boolean {
   );
 }
 
-/** The analysis a review is judged against, as the API's `last_symptom_analysis()`. */
-export function reviewBaseline(
-  analyses: readonly StoredAnalysis[],
-): StoredAnalysis | null {
-  return latestAnalysis(analyses.filter((a) => a.kind === "symptoms"));
-}
-
 // Spaces and case do not make a change.
 const norm = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 

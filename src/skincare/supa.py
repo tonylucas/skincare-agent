@@ -127,7 +127,11 @@ def _fill_cache(table: str, row: dict) -> None:
 # Reads go through the views (`routine_weeks`, `analysis_results`), already in the models'
 # shape; writes go to the tables. What an analysis shows in one piece and never changes afterwards: the `result` column.
 # Everything else of Analysis is a column of its own.
-RESULT_FIELDS = {"products", "causes", "cause_reviews", "new_causes", "adjustments"}
+RESULT_FIELDS = {
+    *("products", "causes", "cause_reviews", "new_causes", "adjustments"),
+    # A trial's comparison: `verdict` is computed, stored for the front like `level`.
+    *("improvements", "before_score", "verdict"),
+}
 
 
 def items_of(days: dict[str, DayRoutine]) -> list[dict]:

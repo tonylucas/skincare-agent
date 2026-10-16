@@ -263,8 +263,8 @@ Règles déjà tranchées :
         connaissent plus d'essai. Tout enregistrement abandonne les essais restés en attente
         (application fermée avant de choisir). Migration `abandon_pending_trials` : les
         essais en attente en base sont abandonnés (`deleted_at`), 3 sur le projet distant
-        au 16/10/2026. Reste : la pousser au déploiement de l'API ; écran de comparaison
-        (TAC-169).
+        au 16/10/2026. Reste : la pousser au déploiement de l'API. Écran de comparaison :
+        fait le 16/10/2026 (TAC-169, plus bas).
   - [x] Ma peau, flow simplifié (16/10/2026, TAC-166, maquettes V2F-01, 02b, 07 et 08) :
         un seul geste, « Analyser ma peau » (routine actuelle face à ce qui te gêne) ; plus
         d'« Évaluer ma routine Vn » ni d'« Analyser plutôt mes symptômes » sur Ma peau.
@@ -305,7 +305,7 @@ Règles déjà tranchées :
         médecin » reste. Reste : faire sortir à l'IA une action prioritaire distincte, avec
         le produit visé, libellé court et explication séparée.
   - [x] Feuille « Toutes tes versions » (16/10/2026, TAC-170, maquette V2F-09) : une
-        seule feuille, ouverte par l'horloge sur Routine (et par « Historique des
+        seule feuille, ouverte par l'horloge sur Routine (et par « Toutes tes
         versions » du Compte) et sur un résultat ; elle remplace l'« Historique des
         versions » de Routine (`RoutineHistory` supprimé). Chaque version adoptée, la plus
         récente en tête, avec sa période (« Depuis le 14 oct. », « Du 1er au 14 oct. »,
@@ -314,6 +314,25 @@ Règles déjà tranchées :
         version ouvre sa dernière analyse ; une version jamais analysée n'a pas de note et
         ne s'ouvre pas. Écart : la barre de note des anciennes lignes est retirée, comme
         sur la maquette.
+  - [x] Écran de comparaison d'un essai (16/10/2026, TAC-169, maquette V2F-05) : après
+        « Comparer », « Essai comparé à ta routine actuelle », un verdict en une phrase
+        (« Mieux sans le gel SVR. »), la note avant → après (« 6 → 7 sur 10 ») avec la
+        pastille « Mieux », « Pas mieux » ou « Moins bien », « Ce que ça améliore » (lignes
+        cochées) et « Ce qui reste à changer » (une ligne par ajustement, le pourquoi au
+        toucher), puis « Adopter » ou « Abandonner l'essai » ; ni horloge, ni chat, ni
+        « Détails de l'analyse ». IA : sortie dédiée (`Review` : `improvements`, verdict en
+        tête du `headline`, plus de `cause_reviews` ni `new_causes`), note de la routine
+        gardée (`before_score`) et verdict calculé par le serveur (`verdict`), voir
+        RESULTAT.md. Le point de comparaison devient la dernière analyse de la routine
+        actuelle, à défaut la dernière analyse des symptômes (`Account.review_baseline`).
+        L'attente dit « Comparaison avec ta routine actuelle » (`reviewBaseline` et la date
+        du point de départ supprimés côté front). Migration `trial_comparison` (vue
+        `analysis_results`, trois colonnes de `result`) appliquée en local seulement ; types
+        Supabase du front complétés à la main, à régénérer (`make types`) une fois poussée.
+        Reste : pousser la migration avant de déployer l'API puis le front ; republier
+        `skincare/routine-review` sur Langfuse (une variable de plus, `before_score` :
+        d'ici là, le texte local sert) ; vérifier par un appel réel que le titre commence
+        bien par le verdict qui correspond aux notes, sinon le recaler dans le code.
   - [x] Analyse en cours (26/09/2026) : attente simple, une seule analyse à la fois.
         L'état vient de la table `analysis_jobs` (relue toutes les 2 s) : on peut quitter
         l'écran ou recharger ; Ma peau signale une analyse en cours ou échouée. Migration

@@ -51,16 +51,24 @@ def test_recording_an_analysis_renames_onto_its_version_and_mes_produits(db):
     assert db.owned == {"SVR Gel"}
 
 
-def test_a_review_is_never_the_baseline_of_another_review(db):
-    """Judging a plan against a plan loses the only thing that was ever observed."""
+def test_a_trial_is_compared_with_the_latest_analysis_of_the_routine(db):
+    """The routine's own score is the "before"; a trial's comparison is not, until adopted."""
     db.save_routine(week(morning=["X"]))
     lived = Analysis(routine_version=1, symptoms="rougeurs", products=[ProductInfo(name="X")])
-    plan = Analysis(kind="review", routine_version=1, baseline_version=1, symptoms="rougeurs")
     db.record_analysis(lived)
-    db.record_analysis(plan)
+    assert db.review_baseline() == lived
 
-    assert db.last_symptom_analysis() == lived
-    assert db.latest_analysis(1) == plan
+    # V2, a trial compared with V1, then adopted: its comparison scores the routine now.
+    db.save_routine(week(morning=["Y"]), trial=True)
+    compared = Analysis(kind="review", routine_version=2, baseline_version=1, symptoms="rougeurs")
+    db.record_analysis(compared)
+    assert db.review_baseline() == lived  # V2 is not the routine yet
+    db.adopt_version(2)
+    assert db.review_baseline() == compared
+
+    # V3, a routine change never analysed: back to what was observed last.
+    db.save_routine(week(morning=["Z"]))
+    assert db.review_baseline() == lived
 
 
 def test_messages_are_kept_per_version_and_the_export_holds_everything(db):

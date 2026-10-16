@@ -121,6 +121,22 @@ class Analysis(BaseModel):
     cause_reviews: list[CauseReview] = Field(default_factory=list)  # reviews only
     new_causes: list[Cause] = Field(default_factory=list)  # reviews only: what it adds
     adjustments: list[Adjustment] = Field(default_factory=list)
+    # Reviews only: what the trial does better than the routine ("Ce que ça améliore").
+    improvements: list[str] = Field(default_factory=list)
+    # Reviews only: the score of the routine the trial is compared with, filled by the code.
+    # Not SkipJsonSchema: the model answers `Review`, never `Analysis`, and the front's
+    # types are generated from this schema.
+    before_score: int | None = None
+
+    @computed_field
+    @property
+    def verdict(self) -> Literal["Mieux", "Pas mieux", "Moins bien"] | None:
+        """A trial against the routine: None when this is not a comparison."""
+        if self.kind != "review" or self.before_score is None or self.level is None:
+            return None
+        if self.score > self.before_score:
+            return "Mieux"
+        return "Pas mieux" if self.score == self.before_score else "Moins bien"
 
     @computed_field
     @property

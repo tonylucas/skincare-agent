@@ -100,6 +100,32 @@ reste stable. Le compteur « 1 corrigée sur 3 » se calcule aussi. La revue gar
 `adjustments` ; les nouveaux problèmes que la routine introduit deviennent des `Cause`,
 et une liste vide s'affiche « Cette routine n'ajoute aucun nouveau problème ».
 
+## La comparaison d'un essai
+
+*Depuis le 16/10/2026 (TAC-169), la revue ne sert plus qu'à « Comparer » un essai à la
+routine actuelle, et sa sortie suit l'écran « Comparaison » (V2F-05).* Le modèle ne rend
+plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs restent dans
+`Analysis`, avec leur valeur par défaut, pour relire les revues déjà enregistrées.
+
+| Élément de l'écran | Champ |
+| --- | --- |
+| « Mieux sans le gel SVR. » | `headline` : une phrase qui commence par le verdict et nomme le changement |
+| « 6 → 7 sur 10 » | `before_score` → `score` |
+| Pastille « Mieux », « Pas mieux », « Moins bien » | `verdict`, calculé : `score` comparé à `before_score` |
+| « Ce que ça améliore » | `improvements` : 4 au plus, 10 mots au plus chacune |
+| « Ce qui reste à changer » | `adjustments`, inchangés |
+
+- **Point de comparaison** (`Account.review_baseline`) : la dernière analyse de la routine
+  actuelle, de n'importe quel type (la comparaison d'un essai adopté note la routine qu'il
+  est devenu, et garde les symptômes et les causes de son propre point de départ) ; à
+  défaut, la dernière analyse des symptômes.
+- **`before_score`** est rempli par le code, absent du schéma `Review` que le modèle remplit : la note de ce point de
+  départ ; le prompt la donne au modèle et lui demande une note sur la même échelle.
+- **`verdict`** est un `computed_field` : le front ne refait pas la règle. Il vaut `None`
+  hors d'une revue ou sans `before_score` (revues d'avant le 16/10/2026).
+- Stockage : les trois champs vont dans `result` ; la vue `analysis_results` les expose en
+  colonnes (migration `trial_comparison`).
+
 ## Ce que ça touche
 
 - `models.py` : `Cause`, `CauseReview`, `Adjustment`, `entered_name`, validateurs de

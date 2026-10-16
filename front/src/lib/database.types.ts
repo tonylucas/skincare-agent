@@ -464,11 +464,13 @@ export type Database = {
         Row: {
           adjustments: Json | null
           baseline_version: number | null
+          before_score: number | null
           cause_reviews: Json | null
           causes: Json | null
           created_at: string | null
           headline: string | null
           id: string | null
+          improvements: Json | null
           kind: string | null
           level: string | null
           new_causes: Json | null
@@ -480,15 +482,18 @@ export type Database = {
           summary: string | null
           symptoms: string | null
           user_id: string | null
+          verdict: string | null
         }
         Insert: {
           adjustments?: never
           baseline_version?: number | null
+          before_score?: never
           cause_reviews?: never
           causes?: never
           created_at?: string | null
           headline?: string | null
           id?: string | null
+          improvements?: never
           kind?: string | null
           level?: string | null
           new_causes?: never
@@ -500,15 +505,18 @@ export type Database = {
           summary?: string | null
           symptoms?: string | null
           user_id?: string | null
+          verdict?: never
         }
         Update: {
           adjustments?: never
           baseline_version?: number | null
+          before_score?: never
           cause_reviews?: never
           causes?: never
           created_at?: string | null
           headline?: string | null
           id?: string | null
+          improvements?: never
           kind?: string | null
           level?: string | null
           new_causes?: never
@@ -520,6 +528,7 @@ export type Database = {
           summary?: string | null
           symptoms?: string | null
           user_id?: string | null
+          verdict?: never
         }
         Relationships: [
           {

@@ -292,6 +292,15 @@ export interface components {
             new_causes?: components["schemas"]["Cause"][];
             /** Adjustments */
             adjustments?: components["schemas"]["Adjustment"][];
+            /** Improvements */
+            improvements?: string[];
+            /** Before Score */
+            before_score?: number | null;
+            /**
+             * Verdict
+             * @description A trial against the routine: None when this is not a comparison.
+             */
+            readonly verdict: ("Mieux" | "Pas mieux" | "Moins bien") | null;
             /**
              * Level
              * @description None when there is no verdict: nothing was analysed.

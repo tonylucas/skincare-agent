@@ -8,7 +8,6 @@ from skincare.agent import Diagnosis, Recommendation, Review, run_analysis
 from skincare.models import (
     Adjustment,
     Cause,
-    CauseReview,
     DayRoutine,
     ProductInfo,
     RoutineItem,
@@ -47,10 +46,7 @@ class FakeLLM:
             ],
         }
         if schema is Review:
-            return Review(
-                **verdict,
-                cause_reviews=[CauseReview(label="surdosage d'actifs", status="partielle")],
-            )
+            return Review(**verdict, improvements=[f"amélioration {i}" for i in range(6)])
         return Recommendation(**verdict)
 
 
@@ -205,9 +201,10 @@ def test_a_review_judges_the_new_routine_without_blaming_it(db):
     # The symptoms come from the baseline, not from an empty field typed today.
     assert review.symptoms == "peau grasse, pores dilatés"
     assert review.causes == first.causes
-    assert [(r.label, r.status) for r in review.cause_reviews] == [
-        ("surdosage d'actifs", "partielle")
-    ]
+    # Compared with the baseline's score, capped to what the screen shows.
+    assert (review.before_score, review.score, review.verdict) == (6, 9, "Mieux")
+    assert review.improvements == [f"amélioration {i}" for i in range(4)]
+    assert "notée 6/10" in llm.prompts[-1]
     # Only the review call: the products are already cached, and the diagnosis is not
     # run a second time — the causes come from the analysis that observed them.
     assert len(llm.prompts) == 1

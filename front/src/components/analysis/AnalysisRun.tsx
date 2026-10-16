@@ -15,7 +15,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 /** A run followed through its job: state comes from the database, so a reload resumes it. */
 export function AnalysisRun({ id }: { id: string }) {
   const latest = useLatestJob();
-  const { baseline, versions, queries } = useRoutineState();
+  const { versions, queries } = useRoutineState();
   const navigation = useNavigation();
   const { launch } = useLaunchAnalysis(router.replace);
   const job = latest.data?.id === id ? latest.data : null;
@@ -55,7 +55,6 @@ export function AnalysisRun({ id }: { id: string }) {
       kind={job.kind}
       meta={trial ? "Essai comparé à ta routine actuelle" : meta}
       trial={trial}
-      baselineDate={job.kind === "review" ? baseline?.created_at : undefined}
       onLeave={leave}
     />
   );
