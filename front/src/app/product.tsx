@@ -22,13 +22,8 @@ export default function ProductScreen() {
   const { groups, keyOf } = useProducts();
   const info = useProductInfo(name, keyOf(name));
   const disown = useDisownProduct();
-  const product = groups && [...groups.routine, ...groups.trialOnly, ...groups.unused].find((p) => p.name === name);
+  const product = groups && [...groups.routine, ...groups.unused].find((p) => p.name === name);
   const inUse = !!product?.uses.length;
-  const trials = [...new Set(product?.uses.filter((u) => u.trial).map((u) => u.version))];
-  const where = [
-    ...(product?.uses.some((u) => !u.trial) ? ["ta routine"] : []),
-    ...(trials.length === 1 ? [`l’essai V${trials[0]}`] : trials.length ? [`les essais ${trials.map((v) => `V${v}`).join(", ")}`] : []),
-  ].join(" et ");
 
   return (
     <Screen
@@ -63,7 +58,7 @@ export default function ProductScreen() {
             </Pressable>
             {inUse ? (
               <Fine textClassName="text-center" className="justify-center">
-                {`Il est utilisé dans ${where} : retire-le d’abord de là.`}
+                Il est utilisé dans ta routine : retire-le d’abord de là.
               </Fine>
             ) : null}
           </>
@@ -81,13 +76,8 @@ export default function ProductScreen() {
             <Text variant="head">Où tu l’utilises</Text>
             {product.uses.length ? (
               <Plate>
-                {product.uses
-                  .filter((use) => !use.trial)
-                  .map((use) => (
-                    <UseRow key={use.moment} use={use} />
-                  ))}
-                {trials.map((version) => (
-                  <TrialRow key={version} version={version} uses={product.uses.filter((u) => u.version === version)} />
+                {product.uses.map((use) => (
+                  <UseRow key={use.moment} use={use} />
                 ))}
               </Plate>
             ) : (
@@ -116,20 +106,6 @@ export default function ProductScreen() {
         </>
       )}
     </Screen>
-  );
-}
-
-/** A trial holding the product: one row, its moments and steps in the caption. */
-function TrialRow({ version, uses }: { version: number; uses: Use[] }) {
-  const steps = uses.map((u) => `${u.moment === "morning" ? "matin" : "soir"} ${u.step ? `étape ${u.step}` : "désactivé"}`);
-  return (
-    <View className="min-h-14 flex-row items-center gap-3 px-4 py-2.5">
-      <UseStamp use={uses[0]} />
-      <View className="flex-1 gap-0.5">
-        <Text strong>{`Essai V${version}`}</Text>
-        <Text variant="cap">{steps.join(", ")}</Text>
-      </View>
-    </View>
   );
 }
 

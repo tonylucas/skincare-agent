@@ -20,6 +20,8 @@ type TrialSheetProps = {
   subtitle: string;
   onClose: () => void;
   closeLabel: string;
+  /** A drag down springs back before `onClose`, which asks first (unsaved changes). */
+  confirmClose?: boolean;
   /** Under the title row: what the trial does to the routine. */
   note?: string;
   /** The sheet's body: a Screen with `topInset={false}` and no header. */
@@ -32,7 +34,7 @@ type TrialSheetProps = {
  * head down closes it, like the cross. Present its route as a transparentModal, so the
  * routine shows through.
  */
-export function TrialSheet({ title, subtitle, onClose, closeLabel, note, children }: TrialSheetProps) {
+export function TrialSheet({ title, subtitle, onClose, closeLabel, confirmClose, note, children }: TrialSheetProps) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const drag = useSharedValue(0);
@@ -44,10 +46,14 @@ export function TrialSheet({ title, subtitle, onClose, closeLabel, note, childre
       drag.value = Math.max(0, e.translationY);
     })
     .onEnd((e) => {
-      if (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY) {
+      const dismissed = e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY;
+      if (dismissed && !confirmClose) {
         // Slides out, then leaves: the routine is already there behind it.
         drag.value = withTiming(height, { duration: 200 }, (done) => done && scheduleOnRN(onClose));
-      } else drag.value = withSpring(0);
+      } else {
+        drag.value = withSpring(0);
+        if (dismissed) onClose();
+      }
     });
   const dragged = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
 

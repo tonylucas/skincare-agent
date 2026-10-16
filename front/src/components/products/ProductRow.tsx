@@ -8,10 +8,8 @@ import type { Product } from "@/lib/products";
 import { UseStamp, spokenUse } from "./UseStamp";
 
 /** A product of Mes produits: its name and where it sits; opens its page. */
-export function ProductRow({ product, detailed }: { product: Product; detailed?: boolean }) {
-  // A product of the routine shows its steps only: trials mostly repeat the routine, their
-  // detail lives on the product's page. One only in trials shows where, step included.
-  const stamps = product.uses.some((u) => !u.trial) ? product.uses.filter((u) => !u.trial) : product.uses;
+export function ProductRow({ product }: { product: Product }) {
+  const stamps = product.uses;
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,7 +24,7 @@ export function ProductRow({ product, detailed }: { product: Product; detailed?:
         {stamps.length ? (
           <View className="flex-row flex-wrap gap-1.5">
             {stamps.map((use) => (
-              <UseStamp key={`${use.version}-${use.moment}`} use={use} detailed={detailed} />
+              <UseStamp key={use.moment} use={use} />
             ))}
           </View>
         ) : null}

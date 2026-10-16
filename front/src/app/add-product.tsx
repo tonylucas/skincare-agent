@@ -36,7 +36,7 @@ export default function AddProduct() {
   const { trial, setTrial } = useDraftState();
   const target =
     params.trial && trial
-      ? { week: trial.week, edit: (week: typeof trial.week) => setTrial({ ...trial, week }) }
+      ? { week: trial, edit: setTrial }
       : routine;
   const [name, setName] = useState(params.name ?? "");
   const { groups } = useProducts();
@@ -59,7 +59,7 @@ export default function AddProduct() {
   const query = label.toLocaleLowerCase("fr");
   // Those used nowhere first: they are the ones to reach for.
   const mine = groups
-    ? [...groups.unused, ...groups.trialOnly, ...groups.routine]
+    ? [...groups.unused, ...groups.routine]
         .filter((p) => p.name.toLocaleLowerCase("fr").includes(query))
         // ponytail: the first 4 matches, so the sheet fits a phone; typing narrows it.
         .slice(0, 4)
@@ -150,9 +150,7 @@ export default function AddProduct() {
 
 /** Where a product of mine is used, as its row says it. */
 function captionOf(product: Product): string {
-  const trial = product.uses.find((u) => u.trial);
-  if (product.uses.some((u) => !u.trial)) return "Dans ta routine";
-  return trial ? `Dans l’essai V${trial.version}` : "Hors routine";
+  return product.uses.length ? "Dans ta routine" : "Hors routine";
 }
 
 /** "Déjà au soir, étape 2" when the product is already at every chosen moment. */

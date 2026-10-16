@@ -58,9 +58,8 @@ export default function Products() {
       ) : (
         <>
           <Group title="Dans ta routine" products={groups.routine.filter(match)} />
-          <Group title="Seulement dans un essai" products={groups.trialOnly.filter(match)} detailed />
           <Group title="Hors routine" products={groups.unused.filter(match)} />
-          {[groups.routine, groups.trialOnly, groups.unused].every((g) => !g.filter(match).length) ? (
+          {[groups.routine, groups.unused].every((g) => !g.filter(match).length) ? (
             <Text tone="ink2" className="pt-2 text-center">
               {query.trim() ? "Aucun de tes produits ne porte ce nom." : "Tes produits apparaîtront ici dès ta première routine."}
             </Text>
@@ -72,7 +71,7 @@ export default function Products() {
   );
 }
 
-function Group({ title, products, detailed }: { title: string; products: Product[]; detailed?: boolean }) {
+function Group({ title, products }: { title: string; products: Product[] }) {
   if (!products.length) return null;
   return (
     <View className="shrink-0 gap-2">
@@ -86,7 +85,7 @@ function Group({ title, products, detailed }: { title: string; products: Product
       </View>
       <Plate>
         {products.map((product) => (
-          <ProductRow key={product.name} product={product} detailed={detailed} />
+          <ProductRow key={product.name} product={product} />
         ))}
       </Plate>
     </View>

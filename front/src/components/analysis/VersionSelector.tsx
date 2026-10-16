@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import type { RoutineVersion, StoredAnalysis } from "@/api/types";
-import { Icon } from "@/components/Icon";
 import { ScoreStrip } from "@/components/ScoreStrip";
 import { Sheet } from "@/components/Sheet";
 import { Text as Label } from "@/components/Text";
@@ -20,21 +19,18 @@ type VersionSelectorProps = {
   current: number | undefined;
   /** The version on screen. */
   selected: number;
-  /** Each cell's horizontal centre in the bar, for the trial band's tip. */
-  onCellLayout?: (version: number, x: number) => void;
 };
 
 const show = (analysis: StoredAnalysis) => router.setParams({ id: analysis.id });
 
 const label = (version: RoutineVersion, current: number | undefined, score: number | null | undefined) =>
-  `${version.version === current ? `Ta routine actuelle, V${version.version}` : `V${version.version}${version.adopted_at ? "" : ", essai"}`}, ${score} sur 10`;
+  `${version.version === current ? `Ta routine actuelle, V${version.version}` : `V${version.version}`}, ${score} sur 10`;
 
 /**
  * V3-Barre-versions: 4 evaluated versions at most, the newest on the right, the routine pinned
- * first. Older ones are behind a « ··· » cell, which opens the whole history. A trial (never
- * adopted) carries a flask, and takes the accent once selected.
+ * first. Older ones are behind a « ··· » cell, which opens the whole history.
  */
-export function VersionSelector({ entries, cells, current, selected, onCellLayout }: VersionSelectorProps) {
+export function VersionSelector({ entries, cells, current, selected }: VersionSelectorProps) {
   const [all, setAll] = useState(false);
   if (entries.length < 2) return null;
   return (
@@ -54,7 +50,6 @@ export function VersionSelector({ entries, cells, current, selected, onCellLayou
         ) : null}
         {cells.shown.map(({ version, analysis }) => {
           const on = version.version === selected;
-          const trial = !version.adopted_at;
           const name = version.version === current ? "Actuelle" : `V${version.version}`;
           const tone = levelTone(analysis.level);
           return (
@@ -64,17 +59,13 @@ export function VersionSelector({ entries, cells, current, selected, onCellLayou
               accessibilityState={{ selected: on }}
               accessibilityLabel={label(version, current, analysis.score)}
               onPress={() => !on && show(analysis)}
-              onLayout={(e) => onCellLayout?.(version.version, e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2)}
               className={`min-h-[62px] min-w-0 flex-1 justify-center gap-[5px] rounded-2xl px-2 py-1.5 ${
-                !on ? "" : trial ? "border-2 border-accent bg-accent-soft" : "border-[1.5px] border-ink bg-sunken"
+                on ? "border-[1.5px] border-ink bg-sunken" : ""
               }`}
             >
-              <View className="flex-row items-center justify-center gap-[3px]">
-                {trial ? (
-                  <Icon name="flask" size={13} className={on ? "text-accent" : "text-ink2 opacity-75"} />
-                ) : null}
-                <Text className={`font-sans-semibold text-[15px] leading-[18px] ${on ? "text-ink" : "text-ink2"}`}>{name}</Text>
-              </View>
+              <Text className={`text-center font-sans-semibold text-[15px] leading-[18px] ${on ? "text-ink" : "text-ink2"}`}>
+                {name}
+              </Text>
               {tone ? <ScoreStrip value={analysis.score ?? 0} variant={tone} small /> : null}
               <Text className={`text-center font-sans-medium text-[11px] leading-[13px] ${on ? "text-ink" : "text-ink2"}`}>
                 {`${analysis.score} sur 10`}
@@ -104,7 +95,6 @@ export function VersionSelector({ entries, cells, current, selected, onCellLayou
                   >
                     <View className="flex-1">
                       <View className="flex-row items-center gap-[5px]">
-                        {version.adopted_at ? null : <Icon name="flask" size={13} className="text-ink" />}
                         <Text className="font-sans-semibold text-[15px] leading-5 text-ink">{`V${version.version}`}</Text>
                         {version.version === current ? (
                           <View className="min-h-5 justify-center rounded-[10px] border border-ink3 bg-sunken px-[7px]">
@@ -115,9 +105,7 @@ export function VersionSelector({ entries, cells, current, selected, onCellLayou
                       <Text className="font-sans text-[12px] leading-4 text-ink2">
                         {version.version === current
                           ? `Ta routine depuis le ${shortDate(version.adopted_at ?? undefined)}`
-                          : version.adopted_at
-                            ? "Ancienne routine"
-                            : "Essai"}
+                          : "Ancienne routine"}
                       </Text>
                     </View>
                     <View className="w-16 items-end gap-[3px]">

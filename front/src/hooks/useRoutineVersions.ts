@@ -7,8 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { readError } from "./readError";
 
 /**
- * Every version that was not deleted, with its tags, oldest first: the latest adopted is
- * the routine (`currentOf`), the never adopted ones are trials.
+ * Every adopted version, with its tags, oldest first: the latest adopted is the routine
+ * (`currentOf`). Trials stay out: one is adopted or abandoned right after its evaluation.
  */
 // ponytail: all versions with their items in one read (~50 rows each); page the history
 // if accounts ever keep hundreds of versions.
@@ -20,7 +20,7 @@ export function useRoutineVersions() {
       const { data, error } = await supabase
         .from("routine_weeks")
         .select("version:number, created_at, adopted_at, days")
-        .is("deleted_at", null)
+        .not("adopted_at", "is", null)
         .order("number");
       if (error) throw readError();
       return data as unknown as RoutineVersion[];
