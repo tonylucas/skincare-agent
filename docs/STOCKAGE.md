@@ -20,11 +20,13 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
   (la routine actuelle est la dernière version adoptée ; nul pour un essai) et
   `deleted_at` (un essai supprimé reste en base, hors des listes ; seul un essai peut
   l'être, contrainte `routine_versions_deleted_trial`). `save_routine_version` prend
-  `p_trial`.
+  `p_trial`. Depuis le 16/10/2026 (migration `abandon_pending_trials`), un essai n'est
+  jamais en attente : adopté ou abandonné juste après son évaluation, et tout
+  enregistrement abandonne ceux qui resteraient.
 
 - **Mes produits** (27/09/2026, migration `user_products`) : `user_products (user_id, name)`,
   remplie à chaque version enregistrée et depuis les versions existantes ; le front y ajoute
-  les noms de la routine et des essais vivants. `product_key` pointe vers
+  les noms de la routine. `product_key` pointe vers
   `products(normalized)`, voir [PRODUITS.md](PRODUITS.md).
 
 - **Noms** (27/09/2026, migration `db_naming`) : `usage` et `usage_global` deviennent

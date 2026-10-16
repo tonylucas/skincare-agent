@@ -245,10 +245,8 @@ def check_room(db: Account, names: set[str]) -> None:
 
 class RoutineIn(BaseModel):
     days: dict[Day, DayRoutine]
-    # A trial is evaluated apart and becomes the routine only once adopted.
+    # A trial is evaluated apart, then adopted or abandoned.
     trial: bool = False
-    # The unevaluated trial being edited, replaced by the new one.
-    replaces: int | None = None
 
     @field_validator("days")
     @classmethod
@@ -338,7 +336,7 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
         raise HTTPException(
             429, f"{MAX_VERSIONS_PER_DAY} versions de routine par jour au plus. Reviens demain."
         )
-    return RoutineOut(version=db.save_routine(days, body.trial, body.replaces))
+    return RoutineOut(version=db.save_routine(days, body.trial))
 
 
 @app.post("/routine/{number}/adopt", status_code=204)
@@ -350,7 +348,7 @@ def adopt_version(number: int, db: DB) -> None:
 
 @app.delete("/routine/{number}", status_code=204)
 def delete_trial(number: int, db: DB) -> None:
-    """Soft-delete a trial. The other versions keep their number."""
+    """Abandon a trial: it stays in the database, out of every list. Numbers are kept."""
     version = db.version(number)
     if version is None:
         raise HTTPException(404, "Version introuvable.")

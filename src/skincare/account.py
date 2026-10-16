@@ -80,7 +80,7 @@ class Account(ABC):
 
     @abstractmethod
     def delete_trial(self, number: int) -> bool:
-        """Soft-delete a trial; False unless it is a live, never adopted version."""
+        """Abandon a trial (soft delete); False unless it is a live, never adopted version."""
 
     @abstractmethod
     def rename_product(self, version: int, old: str, new: str) -> None:
@@ -181,14 +181,12 @@ class Account(ABC):
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
         return self.current_version() or RoutineVersion(version=1)
 
-    def save_routine(
-        self, days: dict[str, DayRoutine], trial: bool = False, replaces: int | None = None
-    ) -> int | None:
+    def save_routine(self, days: dict[str, DayRoutine], trial: bool = False) -> int | None:
         """A new version, or None when the week is identical to the routine.
 
-        A routine change is adopted at once; a trial is not. `replaces` is the trial being
-        edited: kept as is when unchanged, else deleted once its successor is saved, unless
-        it was evaluated meanwhile (then both stay). The names just entered find their
+        A routine change is adopted at once; a trial is not. A trial is never left pending:
+        it is adopted or abandoned right after its evaluation, so any save abandons the
+        ones still live (left by a closed app, say). The names just entered find their
         sheet now, not at the next analysis.
         """
         current = self.current_version()
@@ -196,12 +194,10 @@ class Account(ABC):
         # two identical versions, which is harmless. Move the check into SQL if it matters.
         if current and current.days == days:
             return None
-        old = self.version(replaces) if trial and replaces is not None else None
-        if old and old.adopted_at is None and old.days == days:
-            return old.version
+        for version in self.versions():
+            if version.adopted_at is None and version.deleted_at is None:
+                self.delete_trial(version.version)
         number = self.insert_version(days, trial)
-        if old and old.adopted_at is None and not self.analyses(version=old.version, limit=1):
-            self.delete_trial(old.version)
         self.link_products(names_in(days))
         return number
 

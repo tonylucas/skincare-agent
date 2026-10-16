@@ -93,7 +93,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Trial
-         * @description Soft-delete a trial. The other versions keep their number.
+         * @description Abandon a trial: it stays in the database, out of every list. Numbers are kept.
          */
         delete: operations["delete_trial_routine__number__delete"];
         options?: never;
@@ -482,8 +482,6 @@ export interface components {
              * @default false
              */
             trial: boolean;
-            /** Replaces */
-            replaces?: number | null;
         };
         /**
          * RoutineItem
