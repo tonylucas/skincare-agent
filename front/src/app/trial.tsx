@@ -1,13 +1,16 @@
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, Text as NativeText, View } from "react-native";
 
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { Fine } from "@/components/Fine";
+import { Header } from "@/components/Header";
+import { Note } from "@/components/Note";
 import { DayScope } from "@/components/routine/DayScope";
 import { RoutineEditor } from "@/components/routine/RoutineEditor";
-import { TrialSheet } from "@/components/routine/TrialSheet";
 import { Screen } from "@/components/Screen";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
@@ -22,14 +25,15 @@ import { useDraftState } from "@/lib/routineDraft";
 import { currentOf } from "@/lib/versions";
 
 /**
- * V2F-04, a trial apart from the routine, in a sheet over it. It is only saved to be
- * evaluated, and then adopted or abandoned: leaving drops it (V2F-04b asks first).
+ * V2F-04, a trial apart from the routine. It is only saved to be compared, and then
+ * adopted or abandoned: leaving drops it (V2F-04b asks first).
  */
 export default function Trial() {
   const versions = useRoutineVersions();
   const { trial, setTrial } = useDraftState();
   const [choice, setChoice] = useState<Scope>("all");
-  const [quitting, setQuitting] = useState(false);
+  // The leaving that waits for V2F-04b's answer: the BackLink, a back gesture or button.
+  const [quitting, setQuitting] = useState<(() => void) | null>(null);
   // Set once saved: the screen is leaving, the draft must not start again behind it.
   const [left, setLeft] = useState(false);
   const saveTrial = useSaveTrial();
@@ -43,10 +47,13 @@ export default function Trial() {
     if (left || !versions.data || trial) return;
     setTrial(toWeek(current?.days));
   }, [left, versions.data, current, trial, setTrial]);
-  // Leaving drops the unsaved draft, by the cross as by a swipe down or the back button.
+  // Leaving drops the unsaved draft, by the BackLink as by a back gesture or button.
   useEffect(() => () => setTrial(null), [setTrial]);
 
   const undo = useUndo(trial ?? from, setTrial);
+  const unchanged = !trial || sameWeek(trial, from);
+  const navigation = useNavigation();
+  usePreventRemove(!left && !unchanged, ({ data }) => setQuitting(() => () => navigation.dispatch(data.action)));
 
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -63,7 +70,6 @@ export default function Trial() {
 
   const week: Week = trial;
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
-  const unchanged = sameWeek(week, from);
 
   const evaluate = () =>
     saveTrial.mutate(week, {
@@ -76,44 +82,39 @@ export default function Trial() {
     });
 
   return (
-    <TrialSheet
-      title="Nouvel essai"
-      subtitle={`À partir de la V${current?.version ?? 1}, ta routine actuelle`}
-      note="Change des produits ou leur ordre. Ta routine ne bouge pas tant que tu n’adoptes pas cet essai."
-      onClose={() => (unchanged ? close() : setQuitting(true))}
-      confirmClose={!unchanged}
-      closeLabel="Quitter l’essai"
+    <Screen
+      header={
+        <Header back right={<Text variant="cap" className="pr-2">Essai</Text>}>
+          <BackLink label="Routine" onPress={close} />
+        </Header>
+      }
+      contentClassName="gap-3 pt-1 pb-3"
+      footer={
+        <>
+          {undo.toast}
+          <ErrorText error={saveTrial.error} />
+          {unchanged ? (
+            <Fine icon="info" className="pb-1">
+              Change au moins un produit ou son ordre pour le comparer à ta routine.
+            </Fine>
+          ) : null}
+          <Button
+            label="Comparer"
+            onPress={evaluate}
+            disabled={unchanged || !hasActiveProduct({ version: 0, days: week })}
+            loading={saveTrial.isPending || starting}
+          />
+        </>
+      }
     >
-      <Screen
-        topInset={false}
-        contentClassName="gap-3 pt-4 pb-3"
-        footerClassName="border-t border-line bg-bg"
-        footer={
-          <>
-            {undo.toast}
-            <ErrorText error={saveTrial.error} />
-            {unchanged ? (
-              <Fine icon="info" className="pb-1">
-                Change au moins un produit ou son ordre pour tester une variante.
-              </Fine>
-            ) : null}
-            <Button
-              label="Évaluer cet essai"
-              onPress={evaluate}
-              disabled={unchanged || !hasActiveProduct({ version: 0, days: week })}
-              loading={saveTrial.isPending || starting}
-            />
-          </>
-        }
-      >
-        <DayScope value={choice} onChange={setChoice} week={week} />
-        <RoutineEditor week={week} edit={undo.edit} day={day} saved={from} from={from} trial />
-        <Fine icon="info">
-          {`Les différences avec la V${current?.version ?? 1} sont signalées.${day ? "" : " Glisse la poignée pour changer l’ordre."}`}
-        </Fine>
-      </Screen>
-      {quitting ? <QuitSheet onStay={() => setQuitting(false)} onQuit={close} /> : null}
-    </TrialSheet>
+      <Note icon="flask">Essai — ta routine actuelle ne change pas</Note>
+      <DayScope value={choice} onChange={setChoice} week={week} />
+      <RoutineEditor week={week} edit={undo.edit} day={day} saved={from} from={from} trial />
+      {day ? null : (
+        <Fine icon="info">Touche un produit pour le retirer de l’essai, glisse la poignée pour changer l’ordre.</Fine>
+      )}
+      {quitting ? <QuitSheet onStay={() => setQuitting(null)} onQuit={quitting} /> : null}
+    </Screen>
   );
 }
 

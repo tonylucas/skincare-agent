@@ -54,9 +54,9 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   `useRoutineState()` (`hooks/routineState.ts`) : routine actuelle, analyses de ses
   versions, analyse de référence d'une revue, calculés une fois pour tous.
   Un essai a son brouillon à lui (`trial` dans `routineDraft.tsx`) et son écran
-  (`/trial`), dessiné en feuille (`TrialSheet`, la même sur toutes les plateformes :
-  route en `transparentModal`, Routine visible derrière, en-tête bleu pâle, croix ou
-  glisser vers le bas pour fermer, avec confirmation s'il a des changements). Son
+  (`/trial`), une page normale (retour « Routine », bandeau « Essai — ta routine
+  actuelle ne change pas », « Comparer ») ; s'il a des changements, tout départ (retour,
+  geste, bouton Android ou du navigateur, via `usePreventRemove`) demande confirmation. Son
   évaluation est une page normale, sans sélecteur, qui finit sur « Adopter » ou
   « Abandonner l'essai » (`TrialActions`). Ma peau n'affiche que les analyses de la
   routine.

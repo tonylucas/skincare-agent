@@ -11,8 +11,6 @@ type ScreenProps = {
   scroll?: boolean;
   /** Tab screens set false: the tab bar already covers the bottom inset. */
   bottomInset?: boolean;
-  /** False when the header covers the top inset itself (a trial's tinted head). */
-  topInset?: boolean;
   /** Extra classes on the body (.main), e.g. its gap and top padding. */
   contentClassName?: string;
   footerClassName?: string;
@@ -25,7 +23,6 @@ export function Screen({
   footer,
   scroll = true,
   bottomInset = true,
-  topInset = true,
   contentClassName = "",
   footerClassName = "",
 }: ScreenProps) {
@@ -35,7 +32,7 @@ export function Screen({
     <KeyboardAvoidingView
       className="flex-1 bg-bg"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ paddingTop: topInset ? insets.top : 0, paddingBottom: bottomInset && !footer ? insets.bottom : 0 }}
+      style={{ paddingTop: insets.top, paddingBottom: bottomInset && !footer ? insets.bottom : 0 }}
     >
       {header}
       {scroll ? (

@@ -73,8 +73,7 @@ function RootStack() {
           <Stack.Screen name="join" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="link-account" />
           <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
-          {/* Transparent: the trial draws its own sheet (TrialSheet) over Routine. */}
-          <Stack.Screen name="trial" options={{ presentation: "transparentModal", animation: "none" }} />
+          <Stack.Screen name="trial" />
           <Stack.Screen name="account" />
           <Stack.Screen name="products" />
           <Stack.Screen name="product" />

@@ -44,6 +44,8 @@ type OrderedBandProps = {
   /** Spoken label of a product: what touching it does. */
   stepLabel: (step: Step) => string;
   onAdd: () => void;
+  /** The struck-out row's action: "Remettre", or a trial's "Annuler". */
+  restoreLabel: string;
 };
 
 /**
@@ -51,7 +53,7 @@ type OrderedBandProps = {
  * dragging the grip (react-native-sortables), then "Ajouter un produit". A disabled
  * product keeps its place but no number: it is not applied that day.
  */
-export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, onAdd }: OrderedBandProps) {
+export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, onAdd, restoreLabel }: OrderedBandProps) {
   const style = STYLES[moment];
   const numbers = new Map<string, number>();
   for (const step of steps) if (step.active && !step.removed) numbers.set(step.name, numbers.size + 1);
@@ -112,7 +114,7 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                     importantForAccessibility="no-hide-descendants"
                     className="min-h-11 justify-center pl-1 pr-3 active:opacity-70"
                   >
-                    <Text className={`font-sans-semibold text-[14px] leading-5 ${style.band}`}>Remettre</Text>
+                    <Text className={`font-sans-semibold text-[14px] leading-5 ${style.band}`}>{restoreLabel}</Text>
                   </Pressable>
                 ) : (
                   <Sortable.Handle>
