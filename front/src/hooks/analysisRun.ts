@@ -80,3 +80,34 @@ export function useLaunchAnalysis(open: typeof router.push = router.push) {
   };
   return { launch, starting: mutation.isPending };
 }
+
+/** Each product a paused job asks about, by the name typed: its full name, or null to remove it. */
+export type ProductChoices = Record<string, string | null>;
+
+/**
+ * POST /analyses/{id}/resume: the same job runs again, without a new credit. The names are
+ * fixed on its version at once, so the routine is reread even if the run pauses again.
+ */
+export function useResumeAnalysis(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (products: ProductChoices) =>
+      unwrap(api.POST("/analyses/{job_id}/resume", { params: { path: { job_id: jobId } }, body: { products } })),
+    onSuccess: (job) => {
+      queryClient.setQueryData(queryKeys.latestJob, job);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.versions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.ownedProducts }),
+      ]);
+    },
+  });
+}
+
+/** POST /analyses/{id}/abandon: leaving a paused analysis; its credit is not given back. */
+export function useAbandonAnalysis(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/analyses/{job_id}/abandon", { params: { path: { job_id: jobId } } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.latestJob }),
+  });
+}

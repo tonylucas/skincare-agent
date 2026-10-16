@@ -15,6 +15,7 @@ import Info from "lucide-react-native/icons/info";
 import Mail from "lucide-react-native/icons/mail";
 import Moon from "lucide-react-native/icons/moon";
 import Package from "lucide-react-native/icons/package";
+import Pause from "lucide-react-native/icons/pause";
 import Plus from "lucide-react-native/icons/plus";
 import Search from "lucide-react-native/icons/search";
 import ShieldPlus from "lucide-react-native/icons/shield-plus";
@@ -59,6 +60,7 @@ const ICONS = {
   grip: Grip,
   flask: Flask,
   trash: Trash,
+  pause: Pause,
   box: Package,
   sliders: Sliders,
   phone: Smartphone,
