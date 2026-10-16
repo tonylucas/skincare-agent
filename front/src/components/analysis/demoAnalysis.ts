@@ -81,41 +81,49 @@ export const DEMO_ANALYSIS: StoredAnalysis = {
   products: [
     {
       name: "CeraVe Gel Moussant Nettoyant",
+      category: "soin",
       key_ingredients: ["Céramides", "Niacinamide", "Acide hyaluronique"],
       notes: "Nettoyant doux pour peau mixte à grasse, sans savon. Bien adapté au matin.",
     },
     {
       name: "The Ordinary Acide Glycolique 7 % Tonique Exfoliant",
+      category: "soin",
       key_ingredients: ["Acide glycolique 7 %", "Aloe vera"],
       notes: "AHA qui lisse le grain de peau et estompe les marques. Photosensibilisant, plutôt le soir.",
     },
     {
       name: "Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante",
+      category: "soin",
       key_ingredients: ["Acide salicylique 2 %", "Thé vert"],
       notes: "BHA qui pénètre dans les pores : efficace sur les points noirs, à doser sur peau sensible.",
     },
     {
       name: "The Ordinary Niacinamide 10 % + Zinc 1 %",
+      category: "soin",
       key_ingredients: ["Niacinamide 10 %", "Zinc PCA 1 %"],
       notes: "Régule le sébum et resserre l’aspect des pores. Concentré : peut picoter au début.",
     },
     {
       name: "La Roche-Posay Effaclar Gel Purifiant",
+      category: "soin",
       key_ingredients: ["Zinc PCA", "Eau thermale"],
       notes: "Nettoyant moussant pour peau grasse à imperfections. Doux, ne décape pas.",
     },
     {
       name: "CeraVe Crème Hydratante Visage",
+      category: "soin",
       key_ingredients: ["Céramides", "Acide hyaluronique", "Niacinamide"],
       notes: "Hydratante légère qui répare la barrière cutanée. Non comédogène.",
     },
     {
       name: "Geek & Gorgeous A-Game 10",
+      category: "soin",
       key_ingredients: ["Rétinal 0,1 %"],
       notes: "Rétinoïde plus rapide que le rétinol, sur les boutons comme sur les marques. Le soir seulement.",
     },
     {
       name: "La Roche-Posay Effaclar Duo+M",
+      category: "soin",
       key_ingredients: ["Niacinamide", "Acide salicylique", "LHA", "Zinc PCA"],
       notes: "Soin anti-imperfections qui exfolie aussi : s’ajoute au rétinal du même soir.",
     },

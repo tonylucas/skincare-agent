@@ -8,17 +8,28 @@ from typing import Literal
 from pydantic import BaseModel
 
 
+class PendingProduct(BaseModel):
+    """A product the research could not pin down: the paused job asks for its full name."""
+
+    name: str
+    category: Literal["ambigu", "introuvable"]
+
+
 class AnalysisJob(BaseModel):
     # No defaults: every field is required in the schema, as in a row of the table.
     id: str
     kind: Literal["symptoms", "review"]
-    status: Literal["running", "done", "failed"]
+    # paused: waits for the products to be named precisely; abandoned: left while paused.
+    status: Literal["running", "paused", "done", "failed", "abandoned"]
     routine_version: int
     error: str | None
     analysis_id: str | None
     created_at: datetime
+    # The last start or resume: a run is stale counted from it, not from the creation.
+    started_at: datetime
     finished_at: datetime | None
     # Live progress, written as the graph runs: see agent.STAGES.
     stage: int
     products_done: int
     products_total: int
+    pending_products: list[PendingProduct]

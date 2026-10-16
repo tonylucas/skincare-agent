@@ -15,6 +15,7 @@ from skincare.models import (
     Adjustment,
     Analysis,
     Cause,
+    PendingProduct,
     ProductInfo,
     RoutineVersion,
 )
@@ -34,6 +35,15 @@ MAX_IMPROVEMENTS = 4
 # The waiting screen's steps, as `analysis_jobs.stage`: 0 product research, 1 diagnosis
 # (or the review, which also does step 3 in the same call), 2 recommendation.
 RESEARCH, DIAGNOSIS, RECOMMENDATION = 0, 1, 2
+
+
+class ProductsUnclear(Exception):
+    """The research could not pin some products down: the run stops before the diagnosis,
+    which would otherwise reason on unknown ingredients or on a guess."""
+
+    def __init__(self, products: list[PendingProduct]):
+        super().__init__(f"{len(products)} produit(s) à préciser")
+        self.products = products
 
 
 class Diagnosis(BaseModel):
@@ -69,6 +79,7 @@ class _State(TypedDict, total=False):
     baseline: Analysis | None
     products: list[ProductInfo]
     renames: dict[str, str]
+    pending: list[PendingProduct]
     causes: list[Cause]
     improvements: list[str]
     score: int
@@ -86,6 +97,7 @@ def build_graph(llm, db: Account):
         chain = template | llm.with_structured_output(ProductInfo, tools=[WEB_SEARCH])
         infos = []
         renames: dict[str, str] = {}
+        pending: list[PendingProduct] = []
         names = state["version"].products()[:MAX_PRODUCTS]
         # Custom stream events: a no-op outside `graph.stream(stream_mode="custom")`.
         progress = get_stream_writer()
@@ -96,6 +108,11 @@ def build_graph(llm, db: Account):
                 info = chain.invoke(
                     {"product_name": prompts.quote(name, prompts.UNTRUSTED_MARKERS)}
                 )
+                if info.category != "soin":
+                    # Never cached: a sheet shared by every account must name one product.
+                    pending.append(PendingProduct(name=name, category=info.category))
+                    progress({"products_done": done})
+                    continue
                 # Stored once: an existing sheet for the name found wins over the new one.
                 info = product_cache.put(db, name, info)
             if info.name != name:
@@ -103,7 +120,7 @@ def build_graph(llm, db: Account):
                 info = info.model_copy(update={"entered_name": name})
             infos.append(info)
             progress({"products_done": done})
-        return {"products": infos, "renames": renames}
+        return {"products": infos, "renames": renames, "pending": pending}
 
     def diagnose(state: _State) -> _State:
         get_stream_writer()({"stage": DIAGNOSIS})
@@ -162,8 +179,10 @@ def build_graph(llm, db: Account):
     graph.set_entry_point("research")
     graph.add_conditional_edges(
         "research",
-        lambda state: "review" if state.get("baseline") else "diagnose",
-        {"review": "review", "diagnose": "diagnose"},
+        lambda state: (
+            END if state.get("pending") else "review" if state.get("baseline") else "diagnose"
+        ),
+        {"review": "review", "diagnose": "diagnose", END: END},
     )
     graph.add_edge("diagnose", "recommend")
     graph.add_edge("recommend", END)
@@ -232,6 +251,9 @@ def run_analysis(
 
     `on_progress` receives the graph's progress as it goes, as columns of `analysis_jobs`
     (`stage`, `products_done`, `products_total`).
+
+    Raises `ProductsUnclear` when a product is ambiguous or not found: nothing is renamed,
+    the caller pauses the job until the person names it precisely.
     """
     if not version.products():
         return Analysis(
@@ -264,6 +286,8 @@ def run_analysis(
         elif on_progress:
             on_progress(chunk)
     tracing.flush()
+    if state.get("pending"):
+        raise ProductsUnclear(state["pending"])
     for written, canonical in state.get("renames", {}).items():
         version.rename(written, canonical)
     return Analysis(

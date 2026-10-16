@@ -51,13 +51,13 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 
 ### 2. Pendant la recherche produits
 
-Classés par le champ `categorie` de la fiche produit : `soin`, `autre_cosmetique`,
-`medicament`, `hors_cosmetique`, `introuvable`, `ambigu`.
+Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique`,
+`medicament`, `hors_cosmetique`, `introuvable`, `ambigu`. En place depuis le 17/10/2026 :
+`soin`, `ambigu` et `introuvable` (TAC-181) ; les autres viennent avec TAC-174.
 
 | Cas | Aujourd'hui | Réponse | Détecté par | Crédit |
 | --- | --- | --- | --- | --- |
-| Produit introuvable | L'analyse continue avec « actifs inconnus », sans prévenir | Analyse partielle, produit signalé | Modèle (recherche) | Consommé |
-| Produit ambigu (« crème Nivea ») | Le modèle en choisit un, ou garde le nom tel quel | Analyse partielle, « précise la gamme » | Modèle (recherche) | Consommé |
+| Produit introuvable ou ambigu (« crème Nivea », « truc du matin ») | ✅ L'analyse se met **en pause** avant le diagnostic : la personne écrit le nom complet ou retire le produit (sur la même version), puis reprend ; elle peut se remettre en pause sur un nom encore flou. Quitter l'écran en pause l'abandonne (TAC-181) | — | Modèle (recherche) | Consommé au lancement, reprise gratuite, pas rendu à l'abandon |
 | Pas de la skincare mais cosmétique (shampoing, maquillage, protection solaire corps) | Traité comme un soin | **Le garder** : un shampoing peut expliquer des boutons sur le front | Modèle (recherche) | Consommé |
 | Pas un cosmétique du tout (café, objet, aliment) | Traité comme un soin | Ignoré dans l'analyse, signalé | Modèle (recherche) | Consommé |
 | **Médicament** (isotrétinoïne, trétinoïne ou corticoïde sur ordonnance, antibiotique) | Traité comme un soin, **alors que la posture interdit de parler de médicaments** | Refus poli : « à voir avec ton médecin ou ton dermatologue » | Modèle (recherche) | À trancher |
@@ -107,7 +107,8 @@ Classés par le champ `categorie` de la fiche produit : `soin`, `autre_cosmetiqu
 2. **Pannes de service (partie 4)** : reconnaître 429, timeout, `content_filter` et
    `refusal`, et rendre le crédit quand c'est notre faute. Il faut pour cela une fonction
    SQL `refund_quota`, symétrique de `consume_quota`.
-3. **Champ `categorie` dans la recherche produit** (partie 2) : un changement de schéma
-   et de prompt, sans appel supplémentaire.
+3. **Champ `category` dans la recherche produit** (partie 2) : un changement de schéma
+   et de prompt, sans appel supplémentaire. `ambigu` et `introuvable` faits (TAC-181,
+   la description du champ suffit, vérifiée par un appel réel) ; le reste avec TAC-174.
 4. **Refus polis de l'analyse** (partie 3) : un champ `refus` dans la sortie de l'analyse,
    qui remplace la note quand il est rempli.

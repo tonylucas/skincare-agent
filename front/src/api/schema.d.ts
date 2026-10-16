@@ -182,6 +182,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analyses/{job_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume
+         * @description Resume a paused analysis once its unclear products are named or removed: no new
+         *     credit, the one booked at the start covers it. It may pause again.
+         */
+        post: operations["resume_analyses__job_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analyses/{job_id}/abandon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abandon
+         * @description Leave a paused analysis: its credit is not given back, the research was paid for.
+         */
+        post: operations["abandon_analyses__job_id__abandon_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/chat": {
         parameters: {
             query?: never;
@@ -330,7 +371,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "done" | "failed";
+            status: "running" | "paused" | "done" | "failed" | "abandoned";
             /** Routine Version */
             routine_version: number;
             /** Error */
@@ -342,6 +383,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
             /** Finished At */
             finished_at: string | null;
             /** Stage */
@@ -350,6 +396,8 @@ export interface components {
             products_done: number;
             /** Products Total */
             products_total: number;
+            /** Pending Products */
+            pending_products: components["schemas"]["PendingProduct"][];
         };
         /** Cause */
         Cause: {
@@ -464,6 +512,19 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * PendingProduct
+         * @description A product the research could not pin down: the paused job asks for its full name.
+         */
+        PendingProduct: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "ambigu" | "introuvable";
+        };
         /** ProductIn */
         ProductIn: {
             /** Name */
@@ -476,6 +537,13 @@ export interface components {
         ProductInfo: {
             /** Name */
             name: string;
+            /**
+             * Category
+             * @description « introuvable » si aucune source ne décrit ce produit précis ; « ambigu » si le libellé peut désigner plusieurs produits (une marque ou une gamme sans le produit précis) ; « soin » sinon.
+             * @default soin
+             * @enum {string}
+             */
+            category: "soin" | "ambigu" | "introuvable";
             /** Key Ingredients */
             key_ingredients?: string[];
             /**
@@ -485,6 +553,13 @@ export interface components {
             notes: string;
             /** Sources */
             sources?: string[];
+        };
+        /** ResumeIn */
+        ResumeIn: {
+            /** Products */
+            products: {
+                [key: string]: string | null;
+            };
         };
         /** RoutineIn */
         RoutineIn: {
@@ -884,6 +959,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AnalysisJob"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_analyses__job_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abandon_analyses__job_id__abandon_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

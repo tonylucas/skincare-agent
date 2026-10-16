@@ -18,11 +18,16 @@ class FakeLLM(AgentLLM):
     """The agent's fake, plus a chat answer and a hook run during the analysis."""
 
     during = None
+    unclear = None  # typed name -> the category the research answers for it
 
     def _answer(self, schema, prompt):
         if self.during:
             self.during()
             self.during = None
+        for name, category in (self.unclear or {}).items():
+            if schema is ProductInfo and f"[[[{name}]]]" in prompt:
+                self.prompts.append(prompt)
+                return ProductInfo(name=name, category=category)
         return super()._answer(schema, prompt)
 
     def invoke(self, messages, config=None):
@@ -221,7 +226,7 @@ def test_a_failed_progress_write_never_fails_the_analysis(client, db, monkeypatc
 def test_a_stale_running_job_is_reclaimed(client, db):
     seed(db, "Cleanser")
     db.start_job("symptoms", 1)
-    db.jobs[0].created_at -= timedelta(minutes=11)
+    db.jobs[0].started_at -= timedelta(minutes=11)
 
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert [j.status for j in db.jobs] == ["failed", "done"]
@@ -508,3 +513,94 @@ def test_a_request_the_schema_refuses_goes_to_sentry_without_its_input(client, m
     assert sent == ["Requête refusée par le schéma : /context body.symptoms (string_too_long)"]
     assert client.post("/analyses", json={"kind": "review"}).status_code == 422  # an action
     assert len(sent) == 1
+
+
+def test_an_unclear_product_pauses_the_analysis_before_the_diagnosis(client, db, llm):
+    seed(db, "Cleanser", "Nivea", "truc du matin")
+    llm.unclear = {"Nivea": "ambigu", "truc du matin": "introuvable"}
+
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+
+    job = db.jobs[0]
+    assert job.status == "paused"
+    assert [(p.name, p.category) for p in job.pending_products] == [
+        ("Nivea", "ambigu"),
+        ("truc du matin", "introuvable"),
+    ]
+    assert len(llm.prompts) == 3  # the research only: no diagnosis on a guess
+    assert db.stored_analyses == {}
+    # A shared sheet names one product: neither a guess nor a blank is cached.
+    assert list(db.products) == ["renseigne"]
+    assert db.used["analyses"] == 1
+
+
+def test_a_resume_fixes_the_names_on_the_same_version_without_a_new_credit(client, db, llm):
+    seed(db, "Cleanser", "Nivea", "truc du matin")
+    llm.unclear = {"Nivea": "ambigu", "truc du matin": "introuvable"}
+    job = client.post("/analyses", json={"kind": "symptoms"}).json()
+    llm.unclear = {}
+
+    response = client.post(
+        f"/analyses/{job['id']}/resume",
+        json={"products": {"Nivea": " Nivea Creme ", "truc du matin": None}},
+    )
+
+    assert response.status_code == 202
+    assert db.jobs[0].status == "done"
+    assert len(db.stored_analyses) == 1
+    assert [v.version for v in db.versions()] == [1]  # a typo fixed, not a new routine
+    assert db.routine().products() == ["renseigne"]
+    assert "truc du matin" not in db.owned
+    assert db.used["analyses"] == 1
+    # Cleanser was read from the cache: only the precised name is researched again.
+    assert sum("[[[Nivea Creme]]]" in p for p in llm.prompts) == 1
+    assert sum("[[[Cleanser]]]" in p for p in llm.prompts) == 1
+
+
+def test_a_resumed_analysis_pauses_again_on_a_name_still_unclear(client, db, llm):
+    seed(db, "Cleanser", "Nivea")
+    llm.unclear = {"Nivea": "ambigu", "Nivea crème": "ambigu"}
+    job = client.post("/analyses", json={"kind": "symptoms"}).json()
+
+    client.post(f"/analyses/{job['id']}/resume", json={"products": {"Nivea": "Nivea crème"}})
+
+    assert db.jobs[0].status == "paused"
+    assert [p.name for p in db.jobs[0].pending_products] == ["Nivea crème"]
+    assert db.used["analyses"] == 1
+
+
+def test_a_resume_needs_every_product_and_one_left(client, db, llm):
+    seed(db, "Nivea")
+    llm.unclear = {"Nivea": "ambigu"}
+    job = client.post("/analyses", json={"kind": "symptoms"}).json()
+    resume = f"/analyses/{job['id']}/resume"
+
+    assert client.post(resume, json={"products": {}}).status_code == 422
+    assert client.post(resume, json={"products": {"Nivea": "  "}}).status_code == 422
+    assert client.post(resume, json={"products": {"Nivea": "Nivea"}}).status_code == 422
+    response = client.post(resume, json={"products": {"Nivea": None}})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Ajoute au moins un produit actif à ta routine."
+    assert db.jobs[0].status == "paused"
+    assert db.routine().products() == ["Nivea"]
+
+
+def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db, llm):
+    seed(db, "Cleanser", "Nivea")
+    llm.unclear = {"Nivea": "ambigu"}
+    first = client.post("/analyses", json={"kind": "symptoms"}).json()
+
+    assert client.post(f"/analyses/{first['id']}/abandon").status_code == 204
+    assert db.jobs[0].status == "abandoned"
+    assert (
+        client.post(
+            f"/analyses/{first['id']}/resume", json={"products": {"Nivea": "x"}}
+        ).status_code
+        == 409
+    )
+
+    client.post("/analyses", json={"kind": "symptoms"})  # pauses too
+    llm.unclear = {}
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert [j.status for j in db.jobs] == ["abandoned", "abandoned", "done"]
+    assert db.used["analyses"] == 3

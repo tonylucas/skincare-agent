@@ -105,6 +105,14 @@ class FakeDatabase(Account):
             self.disown_product(old)
             self.owned.add(new)
 
+    def remove_product(self, version: int, name: str) -> None:
+        for stored in self.stored_versions:
+            if stored.version == version:
+                for routine in stored.days.values():
+                    routine.morning = [i for i in routine.morning if i.name != name]
+                    routine.evening = [i for i in routine.evening if i.name != name]
+        self.disown_product(name)
+
     def own_product(self, name: str, key: str | None = None) -> None:
         self.owned.add(name)
         if key:
@@ -154,8 +162,8 @@ class FakeDatabase(Account):
         ]
 
     def start_job(self, kind: str, routine_version: int) -> dict | None:
-        """Same refusal as the partial unique index: one running job per account."""
-        if any(job.status == "running" for job in self.jobs):
+        """Same refusal as the partial unique index: one running or paused job per account."""
+        if any(job.status in ("running", "paused") for job in self.jobs):
             return None
         job = AnalysisJob(
             id=str(uuid.uuid4()),
@@ -165,10 +173,12 @@ class FakeDatabase(Account):
             error=None,
             analysis_id=None,
             created_at=datetime.now(UTC),
+            started_at=datetime.now(UTC),
             finished_at=None,
             stage=0,
             products_done=0,
             products_total=0,
+            pending_products=[],
         )
         self.jobs.append(job)
         return job.model_copy()
@@ -192,10 +202,32 @@ class FakeDatabase(Account):
         self._end_job(job_id, status="failed", error=error)
 
     def fail_stale_jobs(self, before: datetime, error: str) -> bool:
-        stale = [j for j in self.jobs if j.status == "running" and j.created_at < before]
+        stale = [j for j in self.jobs if j.status == "running" and j.started_at < before]
         for job in stale:
             self._end_job(job.id, status="failed", error=error)
         return bool(stale)
+
+    def job(self, job_id: str) -> AnalysisJob | None:
+        job = next((job for job in self.jobs if job.id == job_id), None)
+        return job.model_copy(deep=True) if job else None
+
+    def pause_job(self, job_id: str, products) -> None:
+        job = next(job for job in self.jobs if job.id == job_id)
+        if job.status == "running":
+            job.status, job.pending_products = "paused", list(products)
+
+    def resume_job(self, job_id: str) -> AnalysisJob | None:
+        job = next((job for job in self.jobs if job.id == job_id), None)
+        if job is None or job.status != "paused":
+            return None
+        job.status, job.started_at, job.pending_products = "running", datetime.now(UTC), []
+        job.stage = job.products_done = job.products_total = 0
+        return job.model_copy(deep=True)
+
+    def abandon_jobs(self, job_id: str | None = None) -> None:
+        for job in self.jobs:
+            if job.status == "paused" and job_id in (None, job.id):
+                job.status, job.finished_at = "abandoned", datetime.now(UTC)
 
     def product(self, key: str) -> dict | None:
         row = self.products.get(key)

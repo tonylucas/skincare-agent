@@ -39,6 +39,7 @@ from skincare.models import (
     ChatMessage,
     Conversation,
     DayRoutine,
+    PendingProduct,
     RoutineVersion,
 )
 
@@ -278,6 +279,11 @@ class Database(Account):
             {"p_user_id": self.user_id, "p_version": version, "p_old": old, "p_new": new},
         ).execute()
 
+    def remove_product(self, version: int, name: str) -> None:
+        _writer().rpc(
+            "remove_product", {"p_user_id": self.user_id, "p_version": version, "p_name": name}
+        ).execute()
+
     # -- "Mes produits": the account's product list, beyond any version -----------
     def own_product(self, name: str, key: str | None = None) -> None:
         row = {"user_id": self.user_id, "name": name}
@@ -370,6 +376,17 @@ class Database(Account):
             raise
         return AnalysisJob.model_validate(rows[0])
 
+    def job(self, job_id: str) -> AnalysisJob | None:
+        rows = (
+            self.client.table("analysis_jobs")
+            .select("*")
+            .eq("id", job_id)
+            .eq("user_id", self.user_id)
+            .execute()
+            .data
+        )
+        return AnalysisJob.model_validate(rows[0]) if rows else None
+
     def progress_job(self, job_id: str, progress: dict) -> None:
         _writer().table("analysis_jobs").update(progress).eq("id", job_id).eq(
             "user_id", self.user_id
@@ -394,11 +411,48 @@ class Database(Account):
             .update({"status": "failed", "error": error, "finished_at": _now()})
             .eq("user_id", self.user_id)
             .eq("status", "running")
-            .lt("created_at", before.isoformat())
+            .lt("started_at", before.isoformat())
             .execute()
             .data
         )
         return bool(rows)
+
+    def pause_job(self, job_id: str, products: list[PendingProduct]) -> None:
+        _writer().table("analysis_jobs").update(
+            {"status": "paused", "pending_products": [p.model_dump() for p in products]}
+        ).eq("id", job_id).eq("user_id", self.user_id).eq("status", "running").execute()
+
+    def resume_job(self, job_id: str) -> AnalysisJob | None:
+        rows = (
+            _writer()
+            .table("analysis_jobs")
+            .update(
+                {
+                    "status": "running",
+                    "started_at": _now(),
+                    "stage": 0,
+                    "products_done": 0,
+                    "products_total": 0,
+                    "pending_products": [],
+                }
+            )
+            .eq("id", job_id)
+            .eq("user_id", self.user_id)
+            .eq("status", "paused")
+            .execute()
+            .data
+        )
+        return AnalysisJob.model_validate(rows[0]) if rows else None
+
+    def abandon_jobs(self, job_id: str | None = None) -> None:
+        query = (
+            _writer()
+            .table("analysis_jobs")
+            .update({"status": "abandoned", "finished_at": _now()})
+            .eq("user_id", self.user_id)
+            .eq("status", "paused")
+        )
+        (query.eq("id", job_id) if job_id else query).execute()
 
     # -- product research cache, shared by every user ----------------------------
     def product(self, key: str) -> dict | None:
