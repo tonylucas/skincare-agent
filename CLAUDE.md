@@ -30,6 +30,16 @@ Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run t
 avec `npx expo install`. Rien de web seul sans équivalent natif (pas de `window`,
 `document` ni `localStorage` directs).
 
+## Tâches Notion
+
+Un changement lié à une tâche Notion (identifiant `TAC-<n>`, base « Skincare AI ») :
+
+- **Titre de PR suffixé par l'identifiant** entre crochets : `feat(front): … [TAC-164]`.
+  La propriété « PR » de la carte retrouve la PR par cette recherche.
+- **Carte tenue à jour** avec `ntn` : état « En dev » au début, « En review » à
+  l'ouverture de la PR, lien de la PR en commentaire, et ce qui reste à faire ou a
+  changé par rapport à la carte.
+
 ## Commits : Conventional Commits
 
 `type(scope): description`, description en français, courte, à l'impératif ou nominale,
