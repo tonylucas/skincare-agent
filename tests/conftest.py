@@ -3,10 +3,15 @@ adapter of it replaces Supabase entirely — no network, no local Postgres, no s
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import UTC, datetime
 
 import pytest
+
+# Before the app is imported: its sentry_sdk.init would read the DSN of .env, and every
+# refusal a test provokes would reach Sentry. load_dotenv never overrides a set variable.
+os.environ["SENTRY_DSN"] = ""
 
 from skincare.account import Account, names_in
 from skincare.models import (
