@@ -14,20 +14,30 @@ import { RoutineEditor } from "@/components/routine/RoutineEditor";
 import { RoutineHistory } from "@/components/routine/RoutineHistory";
 import { SaveBar } from "@/components/routine/SaveBar";
 import { ProductsButton } from "@/components/routine/ProductsButton";
+import { AnalyseOfferSheet, type SavedRoutine } from "@/components/routine/AnalyseOfferSheet";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useUndo } from "@/components/UndoToast";
-import { latestAnalysis } from "@/hooks/homeSummary";
+import { useLaunchAnalysis } from "@/hooks/analysisRun";
+import { hasActiveProduct, latestAnalysis } from "@/hooks/homeSummary";
+import { useProfile } from "@/hooks/useProfile";
 import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
 import { shortDate } from "@/lib/format";
-import { isEmptyWeek, savedAgo, type Scope } from "@/lib/routine";
+import { isEmptyWeek, productChanges, savedAgo, type Scope } from "@/lib/routine";
 
 /** Ma routine: the current routine in steps; a change is tried apart (/trial). */
 export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const { analyses } = useRoutineState();
+  const profile = useProfile();
+  const [saved, setSaved] = useState<SavedRoutine | null>(null);
+  // The sheet's shortcut to Ma peau's « Analyser ma peau »: the run opens over Ma peau, where back leads.
+  const { launch } = useLaunchAnalysis((href) => {
+    router.navigate("/");
+    router.push(href);
+  });
   const [choice, setChoice] = useState<Scope>("all");
   const undo = useUndo(week, edit);
   // Leaving the tab goes back to every day: a day must not be edited unawares later on.
@@ -65,6 +75,7 @@ export default function Routine() {
   if (!versions.error && !dirty && isEmptyWeek(week)) return <FirstLaunch />;
 
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
+  const observed = !!profile.data && (profile.data.concerns.length > 0 || !!profile.data.symptoms.trim());
   // An adopted trial was compared before its adoption: that review does not make it "analysée".
   const analysed =
     current &&
@@ -109,7 +120,7 @@ export default function Routine() {
           {dirty ? (
             <SaveBar
               onCancel={discard}
-              onSave={() => save()}
+              onSave={() => save((version, before) => setSaved({ version, ...productChanges(before, week) }))}
               saving={saving}
               error={error}
             />
@@ -127,6 +138,10 @@ export default function Routine() {
       <DayScope value={choice} onChange={setChoice} week={week} />
       <RoutineEditor week={week} edit={undo.edit} day={day} saved={stored} />
       <RoutineHistory versions={versions.data ?? []} visible={historyOpen || !!history} onClose={closeHistory} />
+      {/* The analysis starts from what is observed, and needs a product to look at; else Ma peau asks first. */}
+      {saved && observed && hasActiveProduct(current) ? (
+        <AnalyseOfferSheet saved={saved} onAnalyse={() => launch("symptoms")} onClose={() => setSaved(null)} />
+      ) : null}
     </Screen>
   );
 }

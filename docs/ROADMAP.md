@@ -279,8 +279,9 @@ Règles déjà tranchées :
         y a … » selon `savedAgo`, tant que la version n'a pas d'analyse postérieure à son
         adoption) et l'étiquette « Actuelle ». Après « Adopter », Routine dit « C'est ta
         nouvelle routine. La V1 reste dans ton historique. » jusqu'à ce qu'on quitte
-        l'onglet. Plus de feuille
-        « Évaluer ma routine Vn » après « Enregistrer ». L'essai devient une page (retour
+        l'onglet. Après « Enregistrer », la feuille propose « Analyser ma peau » au lieu
+        d'« Évaluer ma routine Vn » (seulement si quelque chose est noté dans « Ce que tu
+        observes »). L'essai devient une page (retour
         « Routine », légende « Essai », bandeau « Essai — ta routine actuelle ne change
         pas ») : un produit retiré reste barré avec « Annuler », « Comparer » reste
         désactivé tant que rien n'a changé. Quitter un essai modifié demande confirmation
