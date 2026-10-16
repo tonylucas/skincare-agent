@@ -166,6 +166,9 @@ class FakeDatabase(Account):
             analysis_id=None,
             created_at=datetime.now(UTC),
             finished_at=None,
+            stage=0,
+            products_done=0,
+            products_total=0,
         )
         self.jobs.append(job)
         return job.model_copy()
@@ -174,6 +177,12 @@ class FakeDatabase(Account):
         job = next(job for job in self.jobs if job.id == job_id)
         if job.status == "running":  # same guard as the real update
             for name, value in {**fields, "finished_at": datetime.now(UTC)}.items():
+                setattr(job, name, value)
+
+    def progress_job(self, job_id: str, progress: dict) -> None:
+        job = next(job for job in self.jobs if job.id == job_id)
+        if job.status == "running":
+            for name, value in progress.items():
                 setattr(job, name, value)
 
     def finish_job(self, job_id: str, analysis_id: str) -> None:

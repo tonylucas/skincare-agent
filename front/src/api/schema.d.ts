@@ -344,6 +344,12 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /** Stage */
+            stage: number;
+            /** Products Done */
+            products_done: number;
+            /** Products Total */
+            products_total: number;
         };
         /** Cause */
         Cause: {

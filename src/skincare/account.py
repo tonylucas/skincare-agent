@@ -135,6 +135,10 @@ class Account(ABC):
         """A running job, or None when this account already has one running."""
 
     @abstractmethod
+    def progress_job(self, job_id: str, progress: dict) -> None:
+        """Write `stage`, `products_done` or `products_total` on a running job."""
+
+    @abstractmethod
     def finish_job(self, job_id: str, analysis_id: str) -> None:
         """Only a running job: a late end never overwrites one already closed."""
 

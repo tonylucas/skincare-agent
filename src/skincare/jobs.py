@@ -30,6 +30,14 @@ def start(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
     return job
 
 
+def _progress(db: Account, job_id: str, progress: dict) -> None:
+    """Only what the waiting screen shows: a lost update must never cost the analysis."""
+    try:
+        db.progress_job(job_id, progress)
+    except Exception:
+        logger.warning("Progression de l'analyse non enregistrée.", exc_info=True)
+
+
 def run(
     db: Account,
     job_id: str,
@@ -44,7 +52,15 @@ def run(
     try:
         # The secret key rather than the caller's JWT, which may expire during the run.
         db = db.detached()
-        analysis = run_analysis(db, current, symptoms, profile, baseline=baseline, llm=llm)
+        analysis = run_analysis(
+            db,
+            current,
+            symptoms,
+            profile,
+            baseline=baseline,
+            llm=llm,
+            on_progress=lambda progress: _progress(db, job_id, progress),
+        )
         # Inserts and targeted updates only: whatever was written during the run stays.
         saved = db.record_analysis(analysis)
         db.finish_job(job_id, saved)
