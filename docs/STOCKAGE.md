@@ -106,7 +106,7 @@ TypeScript ; `analysis_jobs` et les quotas sont déjà des tables à part.
 | **Routine** | la semaine en « chaque jour + exceptions », « V7, enregistrée il y a 2 min » | la dernière version et ses étiquettes |
 | **Historique des versions** | la liste des versions | numéro et date de chaque version |
 | **Ajout d'un produit** | la saisie | rien (le brouillon est en mémoire) ; plus tard, les suggestions du cache `products` |
-| **Analyse en cours** | l'attente, puis le résultat | une tâche (`analysis_jobs`), toutes les 2 s tant qu'elle tourne |
+| **Analyse en cours** | l'attente, puis le résultat | une tâche (`analysis_jobs`), suivie en direct (Realtime) tant qu'elle tourne |
 | **Résultat** | l'analyse complète | une analyse, résultat et fiches produits compris |
 | **Évaluation** | la revue et les causes de départ | une analyse et l'analyse des symptômes qu'elle évalue |
 | **Chat** | le choix de l'analyse, les messages | la liste légère des analyses (date, version), les messages d'une version |
@@ -241,8 +241,8 @@ on repart d'un compte vide. À refaire si un deuxième compte existe avant la ba
 
 Il est déjà en place : toutes les lectures passent par `@tanstack/react-query`
 (`staleTime` 30 s, une relance en lecture, aucune en écriture), chaque écriture
-invalide ce qu'elle change, et la tâche d'analyse est relue toutes les 2 s tant
-qu'elle tourne. Sa limite vient du blob : une seule clé (`store`), donc chaque
+invalide ce qu'elle change, et la tâche d'analyse est suivie en direct (Supabase
+Realtime) tant qu'elle tourne. Sa limite vient du blob : une seule clé (`store`), donc chaque
 écriture, même un message de chat, fait retélécharger tout le compte.
 
 Avec l'option A, le cache devient fin :
@@ -254,7 +254,7 @@ Avec l'option A, le cache devient fin :
 | `['analyses', 'latest']`, `['analyses', 'list']` | Ma peau, choix du chat | 30 s | fin d'analyse |
 | `['analysis', id]` | une analyse complète | **infinie** : une analyse ne change jamais | jamais |
 | `['chat', versionId]` | messages d'une version | 30 s | `POST /chat` (ajout optimiste de la question, puis de la réponse) |
-| `['job', 'latest']` | dernière tâche | relue toutes les 2 s tant qu'elle tourne | lancement d'une analyse |
+| `['job', 'latest']` | dernière tâche | suivie en direct (Realtime) tant qu'elle tourne | lancement d'une analyse |
 | `['quotas']` | quotas du jour | à chaque ouverture de Compte | — |
 
 - Une analyse ouverte depuis Ma peau s'affiche aussitôt si la liste l'a déjà amenée
@@ -266,7 +266,7 @@ Avec l'option A, le cache devient fin :
   ce sont des données de santé gardées en clair sur l'appareil (localStorage sur le
   web) : à vider à la déconnexion, à mentionner dans la politique de confidentialité.
   Recommandation : pas maintenant, avec l'écran hors ligne.
-- Supabase Realtime pourrait remplacer le polling de la tâche ; pas nécessaire.
+- Supabase Realtime a remplacé le polling de la tâche (TAC-179).
 
 ## Ce que ça touche (option A)
 
@@ -287,5 +287,5 @@ Avec l'option A, le cache devient fin :
   confidentialité en annonce une) ; devient une simple requête planifiée.
 - **Mes produits** : table `user_products` dès cette migration, ou quand la page se
   fait ? Recommandation : quand la page se fait, `routine_items` suffit à l'amorcer.
-- **Temps réel** : les tables permettraient Supabase Realtime à la place du polling
-  de `analysis_jobs`. Pas nécessaire aujourd'hui.
+- **Temps réel** : fait pour `analysis_jobs` (TAC-179), en Postgres Changes. Passer à
+  Broadcast depuis la base si le volume le demande.
