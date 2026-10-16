@@ -250,7 +250,9 @@ Règles déjà tranchées :
   - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026, TAC-165,
         maquettes V2F-04 à 06) : l'évaluation d'un essai se termine sur « Adopter » ou
         « Abandonner l'essai », sans sélecteur de versions, bandeau ni retour (le geste et
-        le retour Android sont bloqués jusqu'au choix). Plus de « Garder pour
+        le retour Android sont bloqués jusqu'au choix). Son analyse s'attend sur place, sans
+        « Réduire » ni « Continuer en arrière-plan » : son résultat n'est accessible nulle
+        part ailleurs, et Ma peau ne parle jamais d'essai (pas même d'un essai échoué). Plus de « Garder pour
         plus tard », d'essai rouvert ni de liste « Tes essais » ; quitter un essai modifié
         demande confirmation (V2F-04b, par la croix ou le glissement). Le front ne lit plus
         que les versions adoptées : Mes produits, l'historique et le sélecteur ne

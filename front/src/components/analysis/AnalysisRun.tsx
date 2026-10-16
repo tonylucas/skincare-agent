@@ -1,4 +1,5 @@
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useNavigation } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect } from "react";
 
 import { AnalysisError } from "@/components/analysis/AnalysisError";
@@ -14,11 +15,18 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 /** A run followed through its job: state comes from the database, so a reload resumes it. */
 export function AnalysisRun({ id }: { id: string }) {
   const latest = useLatestJob();
-  const { baseline } = useRoutineState();
+  const { baseline, versions, queries } = useRoutineState();
+  const navigation = useNavigation();
   const { launch } = useLaunchAnalysis(router.replace);
   const job = latest.data?.id === id ? latest.data : null;
   const status = jobStatus(job);
   const done = job?.status === "done" ? job.analysis_id : null;
+  // A trial's run (its version is not adopted) is waited for on screen, never in the
+  // background: its result would be reachable nowhere else. Only the result replaces it.
+  const trial = !!job && !!queries.versions.data && !versions.some((v) => v.version === job.routine_version);
+  usePreventRemove(trial && status === "running", ({ data }) => {
+    if (data.action.type === "REPLACE") navigation.dispatch(data.action);
+  });
 
   useEffect(() => {
     if (done) router.replace({ pathname: "/analysis", params: { id: done } });
@@ -45,7 +53,8 @@ export function AnalysisRun({ id }: { id: string }) {
   return (
     <AnalysisWaiting
       kind={job.kind}
-      meta={meta}
+      meta={trial ? "Essai comparé à ta routine actuelle" : meta}
+      trial={trial}
       baselineDate={job.kind === "review" ? baseline?.created_at : undefined}
       onLeave={leave}
     />

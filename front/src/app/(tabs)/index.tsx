@@ -129,7 +129,8 @@ export default function Home() {
       contentClassName={latest ? "gap-4 pt-1" : "gap-5 pt-9"}
     >
       <UnsavedRoutine />
-      {job && status === "failed" ? (
+      {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
+      {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
         <FailedAnalysis error={job.error} onRetry={() => run(job.kind)} />
       ) : null}
       {latest ? (
