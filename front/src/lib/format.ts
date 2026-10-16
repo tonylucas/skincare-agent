@@ -8,11 +8,6 @@ export function shortDate(iso: string | undefined): string {
   return iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "";
 }
 
-/** "22 septembre", in sentences. */
-export function longDate(iso: string | undefined): string {
-  return iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
-}
-
 /** "22 septembre", with the year when it is not the current one. */
 export function formatDay(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);

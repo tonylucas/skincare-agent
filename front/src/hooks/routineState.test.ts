@@ -25,8 +25,6 @@ test("the routine and the analyses shown are derived from the same data", () => 
   expect(state.analyses.map((a) => a.id)).toEqual(["a", "b"]);
   // Ma peau shows the routine's latest, not a trial's evaluation.
   expect(state.latest?.id).toBe("b");
-  // A review is never the baseline of another review.
-  expect(state.baseline?.id).toBe("a");
 });
 
 test("before the versions load, every analysis is kept", () => {

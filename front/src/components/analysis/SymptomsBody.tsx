@@ -27,7 +27,7 @@ export function SymptomsBody({ analysis }: { analysis: Analysis }) {
           <Text variant="cap">{first.reason}</Text>
         </FirstAdjustment>
       ) : null}
-      <Tips adjustments={adjustments.filter((a) => a !== first)} />
+      <Tips title="Ce qu’il faut changer" adjustments={adjustments.filter((a) => a !== first)} />
       {/* A review (a trial's comparison) has no causes of its own: what it adds stands in. */}
       <Details
         causes={analysis.causes?.length ? analysis.causes : (analysis.new_causes ?? [])}
@@ -41,7 +41,8 @@ export function SymptomsBody({ analysis }: { analysis: Analysis }) {
   );
 }
 
-function Tips({ adjustments }: { adjustments: readonly Adjustment[] }) {
+/** One line per adjustment, its reason on tap. */
+export function Tips({ title, adjustments }: { title: string; adjustments: readonly Adjustment[] }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
   if (!adjustments.length) return null;
   const toggle = (i: number) =>
@@ -51,7 +52,7 @@ function Tips({ adjustments }: { adjustments: readonly Adjustment[] }) {
       return next;
     });
   return (
-    <Section title="Ce qu’il faut changer">
+    <Section title={title}>
       <Plate>
         {adjustments.map((adjustment, i) => (
           <View key={i}>

@@ -16,6 +16,7 @@ export const DEMO_ANALYSIS: StoredAnalysis = {
   ].join("\n"),
   score: 4,
   level: "À revoir",
+  verdict: null,
   headline: "De bons actifs, mais trop d’exfoliants et aucune protection solaire.",
   summary:
     "Ta routine cible bien les boutons et les pores. Mais AHA, BHA et rétinal tous les jours, sans écran solaire le matin, irritent une peau sensible et foncent les marques au lieu de les estomper.",
