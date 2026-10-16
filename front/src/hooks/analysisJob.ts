@@ -22,7 +22,9 @@ export function jobStatus(job: AnalysisJob | null | undefined, now = Date.now())
 export async function fetchLatestJob(queryClient: QueryClient): Promise<AnalysisJob | null> {
   const { data, error } = await supabase
     .from("analysis_jobs")
-    .select("id, kind, status, routine_version, error, analysis_id, created_at, finished_at")
+    .select(
+      "id, kind, status, routine_version, error, analysis_id, created_at, finished_at, stage, products_done, products_total",
+    )
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

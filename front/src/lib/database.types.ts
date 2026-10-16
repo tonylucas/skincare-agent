@@ -102,7 +102,10 @@ export type Database = {
           finished_at: string | null
           id: string
           kind: string
+          products_done: number
+          products_total: number
           routine_version: number
+          stage: number
           status: string
           user_id: string
         }
@@ -113,7 +116,10 @@ export type Database = {
           finished_at?: string | null
           id?: string
           kind: string
+          products_done?: number
+          products_total?: number
           routine_version: number
+          stage?: number
           status?: string
           user_id: string
         }
@@ -124,7 +130,10 @@ export type Database = {
           finished_at?: string | null
           id?: string
           kind?: string
+          products_done?: number
+          products_total?: number
           routine_version?: number
+          stage?: number
           status?: string
           user_id?: string
         }

@@ -412,10 +412,18 @@ Règles déjà tranchées :
       de `join` passe du vert à l'accent bleu.
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
       la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
-- [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours » : « 6 fiches
-      sur 8 », étape en cours) via **CopilotKit / AG-UI**, qui diffuse les événements du
-      graphe LangGraph (nœud en cours, produit recherché) jusqu'à l'UI React. Suppose
-      l'API et le front ci-dessus ; l'écran d'attente simple tient lieu d'ici là.
+- [ ] **Progression de l'analyse en direct** (TAC-179, écran V2 « Analyse en cours »).
+      Ni AG-UI ni CopilotKit : l'analyse tourne en tâche de fond, détachée de la requête,
+      et son état vit dans la ligne `analysis_jobs` (voir la carte).
+  - [x] Progression écrite en base (16/10/2026) : le graphe émet ses étapes et chaque
+        fiche lue (`get_stream_writer`, `stream_mode="custom"`), `jobs.run` les écrit dans
+        `stage`, `products_done`, `products_total`. L'écran coche les étapes, remplit la
+        barre et affiche « N fiches sur M » ; une évaluation coche les étapes 2 et 3
+        ensemble (un seul appel au modèle). Une écriture perdue ne fait pas échouer
+        l'analyse.
+  - [ ] Polling de 2 s remplacé par Supabase Realtime (Postgres Changes sur
+        `analysis_jobs`, relecture à la reconnexion).
+  - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
 - [ ] *Plus tard* : refus pour signe médical (étape 4 de [GUARDRAILS.md](GUARDRAILS.md)),
       suggestions de produits à la saisie.
 

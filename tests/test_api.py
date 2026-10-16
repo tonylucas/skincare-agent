@@ -188,6 +188,8 @@ def test_analysis_runs_as_a_job_and_is_saved_with_the_renamed_products(client, d
     assert db.jobs[0].status == "done"
     assert [db.jobs[0].analysis_id] == list(db.stored_analyses)
     assert db.jobs[0].finished_at is not None
+    # Its progress was written as it went, up to the last step.
+    assert (db.jobs[0].stage, db.jobs[0].products_done, db.jobs[0].products_total) == (2, 1, 1)
     assert client.get("/export").json() == db.export().model_dump(mode="json")
     assert db.routine().products() == ["renseigne"]
     assert db.used["analyses"] == 1
@@ -203,6 +205,17 @@ def test_one_running_analysis_per_account_costs_no_second_credit(client, db):
     assert response.json()["detail"] == "Une analyse est déjà en cours."
     assert db.used["analyses"] == 0
     assert len(db.jobs) == 1
+
+
+def test_a_failed_progress_write_never_fails_the_analysis(client, db, monkeypatch):
+    def broken(job_id, progress):
+        raise RuntimeError("Supabase indisponible")
+
+    monkeypatch.setattr(db, "progress_job", broken)
+    seed(db, "Cleanser")
+    client.post("/analyses", json={"kind": "symptoms"})
+
+    assert db.jobs[0].status == "done"
 
 
 def test_a_stale_running_job_is_reclaimed(client, db):

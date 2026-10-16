@@ -18,3 +18,7 @@ class AnalysisJob(BaseModel):
     analysis_id: str | None
     created_at: datetime
     finished_at: datetime | None
+    # Live progress, written as the graph runs: see agent.STAGES.
+    stage: int
+    products_done: int
+    products_total: int

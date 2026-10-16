@@ -370,6 +370,11 @@ class Database(Account):
             raise
         return AnalysisJob.model_validate(rows[0])
 
+    def progress_job(self, job_id: str, progress: dict) -> None:
+        _writer().table("analysis_jobs").update(progress).eq("id", job_id).eq(
+            "user_id", self.user_id
+        ).eq("status", "running").execute()
+
     def finish_job(self, job_id: str, analysis_id: str) -> None:
         self._end_job(job_id, status="done", analysis_id=analysis_id)
 

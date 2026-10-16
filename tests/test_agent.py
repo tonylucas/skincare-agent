@@ -212,6 +212,28 @@ def test_a_review_judges_the_new_routine_without_blaming_it(db):
     assert "surdosage d'actifs" in llm.prompts[-1]
 
 
+def test_the_run_reports_each_step_and_each_product_sheet(db):
+    events = []
+    run_analysis(db, routine(), "rougeurs", llm=FakeLLM(), on_progress=events.append)
+
+    assert events == [
+        {"stage": 0, "products_done": 0, "products_total": 2},
+        {"products_done": 1},
+        {"products_done": 2},
+        {"stage": 1},
+        {"stage": 2},
+    ]
+
+
+def test_a_review_ends_on_its_single_step(db):
+    """The review call does both comparison and changes: the screen ticks them together."""
+    first = run_analysis(db, routine(), "rougeurs", llm=FakeLLM())
+    events = []
+    run_analysis(db, routine(), "", llm=FakeLLM(), baseline=first, on_progress=events.append)
+
+    assert events[-1] == {"stage": 1}
+
+
 class VerboseLLM(FakeLLM):
     """Answers with more causes and adjustments than a screen can show."""
 

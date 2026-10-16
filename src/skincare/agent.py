@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, TypedDict
 
+from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
@@ -29,6 +31,9 @@ MAX_PRODUCTS = 40
 MAX_CAUSES = 4
 MAX_ADJUSTMENTS = 5
 MAX_IMPROVEMENTS = 4
+# The waiting screen's steps, as `analysis_jobs.stage`: 0 product research, 1 diagnosis
+# (or the review, which also does step 3 in the same call), 2 recommendation.
+RESEARCH, DIAGNOSIS, RECOMMENDATION = 0, 1, 2
 
 
 class Diagnosis(BaseModel):
@@ -81,7 +86,11 @@ def build_graph(llm, db: Account):
         chain = template | llm.with_structured_output(ProductInfo, tools=[WEB_SEARCH])
         infos = []
         renames: dict[str, str] = {}
-        for name in state["version"].products()[:MAX_PRODUCTS]:
+        names = state["version"].products()[:MAX_PRODUCTS]
+        # Custom stream events: a no-op outside `graph.stream(stream_mode="custom")`.
+        progress = get_stream_writer()
+        progress({"stage": RESEARCH, "products_done": 0, "products_total": len(names)})
+        for done, name in enumerate(names, start=1):
             info = product_cache.get(db, name)
             if info is None:
                 info = chain.invoke(
@@ -93,9 +102,11 @@ def build_graph(llm, db: Account):
                 renames[name] = info.name
                 info = info.model_copy(update={"entered_name": name})
             infos.append(info)
+            progress({"products_done": done})
         return {"products": infos, "renames": renames}
 
     def diagnose(state: _State) -> _State:
+        get_stream_writer()({"stage": DIAGNOSIS})
         template = prompts.template("skincare/routine-diagnosis")
         result = (template | llm.with_structured_output(Diagnosis)).invoke(
             {
@@ -111,6 +122,7 @@ def build_graph(llm, db: Account):
         """Compare a trial, not followed yet, with the routine of the baseline: same score
         scale, so the verdict is the difference. It cannot have caused anything, so
         nothing is imputed to it."""
+        get_stream_writer()({"stage": DIAGNOSIS})
         baseline = state["baseline"]
         template = prompts.template("skincare/routine-review")
         result = (template | llm.with_structured_output(Review)).invoke(
@@ -130,6 +142,7 @@ def build_graph(llm, db: Account):
         }
 
     def recommend(state: _State) -> _State:
+        get_stream_writer()({"stage": RECOMMENDATION})
         template = prompts.template("skincare/routine-recommendation")
         result = (template | llm.with_structured_output(Recommendation)).invoke(
             {
@@ -201,6 +214,7 @@ def run_analysis(
     *,
     baseline: Analysis | None = None,
     llm=None,
+    on_progress: Callable[[dict], None] | None = None,
 ) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis.
 
@@ -215,6 +229,9 @@ def run_analysis(
 
     `llm` is keyword-only: a positional argument landing there would only fail deep inside
     the graph, with an unreadable AttributeError instead of at the call site.
+
+    `on_progress` receives the graph's progress as it goes, as columns of `analysis_jobs`
+    (`stage`, `products_done`, `products_total`).
     """
     if not version.products():
         return Analysis(
@@ -225,7 +242,8 @@ def run_analysis(
             summary="Aucun produit n'est renseigné dans la routine : ajoute tes produits "
             "pour obtenir une analyse.",
         )
-    state = build_graph(llm or get_llm(), db).invoke(
+    state: _State = {}
+    for mode, chunk in build_graph(llm or get_llm(), db).stream(
         {
             "version": version,
             "symptoms": symptoms,
@@ -239,7 +257,12 @@ def run_analysis(
             "run_name": f"analyse-routine-v{version.version}",
             "metadata": {"routine_version": version.version},
         },
-    )
+        stream_mode=["custom", "values"],
+    ):
+        if mode == "values":
+            state = chunk  # the whole state after each step: the last one is the result
+        elif on_progress:
+            on_progress(chunk)
     tracing.flush()
     for written, canonical in state.get("renames", {}).items():
         version.rename(written, canonical)

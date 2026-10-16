@@ -55,6 +55,9 @@ export function AnalysisRun({ id }: { id: string }) {
       kind={job.kind}
       meta={trial ? "Essai comparé à ta routine actuelle" : meta}
       trial={trial}
+      stage={job.stage}
+      productsDone={job.products_done}
+      productsTotal={job.products_total}
       onLeave={leave}
     />
   );

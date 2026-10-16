@@ -67,9 +67,10 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   ouvre celle qui tourne). Une tâche `running` depuis plus de 10 min (le `STALE_AFTER` de
   l'API) compte comme échouée (`jobStatus`) : Ma peau propose de relancer, et ce
   `POST` la récupère. Un double tap est ignoré tant que le premier `POST` n'a pas
-  répondu, et la base refuse de toute façon le second. La progression en direct
-  (CopilotKit / AG-UI), le refus pour signe médical et les suggestions de produits
-  viendront plus tard.
+  répondu, et la base refuse de toute façon le second. La ligne porte aussi la
+  progression (`stage`, `products_done`, `products_total`, écrites par le serveur au fil
+  du graphe) : l'écran d'attente coche les étapes et affiche « N fiches sur M ». Le refus
+  pour signe médical et les suggestions de produits viendront plus tard.
 - **Réponses du chat en Markdown** (gras, listes, titres ramenés à la taille du texte,
   liens), aux couleurs des tokens. Seuls les liens `http(s)://` s'ouvrent, les autres
   restent du texte ; les images ne s'affichent pas, pour qu'une réponse ne fasse charger
@@ -171,8 +172,8 @@ vers `components/analysis/` (`AnalysisRun`, `AnalysisStored`, `AnalysisRefused`)
   le serveur n'a qu'un texte libre `profile`, que la page Compte affiche et modifie.
 - **États** : pas d'écran hors ligne général ; l'analyse et les erreurs de chargement
   signalent l'absence de réseau. « Utiliser un crédit offert », « Me prévenir… » et le
-  panneau de progression partielle ne sont pas construits (pas d'endpoint, pas de
-  progression en direct).
+  panneau de progression partielle ne sont pas construits (pas d'endpoint ; la
+  progression est en base depuis TAC-179, le panneau reste à faire).
 - **Analyse en cours** : aucune étape n'est cochée pendant l'attente, l'appel ne rapporte
   rien avant la fin ; le pied de page ne promet pas de notification.
 - **Connexion** : un écran de connexion sans maquette, calqué sur l'inscription ; pas de
