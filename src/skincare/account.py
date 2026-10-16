@@ -239,12 +239,17 @@ class Account(ABC):
             self.own_product(product.name, product.key or None)
         return self.insert_analysis(analysis)
 
-    def last_symptom_analysis(self) -> Analysis | None:
-        """The analysis a review is judged against: the latest one of a lived-with routine.
+    def review_baseline(self) -> Analysis | None:
+        """What a trial is compared with: the latest analysis of the routine, else the
+        latest symptoms analysis (the routine changed since, never analysed).
 
-        A review of a review would judge a plan against a plan.
+        Any kind: an adopted trial's comparison scores the routine it became, and carries
+        the symptoms and causes of the analysis it was compared with, so a chain of trials
+        always goes back to what was observed on a lived-with routine.
         """
-        return next(iter(self.analyses(kind="symptoms", limit=1)), None)
+        current = self.current_version()
+        latest = current and self.latest_analysis(current.version)
+        return latest or next(iter(self.analyses(kind="symptoms", limit=1)), None)
 
     def latest_analysis(self, version: int) -> Analysis | None:
         return next(iter(self.analyses(version=version, limit=1)), None)

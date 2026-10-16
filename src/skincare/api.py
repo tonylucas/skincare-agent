@@ -414,7 +414,7 @@ def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks)
     # Checked before the quota: the app charges a credit for an analysis of nothing.
     if not version.products():
         raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
-    baseline = db.last_symptom_analysis() if body.kind == "review" else None
+    baseline = db.review_baseline() if body.kind == "review" else None
     if body.kind == "review" and baseline is None:
         raise HTTPException(
             422,
