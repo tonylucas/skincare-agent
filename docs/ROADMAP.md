@@ -341,8 +341,8 @@ Règles déjà tranchées :
         médecin » reste. Reste : faire sortir à l'IA une action prioritaire distincte, avec
         le produit visé, libellé court et explication séparée.
   - [x] Feuille « Toutes tes versions » (16/10/2026, TAC-170, maquette V2F-09) : une
-        seule feuille, ouverte par l'horloge sur Routine (et par « Toutes tes
-        versions » du Compte) et sur un résultat ; elle remplace l'« Historique des
+        seule feuille, ouverte par l'horloge sur Routine (plus depuis le Compte,
+        retiré le 17/10/2026) et sur un résultat ; elle remplace l'« Historique des
         versions » de Routine (`RoutineHistory` supprimé). Chaque version adoptée, la plus
         récente en tête, avec sa période (« Depuis le 14 oct. », « Du 1er au 14 oct. »,
         `adoptedVersions`) et la note de sa dernière analyse ; « Actuelle » sur la routine,
@@ -640,7 +640,7 @@ ce qui suit.
       `useRoutineState()` remplace l'assemblage de `currentOf`, `trialsOf`,
       `latestByVersion`, `reviewBaseline` refait par Ma peau, Routine, Chat et l'écran
       d'analyse ; `chatThreads` ne recopie plus `latestByVersion`. Les écrans qui ne lisent
-      que les versions (Compte, essai, brouillon) gardent `currentOf`.
+      que les versions (essai, brouillon) gardent `currentOf`.
 - [x] **La vie d'une analyse écrite une fois, dans `jobs.py`** (17/10/2026) : `start` et
       `resume` portent les règles que les routes `POST /analyses` et `/resume` d'`api.py`
       se partageaient en double (coupe-circuit, routine vide, analyse de référence d'une

@@ -66,13 +66,9 @@ export default function Routine() {
     [navigation],
   );
   const [historyOpen, setHistoryOpen] = useState(false);
-  // /routine?history=1 (from Compte) opens the version history; closing drops the param.
   // /routine?adopted=<n> (after adopting a trial, V2F-06) says so until the tab is left.
-  const { history, adopted } = useLocalSearchParams<{ history?: string; adopted?: string }>();
-  const closeHistory = () => {
-    setHistoryOpen(false);
-    if (history) router.setParams({ history: undefined });
-  };
+  const { adopted } = useLocalSearchParams<{ adopted?: string }>();
+  const closeHistory = () => setHistoryOpen(false);
 
   if (versions.isPending) {
     return (
@@ -185,7 +181,7 @@ export default function Routine() {
         analyses={analyses}
         selected={current?.version}
         onOpen={(a) => router.push({ pathname: "/analysis", params: { id: a.id } })}
-        visible={historyOpen || !!history}
+        visible={historyOpen}
         onClose={closeHistory}
       />
       {/* The analysis starts from what is observed, and needs a product to look at; else Ma peau asks first. */}
