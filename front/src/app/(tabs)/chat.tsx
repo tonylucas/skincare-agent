@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
+import { ApiError } from "@/api/errors";
+import { BirthDateForm } from "@/components/account/BirthDate";
 import { Bubble } from "@/components/Bubble";
 import { Button } from "@/components/Button";
 import { AnalysisPicker } from "@/components/chat/AnalysisPicker";
@@ -116,6 +118,10 @@ export default function Chat() {
         {pending ? <Bubble from="me">{pending.question}</Bubble> : null}
         {pending ? <PendingBubble /> : null}
         {ask.error ? <Note>{ask.error.message}</Note> : null}
+        {/* An account opened before the date was asked: asked once here, then the question goes. */}
+        {ask.error instanceof ApiError && ask.error.code === "birth_date_required" ? (
+          <BirthDateForm onSaved={() => ask.variables && send(ask.variables.question)} />
+        ) : null}
         {threadMessages.error ? <Note>{threadMessages.error.message}</Note> : null}
         {ask.isPending || ask.error || threadMessages.isPending || messages.length ? null : (
           <View className="flex-row flex-wrap gap-2 pt-1">

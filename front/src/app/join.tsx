@@ -105,7 +105,8 @@ export default function Join() {
         />
       </FormLabel>
       <Fine>
-        On t’envoie un lien pour confirmer l’adresse, puis tu choisis ton mot de passe. Gratuit, sans nom ni téléphone.
+        On t’envoie un lien pour confirmer l’adresse, puis tu choisis ton mot de passe et indiques ta date de naissance.
+        Gratuit, sans nom ni téléphone, réservé aux personnes de 18 ans et plus.
       </Fine>
       <ErrorText error={link.error ? authErrorMessage(link.error) : null} />
     </Screen>

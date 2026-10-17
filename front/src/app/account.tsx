@@ -7,6 +7,7 @@ import { DeleteSheet } from "@/components/account/DeleteSheet";
 import { ProfileSheet } from "@/components/account/ProfileSheet";
 import { analysesLabel, creditsLabel, messagesLabel } from "@/components/account/quotaLabels";
 import { ThemeChoice } from "@/components/account/ThemeChoice";
+import { CONTACT } from "@/components/account/legalTexts";
 import { BackLink } from "@/components/BackLink";
 import { ErrorText } from "@/components/ErrorText";
 import { Header } from "@/components/Header";
@@ -16,6 +17,7 @@ import { exportAccount } from "@/hooks/accountExport";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
 import { useProfile } from "@/hooks/useProfile";
 import { useRoutineVersions } from "@/hooks/useRoutineVersions";
+import { formatBirthDate } from "@/lib/birthDate";
 import { currentOf } from "@/lib/versions";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -35,6 +37,7 @@ export default function Account() {
 
   const latest = currentOf(versions.data ?? []);
   const profile = context.data?.profile ?? "";
+  const born = context.data?.birth_date;
   const email = session?.user.email;
 
   const onExport = () => {
@@ -79,6 +82,18 @@ export default function Account() {
           onPress={context.data ? () => setSheet("profile") : undefined}
         />
       </AccountSection>
+
+      {anonymous ? null : (
+        <AccountSection
+          title="Date de naissance"
+          footnote={`Déclarée une fois, elle ne se modifie plus. Une erreur ? Écris à ${CONTACT}.`}
+        >
+          <AccountRow
+            label="Née ou né le"
+            value={born ? formatBirthDate(born) : context.data ? "Pas encore indiquée" : "…"}
+          />
+        </AccountSection>
+      )}
 
       <AccountSection title="Apparence">
         <ThemeChoice />

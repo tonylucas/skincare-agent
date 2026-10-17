@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 
 import { ApiError } from "@/api/errors";
+import { BirthDateForm } from "@/components/account/BirthDate";
 import { Button } from "@/components/Button";
 import { Halo } from "@/components/Halo";
 import { Header } from "@/components/Header";
@@ -60,9 +61,9 @@ function stateFor(error: Error, limit: number | undefined): State {
             actions: ["home"],
           };
     case 422:
-      // An age under 15 in the profile (docs/GUARDRAILS.md): retrying changes nothing.
+      // Under 18 by the birth date or the profile (docs/GUARDRAILS.md): retrying changes nothing.
       if (code === "minor")
-        return { icon: "info", title: "Réservé aux 15 ans et plus.", lines: [error.message], actions: ["home"] };
+        return { icon: "info", title: "Réservé aux 18 ans et plus.", lines: [error.message], actions: ["home"] };
       return { icon: "info", title: "Pas encore possible.", lines: [error.message], actions: ["home"] };
     default:
       return { icon: "retry", title: "L’analyse n’a pas abouti.", lines: [error.message], actions: ["retry", "home"] };
@@ -83,6 +84,25 @@ type AnalysisErrorProps = { error: Error; meta: string; onRetry: () => void };
 export function AnalysisError({ error, meta, onRetry }: AnalysisErrorProps) {
   const quotas = useAccountQuotas();
   const state = stateFor(error, quotas.data?.analyses.limit);
+  // An account opened before the date was asked: asked once here, then the launch goes on.
+  if (error instanceof ApiError && error.code === "birth_date_required") {
+    return (
+      <Screen
+        header={
+          <Header>
+            <Text variant="cap">{meta}</Text>
+          </Header>
+        }
+        contentClassName="gap-5 pt-7"
+      >
+        <Text variant="display">Ta date de naissance, d’abord.</Text>
+        <Text tone="ink2">
+          On te la demande une fois : l’analyse et le chat sont réservés aux personnes majeures.
+        </Text>
+        <BirthDateForm onSaved={onRetry} />
+      </Screen>
+    );
+  }
   const run: Record<Action, () => void> = {
     retry: onRetry,
     retryNow: onRetry,

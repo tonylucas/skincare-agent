@@ -13,7 +13,11 @@ import { FormLabel } from "@/components/FormLabel";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { BirthDateFields } from "@/components/account/BirthDate";
+import { useSetBirthDate } from "@/hooks/accountMutations";
 import { useCooldown } from "@/hooks/authCooldown";
+import { useProfile } from "@/hooks/useProfile";
+import { EMPTY_BIRTH_DATE, birthDateIso } from "@/lib/birthDate";
 import { useCaptcha } from "@/lib/captcha";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -71,7 +75,8 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
       <Text variant="display">Crée ton compte.</Text>
       <Text tone="ink2">
         Tes produits, ta routine et ton profil restent tels quels. Commence par ton e-mail : on t’envoie un lien pour le
-        confirmer, puis tu choisis ton mot de passe.
+        confirmer, puis tu choisis ton mot de passe et indiques ta date de naissance. L’analyse et le chat sont réservés
+        aux personnes de 18 ans et plus.
       </Text>
       <FormLabel label="E-mail">
         <Field
@@ -142,10 +147,18 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
   );
 }
 
+/** The last step of account creation: the password, and the birth date asked once. */
 function SetPassword() {
   const [password, setPassword] = useState("");
+  const profile = useProfile();
+  // Unknown while loading or offline: then the first analysis asks it instead.
+  const askBirthDate = profile.data ? !profile.data.birth_date : false;
+  const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
+  const birthDate = useSetBirthDate();
+  const iso = birthDateIso(born);
   const save = useMutation({
     mutationFn: async () => {
+      if (askBirthDate && iso) await birthDate.mutateAsync(iso);
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
@@ -159,7 +172,7 @@ function SetPassword() {
       footer={
         <Button
           label="Enregistrer mon mot de passe"
-          disabled={password.length < MIN_PASSWORD}
+          disabled={password.length < MIN_PASSWORD || profile.isPending || (askBirthDate && !iso)}
           loading={save.isPending}
           onPress={() => save.mutate()}
         />
@@ -176,7 +189,8 @@ function SetPassword() {
           textContentType="newPassword"
         />
       </FormLabel>
-      <ErrorText error={save.error ? authErrorMessage(save.error) : null} />
+      {askBirthDate ? <BirthDateFields value={born} onChange={setBorn} /> : null}
+      <ErrorText error={birthDate.error ?? (save.error ? authErrorMessage(save.error) : null)} />
     </Screen>
   );
 }

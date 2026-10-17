@@ -12,6 +12,7 @@ jest.mock("expo-router", () => ({ useNavigation: () => ({ goBack: jest.fn(), dis
 jest.mock("expo-router/react-navigation", () => ({ usePreventRemove: jest.fn() }));
 jest.mock("react-native-gesture-handler", () => ({}));
 jest.mock("@/components/ScoreStrip", () => ({ ScoreStrip: () => null }));
+jest.mock("@/components/account/BirthDate", () => ({ BirthDateForm: () => null }));
 const mockResume = jest.fn();
 jest.mock("@/hooks/analysisRun", () => ({
   useResumeAnalysis: () => ({ mutate: mockResume, isPending: false, error: null }),
