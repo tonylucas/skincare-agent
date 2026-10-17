@@ -186,8 +186,8 @@ plutôt que sur une intuition.
       santé (symptômes, profil, préoccupations) sans date d'adulte ; une session sans
       compte enregistre tant qu'elle n'a pas de date, et déclarer une date sous 18 ans efface
       ce qu'elle avait enregistré. La règle n'est pas annoncée à l'inscription : sous 18 ans,
-      le front n'affiche ni l'analyse, ni l'essai, ni l'onglet Chat ; le serveur refuse
-      de toute façon. Gardée même sous 18 ans, reprise d'une session sans
+      un écran plein remplace toute l'app, sans aucune action (sans analyse, l'app n'a pas
+      d'intérêt) ; le serveur refuse de toute façon. Gardée même sous 18 ans, reprise d'une session sans
       compte, dans l'export, mentionnée dans la politique de confidentialité. Compte
       l'affiche en lecture seule. Reste : le filet du modèle pour un âge formulé
       autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne (« Fille,

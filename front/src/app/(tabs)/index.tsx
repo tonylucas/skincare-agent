@@ -26,7 +26,6 @@ import {
 } from "@/hooks/homeSummary";
 import { useProfile } from "@/hooks/useProfile";
 import { useRoutineState } from "@/hooks/routineState";
-import { isMinor } from "@/lib/birthDate";
 import { summarizeObserved } from "@/lib/concerns";
 import { formatToday } from "@/lib/format";
 
@@ -103,20 +102,16 @@ export default function Home() {
     hasSymptoms ? launch("symptoms") : setSheet({ hint: FILL_FIRST });
 
   const change = changeNote(latest, currentVersion, profile.data);
-  // Under 18: no analysis offered (the API refuses it anyway).
-  const minor = isMinor(profile.data.birth_date);
   const footer =
     latest || canAnalyse ? (
-      minor ? null : (
-        <HomeFooter
-          canAnalyse={canAnalyse}
-          upToDate={!!latest && !change}
-          change={change}
-          onAnalyse={analyse}
-          running={status === "running" || status === "paused"}
-          onResume={() => job && router.push(jobHref(job))}
-        />
-      )
+      <HomeFooter
+        canAnalyse={canAnalyse}
+        upToDate={!!latest && !change}
+        change={change}
+        onAnalyse={analyse}
+        running={status === "running" || status === "paused"}
+        onResume={() => job && router.push(jobHref(job))}
+      />
     ) : (
       <Button
         label="Ajouter mes produits"

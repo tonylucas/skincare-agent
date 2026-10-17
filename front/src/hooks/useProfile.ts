@@ -28,7 +28,7 @@ export function useProfile() {
   });
 }
 
-/** Under 18 by the declared birth date: analysis, trial and chat are not offered. */
+/** Under 18 by the declared birth date: the app shows MinorScreen and nothing else. */
 export function useIsMinor() {
   return isMinor(useProfile().data?.birth_date);
 }
