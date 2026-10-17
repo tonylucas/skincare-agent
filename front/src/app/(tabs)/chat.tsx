@@ -4,7 +4,6 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { Bubble } from "@/components/Bubble";
 import { Button } from "@/components/Button";
-import { ApiError } from "@/api/errors";
 import { AnalysisPicker } from "@/components/chat/AnalysisPicker";
 import { ChatEmpty } from "@/components/chat/ChatEmpty";
 import { Composer } from "@/components/chat/Composer";
@@ -45,9 +44,6 @@ export default function Chat() {
   const messages = threadMessages.data ?? [];
   // The question in flight, shown before the cache has it.
   const pending = ask.isPending && ask.variables?.routine_version === thread?.version ? ask.variables : undefined;
-
-  // An age under 15 in the profile: the refusal takes the composer's place.
-  const minor = ask.error instanceof ApiError && ask.error.code === "minor";
 
   const send = (question: string) => {
     if (!thread || ask.isPending) return;
@@ -103,11 +99,7 @@ export default function Chat() {
       bottomInset={false}
       scroll={false}
       header={header}
-      footer={
-        minor ? undefined : (
-          <Composer value={draft} onChange={setDraft} busy={ask.isPending} onSend={() => send(draft)} />
-        )
-      }
+      footer={<Composer value={draft} onChange={setDraft} busy={ask.isPending} onSend={() => send(draft)} />}
     >
       <ScrollView
         ref={scroll}
