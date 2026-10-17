@@ -60,6 +60,9 @@ function stateFor(error: Error, limit: number | undefined): State {
             actions: ["home"],
           };
     case 422:
+      // An age under 15 in the profile (docs/GUARDRAILS.md): retrying changes nothing.
+      if (code === "minor")
+        return { icon: "info", title: "Réservé aux 15 ans et plus.", lines: [error.message], actions: ["home"] };
       return { icon: "info", title: "Pas encore possible.", lines: [error.message], actions: ["home"] };
     default:
       return { icon: "retry", title: "L’analyse n’a pas abouti.", lines: [error.message], actions: ["retry", "home"] };
