@@ -84,10 +84,7 @@ export default function Account() {
       </AccountSection>
 
       {anonymous ? null : (
-        <AccountSection
-          title="Date de naissance"
-          footnote={`Déclarée une fois, elle ne se modifie plus. Une erreur ? Écris à ${CONTACT}.`}
-        >
+        <AccountSection title="Date de naissance">
           <AccountRow label="Né(e)" value={born ? formatBirthDate(born) : "…"} />
         </AccountSection>
       )}
