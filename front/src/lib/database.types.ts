@@ -105,6 +105,7 @@ export type Database = {
           pending_products: Json
           products_done: number
           products_total: number
+          quota_source: string | null
           routine_version: number
           stage: number
           started_at: string
@@ -121,6 +122,7 @@ export type Database = {
           pending_products?: Json
           products_done?: number
           products_total?: number
+          quota_source?: string | null
           routine_version: number
           stage?: number
           started_at?: string
@@ -137,6 +139,7 @@ export type Database = {
           pending_products?: Json
           products_done?: number
           products_total?: number
+          quota_source?: string | null
           routine_version?: number
           stage?: number
           started_at?: string
@@ -616,6 +619,7 @@ export type Database = {
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
       delete_account: { Args: never; Returns: undefined }
+      refund_quota: { Args: { p_job_id: string }; Returns: boolean }
       remove_product: {
         Args: { p_name: string; p_user_id: string; p_version: number }
         Returns: undefined

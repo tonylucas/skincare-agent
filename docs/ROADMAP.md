@@ -160,6 +160,18 @@ plutôt que sur une intuition.
       abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
       Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
       jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
+- [x] **Pannes du modèle : message clair et crédit rendu** (TAC-172, 17/10/2026).
+      `jobs.run` traduit chaque panne : 429 « Service saturé, réessaie dans une minute »,
+      timeout, connexion ou 5xx « Service indisponible », `refusal` du modèle traité comme
+      une panne (le refus de contenu viendra avec TAC-171), sortie structurée invalide
+      redemandée une fois (`with_retry`) puis échec générique. Le crédit est rendu pour
+      toute panne de notre côté, tâches closes au démarrage et par le contrôle d'âge
+      comprises ; jamais pour `content_filter`, qui dit maintenant « Ta saisie a été
+      refusée par le filtre de contenu ». `consume_quota` note sur la tâche d'où vient
+      l'unité (`analysis_jobs.quota_source`), `refund_quota(job)` la rend là, une seule
+      fois. Dette : le compteur global n'est pas rendu (voulu) ; Supabase indisponible
+      à l'enregistrement reste une analyse perdue, crédit rendu seulement si la clôture
+      passe.
 
 ## Front V2 — Expo + NativeWind (en cours)
 
@@ -568,9 +580,9 @@ ce qui suit.
 - [ ] **Les `logger.info` de l'app ne s'affichent nulle part** : rien ne configure
       `logging`, uvicorn ne règle que ses propres loggers, et ceux de `skincare.*` restent
       au niveau WARNING. Configurer le niveau au démarrage de l'API, en local comme sur Fly.
-- [ ] **Même refus pendant une analyse** : `jobs.run` le range dans l'échec générique.
-      Moins probable (le texte libre y est court et encadré), à traiter s'il apparaît
-      dans les traces.
+- [x] **Même refus pendant une analyse** (réglé le 17/10/2026, TAC-172) : `jobs.run` le
+      rangeait dans l'échec générique ; il dit désormais « Ta saisie a été refusée par le
+      filtre de contenu », crédit non rendu.
 - [ ] **Comptes anonymes abandonnés** : chacun garde ses lignes indéfiniment. Purger
       ceux sans activité depuis 30 jours (`auth.users.is_anonymous`, `pg_cron`). Leur
       création est freinée par Turnstile et la limite de 30 par heure et par IP.
@@ -677,8 +689,9 @@ ce qui suit.
 - [x] **Deux onglets ouverts, une écriture perdue** (26/09/2026) : réglé par les tables,
       chaque ajout est une insertion. Reste un cas bénin : deux enregistrements identiques
       simultanés de la routine font deux versions identiques.
-- [ ] **Une analyse échouée ou interrompue consomme son crédit.** Côté serveur, c'est
-      désormais une tâche (26/09/2026, table `analysis_jobs`) :
+- [x] **Une analyse échouée ou interrompue consommait son crédit** (réglé le 17/10/2026,
+      TAC-172). Côté serveur, c'est désormais une tâche (26/09/2026, table
+      `analysis_jobs`) :
       `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
       `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
       crédit débité). Un redémarrage sur Fly clôt les tâches orphelines au démarrage
@@ -686,13 +699,13 @@ ce qui suit.
       une seule machine, une vraie file s'il y en a plusieurs). Une fin tardive ne
       rouvre jamais une tâche déjà close, et une analyse enregistrée n'est jamais
       marquée en échec. Le front traite une tâche `running` de plus de 10 min comme
-      échouée, et chaque appel au modèle a un délai de 120 s. Reste : rembourser le
-      crédit d'une analyse échouée.
+      échouée, et chaque appel au modèle a un délai de 120 s. Le crédit d'une analyse
+      échouée de notre fait est rendu (TAC-172, 17/10/2026).
       Réglés au passage : le **double clic sur « Lancer l'analyse »** ne consomme plus deux
       crédits (le front ignore le second tap, la base refuse la seconde tâche avant tout
       débit), et le **rechargement** ne relance plus rien : l'URL porte `?job=<id>`, plus
       de `?run=` à retirer. Plafonds connus : tâches de fond dans le processus d'une seule
-      machine, aucun crédit rendu en cas d'échec, table `analysis_jobs` jamais purgée.
+      machine, table `analysis_jobs` jamais purgée.
 - [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.

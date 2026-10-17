@@ -29,7 +29,7 @@ from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare import jobs
-from skincare.llm import get_llm, paused
+from skincare.llm import REFUSAL_CODES, get_llm, paused
 from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
@@ -67,9 +67,6 @@ MAX_BODY = 256 * 1024
 PER_ACCOUNT = 30
 PER_IP = 120
 WINDOW = 60.0
-# Error codes of a question the model's provider refuses: Azure's content filter, and
-# the model's own cybersecurity classifier, which prompt injections trip.
-REFUSAL_CODES = {"content_filter", "cyber_policy"}
 
 
 @asynccontextmanager

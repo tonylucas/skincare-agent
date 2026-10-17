@@ -43,6 +43,7 @@ class FakeDatabase(Account):
         self.ceilings = {"analyses": 5, "chat_messages": 30}
         self.granted = {"analyses": 0, "chat_messages": 0}
         self.jobs: list[AnalysisJob] = []
+        self.booked: dict[str, str] = {}  # job id -> "used" or "granted": quota_source
         self.health_consent = True
         self.deleted = False
 
@@ -201,11 +202,11 @@ class FakeDatabase(Account):
     def fail_job(self, job_id: str, error: str) -> None:
         self._end_job(job_id, status="failed", error=error)
 
-    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+    def fail_stale_jobs(self, before: datetime, error: str) -> list[str]:
         stale = [j for j in self.jobs if j.status == "running" and j.started_at < before]
         for job in stale:
             self._end_job(job.id, status="failed", error=error)
-        return bool(stale)
+        return [job.id for job in stale]
 
     def job(self, job_id: str) -> AnalysisJob | None:
         job = next((job for job in self.jobs if job.id == job_id), None)
@@ -259,7 +260,20 @@ class FakeDatabase(Account):
             self.used[kind] += 1
         else:
             self.granted[kind] -= 1
+        # Like the SQL: an analysis unit is recorded on the running job.
+        running = [job.id for job in self.jobs if job.status == "running"]
+        if kind == "analyses" and running:
+            self.booked[running[0]] = source
         return "ok"
+
+    def refund(self, job_id: str) -> None:
+        """Same guards as refund_quota: a failed job, once."""
+        job = next(job for job in self.jobs if job.id == job_id)
+        if job.status == "failed" and job_id in self.booked:
+            if self.booked.pop(job_id) == "used":
+                self.used["analyses"] -= 1
+            else:
+                self.granted["analyses"] += 1
 
     def limits(self) -> dict[str, int]:
         return dict(self.ceilings)

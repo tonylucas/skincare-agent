@@ -11,15 +11,21 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+import openai
+from langchain_openai.chat_models.base import OpenAIRefusalError
+
 from skincare.account import Account, Refused
 from skincare.agent import ProductsUnclear, run_analysis
-from skincare.llm import paused
+from skincare.llm import REFUSAL_CODES, paused
 from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
 logger = logging.getLogger(__name__)
 
 FAILED = "L’analyse a échoué. Réessaie dans un instant."
 INTERRUPTED = "L’analyse a été interrompue. Réessaie."
+SATURATED = "Service saturé, réessaie dans une minute."
+UNAVAILABLE = "Service indisponible. Réessaie dans un instant."
+FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
 # Well past the longest run (about a minute): a job older than this is an orphan.
 STALE_AFTER = timedelta(minutes=10)
 SUSPENDED = "Les analyses sont momentanément suspendues. Réessaie plus tard."
@@ -96,7 +102,7 @@ def resume(
                 db.rename_product(job.routine_version, old, new)
         version = db.version(job.routine_version)
     except Exception:
-        db.fail_job(job_id, FAILED)
+        fail(db, job_id, FAILED)
         raise
     _run_later(db, job, version, baseline, llm, later)
     return job
@@ -138,9 +144,42 @@ def _claim(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
         job = db.start_job(kind, routine_version)
     # ponytail: a task killed without a restart (never seen) leaves its row running;
     # the age check frees the account on the next attempt rather than never.
-    if job is None and db.fail_stale_jobs(datetime.now(UTC) - STALE_AFTER, INTERRUPTED):
+    if job is None and (stale := db.fail_stale_jobs(datetime.now(UTC) - STALE_AFTER, INTERRUPTED)):
+        for stale_id in stale:
+            _refund(db, stale_id)
         job = db.start_job(kind, routine_version)
     return job
+
+
+def fail(db: Account, job_id: str, error: str, refund: bool = True) -> None:
+    """Close a running job as failed; a failure on our side gives its credit back."""
+    db.fail_job(job_id, error)
+    if refund:
+        _refund(db, job_id)
+
+
+def _refund(db: Account, job_id: str) -> None:
+    # A credit not given back is the old behaviour, never a reason to fail the caller.
+    try:
+        db.refund(job_id)
+    except Exception:
+        logger.exception("Crédit de l'analyse non rendu.")
+
+
+def _failure(error: Exception) -> tuple[str, bool]:
+    """What a failed run tells the person, and whether its credit goes back: only a
+    question the provider refuses is the person's doing (docs/GUARDRAILS.md, part 4)."""
+    if getattr(error, "code", None) in REFUSAL_CODES:
+        return FILTERED, False
+    if isinstance(error, openai.RateLimitError):
+        return SATURATED, True
+    # A timeout is an APIConnectionError. A refusal of the model itself counts as an
+    # outage until the analysis has its own refusal (TAC-171).
+    if isinstance(
+        error, (openai.APIConnectionError, openai.InternalServerError, OpenAIRefusalError)
+    ):
+        return UNAVAILABLE, True
+    return FAILED, True
 
 
 def _progress(db: Account, job_id: str, progress: dict) -> None:
@@ -182,8 +221,8 @@ def run(
             db.pause_job(job_id, unclear.products)
         except Exception:
             logger.exception("Impossible de mettre l'analyse en pause.")
-            db.fail_job(job_id, FAILED)
-    except Exception:
+            fail(db, job_id, FAILED)
+    except Exception as error:
         logger.exception("L'analyse a échoué.")
         try:
             # Once saved, the analysis exists: failing the job would make the person pay a
@@ -191,7 +230,7 @@ def run(
             if saved:
                 db.finish_job(job_id, saved)
             else:
-                db.fail_job(job_id, FAILED)
+                fail(db, job_id, *_failure(error))
         except Exception:
             # Left running: the startup sweep or the stale check will close it.
             logger.exception("Impossible de marquer l'analyse en échec.")
