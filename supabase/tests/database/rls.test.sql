@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(41);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -315,6 +315,19 @@ set local role service_role;
 select is(public.refund_quota((select credit_job from b_jobs)), true, 'the credit job is refunded');
 reset role;
 select is(pg_temp.b_quota(), array[5, 3], 'the unit went back to the credits');
+
+-- Two refunds so far today: a third passes, a fourth is past the daily cap.
+insert into public.analysis_jobs (user_id, kind, routine_version, status, quota_source)
+    select '00000000-0000-0000-0000-00000000000b', 'symptoms', 1, 'failed', 'credit'
+    from generate_series(1, 2);
+create temp table capped as select array_agg(id order by id) as ids from public.analysis_jobs
+    where user_id = '00000000-0000-0000-0000-00000000000b' and quota_source is not null
+    and status = 'failed';
+grant select on capped to service_role;
+set local role service_role;
+select is(public.refund_quota((select ids[1] from capped)), true, 'a third refund the same day');
+select is(public.refund_quota((select ids[2] from capped)), false, 'no fourth refund the same day');
+reset role;
 
 select * from finish();
 rollback;

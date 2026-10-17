@@ -88,6 +88,9 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | Redémarrage de l'API pendant une analyse | ✅ Tâche close au démarrage, ou par le contrôle d'âge au lancement suivant (« L’analyse a été interrompue »), crédit rendu (TAC-172) ; le front la compte comme échouée après 10 min | — | Serveur + front | **Rendu** |
 | Langfuse indisponible | ✅ Sans effet, la trace n'est jamais une dépendance | — | — | — |
 
+« Rendu » vaut pour l'analyse seulement, 3 fois par compte et par jour au plus. Le chat
+garde « La réponse a échoué » pour toute panne, et le message n'est pas rendu.
+
 ## Questions ouvertes
 
 - **Crédit des refus polis** (médicament, signe médical, mineur, hors sujet, injection) :
@@ -110,6 +113,10 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
    (`quota_source` : quota du jour ou crédit) ; `refund_quota(job)`, réservée au serveur,
    la rend là, une seule fois par tâche et seulement à une tâche `failed`. Le compteur
    global n'est pas rendu : il borne la facture, et l'appel au modèle a pu être payé.
+   D'où un plafond de 3 remboursements par compte et par jour (`refunded_at`) : un refus
+   du modèle ou une sortie deux fois invalide peuvent venir de la saisie, et sans plafond
+   un seul compte épuiserait le plafond global en boucle. Le chat n'est pas couvert :
+   ses pannes donnent toujours « La réponse a échoué » et le message est perdu.
 3. **Champ `category` dans la recherche produit** (partie 2) : un changement de schéma
    et de prompt, sans appel supplémentaire. `ambigu` et `introuvable` faits (TAC-181,
    la description du champ suffit, vérifiée par un appel réel) ; le reste avec TAC-174.

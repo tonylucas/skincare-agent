@@ -106,6 +106,7 @@ export type Database = {
           products_done: number
           products_total: number
           quota_source: string | null
+          refunded_at: string | null
           routine_version: number
           stage: number
           started_at: string
@@ -123,6 +124,7 @@ export type Database = {
           products_done?: number
           products_total?: number
           quota_source?: string | null
+          refunded_at?: string | null
           routine_version: number
           stage?: number
           started_at?: string
@@ -140,6 +142,7 @@ export type Database = {
           products_done?: number
           products_total?: number
           quota_source?: string | null
+          refunded_at?: string | null
           routine_version?: number
           stage?: number
           started_at?: string

@@ -44,6 +44,7 @@ class FakeDatabase(Account):
         self.granted = {"analyses": 0, "chat_messages": 0}
         self.jobs: list[AnalysisJob] = []
         self.booked: dict[str, str] = {}  # job id -> "used" or "granted": quota_source
+        self.refunds = 0
         self.health_consent = True
         self.deleted = False
 
@@ -267,9 +268,10 @@ class FakeDatabase(Account):
         return "ok"
 
     def refund(self, job_id: str) -> None:
-        """Same guards as refund_quota: a failed job, once."""
+        """Same guards as refund_quota: a failed job, once, 3 a day (one day here)."""
         job = next(job for job in self.jobs if job.id == job_id)
-        if job.status == "failed" and job_id in self.booked:
+        if job.status == "failed" and job_id in self.booked and self.refunds < 3:
+            self.refunds += 1
             if self.booked.pop(job_id) == "used":
                 self.used["analyses"] -= 1
             else:

@@ -169,9 +169,12 @@ plutôt que sur une intuition.
       comprises ; jamais pour `content_filter`, qui dit maintenant « Ta saisie a été
       refusée par le filtre de contenu ». `consume_quota` note sur la tâche d'où vient
       l'unité (`analysis_jobs.quota_source`), `refund_quota(job)` la rend là, une seule
-      fois. Dette : le compteur global n'est pas rendu (voulu) ; Supabase indisponible
-      à l'enregistrement reste une analyse perdue, crédit rendu seulement si la clôture
-      passe.
+      fois, et 3 fois par compte et par jour au plus (`refunded_at`) : le compteur global
+      n'est pas rendu (voulu), et sans plafond un compte qui provoque des refus en boucle
+      l'épuiserait pour tout le monde. Dette : Supabase indisponible à l'enregistrement
+      reste une analyse perdue, crédit rendu seulement si la clôture passe ; le chat
+      (`POST /chat`) garde « La réponse a échoué » pour toute panne et ne rend pas le
+      message (`refund_quota` ne connaît que les analyses).
 
 ## Front V2 — Expo + NativeWind (en cours)
 
