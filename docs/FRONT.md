@@ -139,6 +139,11 @@ soir (nuit), rayons 18 (cartes), 24 (bandes), 16 (boutons).
   appliqué avant le premier affichage.
 - Les icônes de la barre d'onglets, du compte et de la relance reprennent les tracés de
   la maquette (`components/mockupIcons.tsx`) ; les autres viennent de lucide.
+- **Icône de l'app** : une goutte bicolore sur fond `#1C2663`, source `public/favicon.svg`.
+  Le web lit `public/` (favicons, manifeste, déclarés dans `public/index.html`, qui
+  remplace le gabarit d'Expo) ; iOS, Android (icône adaptative, fond en
+  `backgroundColor`) et l'écran de démarrage lisent les PNG d'`assets/`, rendus à partir
+  du même tracé.
 - Les écrans V1 sans équivalent V2 (inscription, e-mail non confirmé, compte, états)
   sont repris dans le style V2.
 
