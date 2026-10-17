@@ -94,7 +94,7 @@ def build_graph(llm, db: Account):
     def research(state: _State) -> _State:
         template = prompts.template("skincare/product-research")
         # The search runs on Azure's side, within the same call as the structured answer.
-        chain = template | llm.with_structured_output(ProductInfo, tools=[WEB_SEARCH])
+        chain = template | _structured(llm, ProductInfo, tools=[WEB_SEARCH])
         infos = []
         renames: dict[str, str] = {}
         pending: list[PendingProduct] = []
@@ -125,7 +125,7 @@ def build_graph(llm, db: Account):
     def diagnose(state: _State) -> _State:
         get_stream_writer()({"stage": DIAGNOSIS})
         template = prompts.template("skincare/routine-diagnosis")
-        result = (template | llm.with_structured_output(Diagnosis)).invoke(
+        result = (template | _structured(llm, Diagnosis)).invoke(
             {
                 "routine": state["version"].as_text(),
                 "products": _products_text(state["products"]),
@@ -142,7 +142,7 @@ def build_graph(llm, db: Account):
         get_stream_writer()({"stage": DIAGNOSIS})
         baseline = state["baseline"]
         template = prompts.template("skincare/routine-review")
-        result = (template | llm.with_structured_output(Review)).invoke(
+        result = (template | _structured(llm, Review)).invoke(
             {
                 "routine": state["version"].as_text(),
                 "products": _products_text(state["products"]),
@@ -161,7 +161,7 @@ def build_graph(llm, db: Account):
     def recommend(state: _State) -> _State:
         get_stream_writer()({"stage": RECOMMENDATION})
         template = prompts.template("skincare/routine-recommendation")
-        result = (template | llm.with_structured_output(Recommendation)).invoke(
+        result = (template | _structured(llm, Recommendation)).invoke(
             {
                 "routine": state["version"].as_text(),
                 "symptoms": prompts.quote(state["symptoms"]),
@@ -188,6 +188,17 @@ def build_graph(llm, db: Account):
     graph.add_edge("recommend", END)
     graph.add_edge("review", END)
     return graph.compile()
+
+
+def _structured(llm, schema: type[BaseModel], **kwargs):
+    """The model's answer as `schema`, asked once more when it does not fit: a malformed
+    answer (invalid JSON, a field out of the schema) is usually a one-off. Every parsing
+    failure is a ValueError (pydantic's ValidationError included); API errors are not."""
+    return llm.with_structured_output(schema, **kwargs).with_retry(
+        retry_if_exception_type=(ValueError,),
+        stop_after_attempt=2,
+        wait_exponential_jitter=False,
+    )
 
 
 def _verdict(result: Recommendation) -> dict:
@@ -277,7 +288,7 @@ def run_analysis(
         config={
             "callbacks": tracing.callbacks(),
             "run_name": f"analyse-routine-v{version.version}",
-            "metadata": {"routine_version": version.version},
+            "metadata": {"routine_version": version.version, "langfuse_user_id": db.user_id},
         },
         stream_mode=["custom", "values"],
     ):

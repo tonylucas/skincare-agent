@@ -7,7 +7,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
 // The API's jobs.STALE_AFTER: a job running longer is an orphan, reclaimed by the next start.
-const STALE_AFTER_MS = 10 * 60_000;
+const STALE_AFTER_MS = 30 * 60_000;
 
 /**
  * The status the app acts on: an orphaned running job counts as failed, so Ma peau offers

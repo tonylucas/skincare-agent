@@ -11,6 +11,7 @@ run the same on both adapters.
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from datetime import datetime
 
@@ -29,11 +30,44 @@ from skincare.models import (
 
 # Mes produits per account: what fills the database without spending the model.
 MAX_PRODUCTS = 50
+# An age under 15 written as a number in the profile (docs/GUARDRAILS.md): 15 is the age
+# of digital consent in France, and the service handles health data. Only the person's
+# own age: "j'ai", "âge :", "âgé(e) de", or a line that starts with the age alone
+# ("14 ans, peau mixte"). "Je vais avoir", "j'ai bientôt" or "presque" count up to 15
+# (14 today). Not a duration or someone else's age: "depuis 14 ans", "ma fille de 12 ans",
+# "depuis l'âge de 12 ans", "acné (5 ans)", "14 ans de routine". Run on the text
+# lowercased, apostrophes straightened.
+# ponytail: a regex sees digits only; "je suis en 4e" or "fille, 14 ans" mid-line wait for
+# the model's refusal field (TAC-171).
+MINOR_AGE = re.compile(
+    r"^\s*(?:[1-9]|1[0-4])\s*ans\s*(?:[,.;:!?)]|$)"
+    r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-4])\s*ans\b"
+    r"(?!\s*(?:de\b|d'))"
+    r"|(?:\bj'?\s?ai\s+(?:bient[oô]t|presque)|\bvais\s+(?:bient[oô]t\s+)?avoir)"
+    r"\s*(?:[1-9]|1[0-5])\s*ans\b",
+    re.MULTILINE,
+)
+
+
+def is_minor(profile: str) -> bool:
+    return bool(MINOR_AGE.search(profile.lower().replace("’", "'").replace("‘", "'")))
 
 
 def names_in(days: dict[str, DayRoutine]) -> set[str]:
     """Every product name of a week, disabled ones included."""
     return {item.name for day in days.values() for moment in MOMENTS for item in day.items(moment)}
+
+
+class Refused(Exception):
+    """An action the app turns down, with the status and the message the person reads.
+
+    The HTTP status rides along so each refusal is written once, where its rule is; the
+    API only renders it. `code` tells apart the causes that share a status.
+    """
+
+    def __init__(self, status: int, message: str, code: str | None = None):
+        super().__init__(message)
+        self.status, self.message, self.code = status, message, code
 
 
 class Account(ABC):
@@ -157,8 +191,8 @@ class Account(ABC):
         """Only a running job, as `finish_job`."""
 
     @abstractmethod
-    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
-        """Fail this account's running jobs started before `before`; True if any was."""
+    def fail_stale_jobs(self, before: datetime, error: str) -> list[str]:
+        """Fail this account's running jobs started before `before`; the ids of those."""
 
     @abstractmethod
     def pause_job(self, job_id: str, products: list[PendingProduct]) -> None:
@@ -199,10 +233,44 @@ class Account(ABC):
         """
 
     @abstractmethod
+    def refund(self, job_id: str) -> None:
+        """Give back the analysis unit a failed job booked, to the day's quota or the
+        credits, where it came from. Once per job: a second call is a no-op."""
+
+    @abstractmethod
     def limits(self) -> dict[str, int]:
         """Today's per-account ceiling for each kind, for display only."""
 
     # == rules, written once on top of the storage methods ==============================
+    def book(self, kind: str) -> None:
+        """Spend one unit of quota, or refuse with the reason the app shows."""
+        reason = self.consume(kind)
+        if reason == "global":
+            # 503 like the kill switch; the code lets the front tell a busy day from a pause.
+            raise Refused(
+                503,
+                "Le service gratuit a atteint sa limite du jour. Reviens demain.",
+                "service_busy",
+            )
+        if reason != "ok":
+            noun = "analyses" if kind == "analyses" else "messages"
+            raise Refused(
+                429,
+                f"Limite de {self.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain.",
+            )
+
+    def refuse_minor(self) -> None:
+        """Refuse analysis and chat to a profile stating an age under 15, before any
+        quota. The current profile only: correcting it reopens the chat."""
+        if is_minor(self.context()[1]):
+            raise Refused(
+                422,
+                "Le service est réservé aux personnes de 15 ans et plus : ton profil indique "
+                "un âge plus jeune, l’analyse et le chat ne te sont pas ouverts. Si c’est une "
+                "erreur, corrige ton profil.",
+                "minor",
+            )
+
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
         return self.current_version() or RoutineVersion(version=1)

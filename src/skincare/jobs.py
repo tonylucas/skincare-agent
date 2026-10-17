@@ -1,26 +1,145 @@
 """Analyses run in the background, each one tracked by a row of `analysis_jobs`.
 
-The request only validates, books the quota and answers 202 with the job: the front then
-reads the row from Supabase, so a refresh or a return later finds the run still going, or
-its outcome. Messages meant for the person stay in French.
+The life of an analysis, written once: `start` and `resume` check what the app refuses
+(raising `Refused`), claim the job, book the credit and hand the run to `later`, which
+runs it after the response; `run` is that run. The front then reads the row from
+Supabase, so a refresh or a return later finds the run still going, or its outcome.
+Messages meant for the person stay in French.
 """
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from skincare.account import Account
+import openai
+from langchain_openai.chat_models.base import OpenAIRefusalError
+
+from skincare.account import Account, Refused
 from skincare.agent import ProductsUnclear, run_analysis
-from skincare.models import Analysis, AnalysisJob, RoutineVersion
+from skincare.llm import REFUSAL_CODES, paused
+from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
 logger = logging.getLogger(__name__)
 
 FAILED = "L’analyse a échoué. Réessaie dans un instant."
 INTERRUPTED = "L’analyse a été interrompue. Réessaie."
-# Well past the longest run (about a minute): a job older than this is an orphan.
-STALE_AFTER = timedelta(minutes=10)
+SATURATED = "Service saturé, réessaie dans une minute."
+UNAVAILABLE = "Service indisponible. Réessaie dans un instant."
+FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
+# Well past the longest run: a first analysis researches up to 40 uncached products one
+# after another, each with a web search. A job older than this is an orphan, and its
+# credit goes back: closing a live run would make its analysis free.
+STALE_AFTER = timedelta(minutes=30)
+SUSPENDED = "Les analyses sont momentanément suspendues. Réessaie plus tard."
+EMPTY = "Ajoute au moins un produit actif à ta routine."
+
+# Runs a function after the response: FastAPI's `BackgroundTasks.add_task` in the API.
+Later = Callable[..., None]
 
 
-def start(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
+def start(db: Account, kind: str, routine_version: int | None, llm, later: Later) -> AnalysisJob:
+    """Start an analysis of `routine_version`, the routine when None: the job is returned
+    at once, its row tracks the run."""
+    if paused():
+        raise Refused(503, SUSPENDED)
+    db.refuse_minor()
+    version = db.routine()
+    if routine_version is not None and routine_version != version.version:
+        if kind == "symptoms":
+            raise Refused(422, "Une analyse de tes symptômes porte sur ta routine actuelle.")
+        version = db.version(routine_version)
+        if version is None:
+            raise Refused(404, "Version introuvable.")
+    baseline = _checked(db, kind, set(version.products()))
+    # The job before the quota: the database refuses a second running one, so a double
+    # click or a second tab spends no credit.
+    job = _claim(db, kind, version.version)
+    if job is None:
+        raise Refused(409, "Une analyse est déjà en cours.")
+    # Booked before the model is called: the quota caps the bill, so the attempt spends it.
+    try:
+        db.book("analyses")
+    except Exception as refusal:
+        # Closed at once, or the account stays blocked until the stale check frees it. A
+        # refusal booked nothing to give back; a booking whose answer was lost did.
+        try:
+            fail(db, job.id, getattr(refusal, "message", FAILED))
+        except Exception:
+            # The refusal is what the person needs to see; the stale check frees the job.
+            logger.exception("Impossible de marquer l'analyse en échec.")
+        raise
+    _run_later(db, job, version, baseline, llm, later)
+    return job
+
+
+def resume(
+    db: Account, job_id: str, products: dict[str, str | None], llm, later: Later
+) -> AnalysisJob:
+    """Resume a paused analysis once its unclear products are named (a new name) or
+    removed (None): no new credit, the one booked at the start covers it. It may pause
+    again."""
+    if paused():
+        raise Refused(503, SUSPENDED)
+    job = db.job(job_id)
+    if job is None:
+        raise Refused(404, "Analyse introuvable.")
+    if job.status != "paused":
+        raise Refused(409, "Cette analyse n'est plus en pause.")
+    db.refuse_minor()  # the profile may have changed during the pause
+    if set(products) != {p.name for p in job.pending_products}:
+        raise Refused(422, "Précise chaque produit avant de reprendre l'analyse.")
+    version = db.version(job.routine_version)
+    if version is None:
+        raise Refused(404, "Version introuvable.")
+    removed = {old for old, new in products.items() if new is None}
+    baseline = _checked(db, job.kind, set(version.products()) - removed)
+    # Claimed first: of two resumes racing, only one edits the version and runs.
+    job = db.resume_job(job_id)
+    if job is None:
+        raise Refused(409, "Cette analyse n'est plus en pause.")
+    try:
+        # On the same version, like the renames an analysis applies: a name typed wrong
+        # is fixed, the routine itself does not change.
+        for old, new in products.items():
+            if new is None:
+                db.remove_product(job.routine_version, old)
+            else:
+                db.rename_product(job.routine_version, old, new)
+        version = db.version(job.routine_version)
+    except Exception:
+        fail(db, job_id, FAILED)
+        raise
+    _run_later(db, job, version, baseline, llm, later)
+    return job
+
+
+def _checked(db: Account, kind: str, products: set[str]) -> Analysis | None:
+    """What a start and a resume both refuse, before any job or credit; the baseline a
+    review is compared with."""
+    # Checked before the quota: the app charges a credit for an analysis of nothing.
+    if not products:
+        raise Refused(422, EMPTY)
+    if kind != "review":
+        return None
+    baseline = db.review_baseline()
+    if baseline is None:
+        raise Refused(
+            422,
+            "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
+            "routine est censée te sortir.",
+        )
+    return baseline
+
+
+def _run_later(
+    db: Account, job: AnalysisJob, version: RoutineVersion, baseline, llm, later: Later
+) -> None:
+    note, profile, concerns = db.context()
+    symptoms = describe_symptoms(concerns, note)
+    later(run, db, job.id, version, symptoms, profile, baseline, llm)
+
+
+def _claim(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
     """Insert the running job, or None when one is genuinely running already."""
     job = db.start_job(kind, routine_version)
     if job is None:
@@ -30,9 +149,42 @@ def start(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
         job = db.start_job(kind, routine_version)
     # ponytail: a task killed without a restart (never seen) leaves its row running;
     # the age check frees the account on the next attempt rather than never.
-    if job is None and db.fail_stale_jobs(datetime.now(UTC) - STALE_AFTER, INTERRUPTED):
+    if job is None and (stale := db.fail_stale_jobs(datetime.now(UTC) - STALE_AFTER, INTERRUPTED)):
+        for stale_id in stale:
+            _refund(db, stale_id)
         job = db.start_job(kind, routine_version)
     return job
+
+
+def fail(db: Account, job_id: str, error: str, refund: bool = True) -> None:
+    """Close a running job as failed; a failure on our side gives its credit back."""
+    db.fail_job(job_id, error)
+    if refund:
+        _refund(db, job_id)
+
+
+def _refund(db: Account, job_id: str) -> None:
+    # A credit not given back is the old behaviour, never a reason to fail the caller.
+    try:
+        db.refund(job_id)
+    except Exception:
+        logger.exception("Crédit de l'analyse non rendu.")
+
+
+def _failure(error: Exception) -> tuple[str, bool]:
+    """What a failed run tells the person, and whether its credit goes back: only a
+    question the provider refuses is the person's doing (docs/GUARDRAILS.md, part 4)."""
+    if getattr(error, "code", None) in REFUSAL_CODES:
+        return FILTERED, False
+    if isinstance(error, openai.RateLimitError):
+        return SATURATED, True
+    # A timeout is an APIConnectionError. A refusal of the model itself counts as an
+    # outage until the analysis has its own refusal (TAC-171).
+    if isinstance(
+        error, (openai.APIConnectionError, openai.InternalServerError, OpenAIRefusalError)
+    ):
+        return UNAVAILABLE, True
+    return FAILED, True
 
 
 def _progress(db: Account, job_id: str, progress: dict) -> None:
@@ -74,8 +226,8 @@ def run(
             db.pause_job(job_id, unclear.products)
         except Exception:
             logger.exception("Impossible de mettre l'analyse en pause.")
-            db.fail_job(job_id, FAILED)
-    except Exception:
+            fail(db, job_id, FAILED)
+    except Exception as error:
         logger.exception("L'analyse a échoué.")
         try:
             # Once saved, the analysis exists: failing the job would make the person pay a
@@ -83,7 +235,7 @@ def run(
             if saved:
                 db.finish_job(job_id, saved)
             else:
-                db.fail_job(job_id, FAILED)
+                fail(db, job_id, *_failure(error))
         except Exception:
             # Left running: the startup sweep or the stale check will close it.
             logger.exception("Impossible de marquer l'analyse en échec.")

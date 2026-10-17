@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(41);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -257,6 +257,77 @@ select is_empty(
     $$select 1 from public.routine_items where user_id = '00000000-0000-0000-0000-00000000000b'$$,
     'and takes the product off its version'
 );
+
+-- == a failed analysis gives its unit back where it came from (TAC-172), on B =========
+-- B: 4 analyses used today out of 5, 3 credits, one running job.
+create function pg_temp.book_as_b() returns text
+language plpgsql as $$
+declare
+    result text;
+begin
+    set local role authenticated;
+    perform set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}', true);
+    result := public.consume_quota('analyses');
+    reset role;
+    return result;
+end $$;
+create function pg_temp.b_quota() returns int[]
+language sql as $$
+    select array[
+        (select analyses from public.quota_usage
+         where user_id = '00000000-0000-0000-0000-00000000000b' and day = current_date),
+        (select remaining from public.quota_credits
+         where user_id = '00000000-0000-0000-0000-00000000000b' and kind = 'analyses')
+    ]
+$$;
+create function pg_temp.b_job() returns uuid
+language sql as $$
+    select id from public.analysis_jobs
+    where user_id = '00000000-0000-0000-0000-00000000000b' and status = 'running'
+$$;
+
+select is(pg_temp.book_as_b(), 'ok', 'B books the last analysis of the day');
+select is(
+    (select quota_source from public.analysis_jobs where id = pg_temp.b_job()),
+    'daily',
+    'the running job records where its unit came from'
+);
+create temp table b_jobs as select pg_temp.b_job() as daily_job, null::uuid as credit_job;
+grant select on b_jobs to service_role;
+set local role service_role;
+select is(public.refund_quota((select daily_job from b_jobs)), false, 'a running job is not refunded');
+reset role;
+update public.analysis_jobs set status = 'failed' where id = (select daily_job from b_jobs);
+set local role service_role;
+select is(public.refund_quota((select daily_job from b_jobs)), true, 'a failed job is refunded');
+select is(public.refund_quota((select daily_job from b_jobs)), false, 'once only');
+reset role;
+select is(pg_temp.b_quota(), array[4, 3], 'the unit went back to the day''s quota');
+
+update public.quota_usage set analyses = 5
+    where user_id = '00000000-0000-0000-0000-00000000000b' and day = current_date;
+insert into public.analysis_jobs (user_id, kind, routine_version)
+    values ('00000000-0000-0000-0000-00000000000b', 'symptoms', 1);
+select is(pg_temp.book_as_b(), 'ok', 'past the day''s quota, B spends a credit');
+update b_jobs set credit_job = pg_temp.b_job();
+update public.analysis_jobs set status = 'failed' where id = (select credit_job from b_jobs);
+set local role service_role;
+select is(public.refund_quota((select credit_job from b_jobs)), true, 'the credit job is refunded');
+reset role;
+select is(pg_temp.b_quota(), array[5, 3], 'the unit went back to the credits');
+
+-- Two refunds so far today: a third passes, a fourth is past the daily cap.
+insert into public.analysis_jobs (user_id, kind, routine_version, status, quota_source)
+    select '00000000-0000-0000-0000-00000000000b', 'symptoms', 1, 'failed', 'credit'
+    from generate_series(1, 2);
+create temp table capped as select array_agg(id order by id) as ids from public.analysis_jobs
+    where user_id = '00000000-0000-0000-0000-00000000000b' and quota_source is not null
+    and status = 'failed';
+grant select on capped to service_role;
+set local role service_role;
+select is(public.refund_quota((select ids[1] from capped)), true, 'a third refund the same day');
+select is(public.refund_quota((select ids[2] from capped)), false, 'no fourth refund the same day');
+reset role;
 
 select * from finish();
 rollback;

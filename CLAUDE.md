@@ -84,5 +84,10 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   d'`account.Account`, remplace Supabase, un faux modèle remplace Azure. La RLS et les
   droits se testent en SQL sur la base locale (Docker), jamais sur le projet distant. Vérifier un changement de prompt ou de schéma par un appel
   réel au modèle avant de le dire fini.
+- **Une règle métier s'écrit une fois** : les routes d'`api.py` ne font que valider la
+  requête et traduire ; la règle va dans le module qui la possède (`jobs.py` pour la vie
+  d'une analyse, les règles d'`account.Account` pour les données du compte), et un refus
+  y est un `account.Refused`. Si le front a besoin d'une règle, l'API l'envoie calculée
+  plutôt que de la recopier en TypeScript.
 - **Posture non médicale** : jamais de diagnostic, de pathologie ni de médicament ; le
   texte saisi par la personne est toujours encadré (`<<< >>>`, `[[[ ]]]`).

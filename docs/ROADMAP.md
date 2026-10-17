@@ -70,7 +70,9 @@ plutôt que sur une intuition.
 - [ ] **Erreurs de l'API dans Sentry** (15/10/2026) : SDK branché, inactif sans
       `SENTRY_DSN`. Ni corps, ni query string, ni variables locales, ni prompts : aucune
       donnée de santé ne part (vérifié sur un événement capturé). Une 422 de schéma (bug du
-      front ou script) y remonte aussi, par route et champs, sans la valeur saisie. Reste : créer
+      front ou script) y remonte aussi, par route et champs, sans la valeur saisie. Chaque
+      événement porte l'identifiant du compte (17/10/2026, rien d'autre : ni IP ni e-mail), le
+      même que `user_id` des traces Langfuse, pour passer d'une erreur aux analyses. Reste : créer
       l'organisation en région UE, projet FastAPI, `fly secrets set SENTRY_DSN=…`, alerte
       sur nouvelle erreur. Sous-traitant ajouté à la politique de confidentialité.
 - [x] **Volume par compte** (15/10/2026) : 50 produits dans Mes produits (ajout, routine
@@ -158,6 +160,21 @@ plutôt que sur une intuition.
       abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
       Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
       jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
+- [x] **Pannes du modèle : message clair et crédit rendu** (TAC-172, 17/10/2026).
+      `jobs.run` traduit chaque panne : 429 « Service saturé, réessaie dans une minute »,
+      timeout, connexion ou 5xx « Service indisponible », `refusal` du modèle traité comme
+      une panne (le refus de contenu viendra avec TAC-171), sortie structurée invalide
+      redemandée une fois (`with_retry`) puis échec générique. Le crédit est rendu pour
+      toute panne de notre côté, tâches closes au démarrage et par le contrôle d'âge
+      comprises ; jamais pour `content_filter`, qui dit maintenant « Ta saisie a été
+      refusée par le filtre de contenu ». `consume_quota` note sur la tâche d'où vient
+      l'unité (`analysis_jobs.quota_source`), `refund_quota(job)` la rend là, une seule
+      fois, et 3 fois par compte et par jour au plus (`refunded_at`) : le compteur global
+      n'est pas rendu (voulu), et sans plafond un compte qui provoque des refus en boucle
+      l'épuiserait pour tout le monde. Dette : Supabase indisponible à l'enregistrement
+      reste une analyse perdue, crédit rendu seulement si la clôture passe ; le chat
+      (`POST /chat`) garde « La réponse a échoué » pour toute panne et ne rend pas le
+      message (`refund_quota` ne connaît que les analyses).
 - [x] **Moins de 15 ans : refus avant l'analyse** (TAC-173, 17/10/2026). Un âge sous
       15 ans écrit en chiffres dans le profil (« j'ai 14 ans », « 13 ans, peau grasse »)
       refuse `POST /analyses`, sa reprise et `POST /chat` (422 `minor`) avant le quota ;
@@ -224,6 +241,16 @@ Règles déjà tranchées :
         produit de la base sauté ce jour, toast « Annuler » après chaque tap. Quitter
         l'onglet ramène à « Chaque jour ». Les modifications restent un brouillon : une
         version par tap épuiserait vite les 10 versions par jour.
+  - [x] Écran Routine allégé (TAC-182, 17/10/2026, maquettes A1 à A3 de la page « Refonte :
+        Ma routine allégée ») : lecture par défaut, liste simple numérotée sans poignée,
+        croix ni « Ajouter un produit », noms longs en entier, « Analysée le … » ou
+        « Modifiée aujourd'hui, pas encore analysée » sous le titre, « n jours adaptés »
+        à la place de « Exceptions le … », ligne « Mes produits » avec le nombre (la
+        pastille de l'en-tête est retirée). « Modifier » ouvre l'éditeur : bandeau, croix
+        pour retirer, poignée ; « Enregistrer » dans l'en-tête crée une seule version puis
+        propose l'analyse (« Routine enregistrée », sans numéro), sans appel si rien n'a
+        changé ; « Annuler » demande confirmation s'il y a des changements. Un brouillon
+        non enregistré rouvre l'éditeur. La croix vaut aussi dans l'essai.
   - [x] Routine ordonnée et essais à part (27/09/2026, option A de la page V3 des
         maquettes) : chaque moment est une liste numérotée dans l'ordre d'application,
         réordonnée au glisser-déposer (`react-native-sortables`, avec « Monter » /
@@ -523,7 +550,7 @@ ce qui suit.
       (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
       de « Mes produits ».
       Maquette : page V4 (27/09/2026). Accès par un bouton « Mes produits » dans l'en-tête
-      de Routine ; produits groupés par usage (routine, essai seulement, chez soi) avec
+      de Routine (une ligne sous les bandes depuis le 17/10/2026, TAC-182) ; produits groupés par usage (routine, essai seulement, chez soi) avec
       leurs étapes ; l'ajout à un moment propose d'abord « Tes produits ». Un produit
       encore dans la routine ou un essai ne se retire pas de la liste. Faite : table
       `user_products` remplie par `save_routine_version` et par les renommages d'une
@@ -563,9 +590,9 @@ ce qui suit.
 - [ ] **Les `logger.info` de l'app ne s'affichent nulle part** : rien ne configure
       `logging`, uvicorn ne règle que ses propres loggers, et ceux de `skincare.*` restent
       au niveau WARNING. Configurer le niveau au démarrage de l'API, en local comme sur Fly.
-- [ ] **Même refus pendant une analyse** : `jobs.run` le range dans l'échec générique.
-      Moins probable (le texte libre y est court et encadré), à traiter s'il apparaît
-      dans les traces.
+- [x] **Même refus pendant une analyse** (réglé le 17/10/2026, TAC-172) : `jobs.run` le
+      rangeait dans l'échec générique ; il dit désormais « Ta saisie a été refusée par le
+      filtre de contenu », crédit non rendu.
 - [ ] **Comptes anonymes abandonnés** : chacun garde ses lignes indéfiniment. Purger
       ceux sans activité depuis 30 jours (`auth.users.is_anonymous`, `pg_cron`). Leur
       création est freinée par Turnstile et la limite de 30 par heure et par IP.
@@ -615,12 +642,28 @@ ce qui suit.
       vues `routine_weeks`, `analysis_results` et `quotas_today`, lues par le front et
       par l'API. Supprime `lib/rows.ts`, l'assemblage des jours en Python et le calcul
       des quotas côté client. Restent lues en direct : `profiles` (alias `profile:about`),
-      `analysis_jobs` (le délai de 10 min est encore dans `jobs.py` et `analysisJob.ts`).
+      `analysis_jobs` (le délai de 30 min est encore dans `jobs.py` et `analysisJob.ts`).
 - [x] **L'état de la routine calculé une fois dans le front** (27/09/2026) :
       `useRoutineState()` remplace l'assemblage de `currentOf`, `trialsOf`,
       `latestByVersion`, `reviewBaseline` refait par Ma peau, Routine, Chat et l'écran
       d'analyse ; `chatThreads` ne recopie plus `latestByVersion`. Les écrans qui ne lisent
       que les versions (Compte, essai, brouillon) gardent `currentOf`.
+- [x] **La vie d'une analyse écrite une fois, dans `jobs.py`** (17/10/2026) : `start` et
+      `resume` portent les règles que les routes `POST /analyses` et `/resume` d'`api.py`
+      se partageaient en double (coupe-circuit, routine vide, analyse de référence d'une
+      revue), le job avant le crédit et la tâche de fond ; un refus est un
+      `account.Refused` que l'API rend tel quel. Testées sans HTTP (`test_jobs.py`).
+      Le quota (`Account.book`) sert aussi au chat, le coupe-circuit passe dans `llm.py`.
+      Une reprise de revue sans analyse de référence est désormais refusée (422), comme
+      un lancement.
+- [ ] **« Essai » et « version actuelle » déduits côté front** : le front n'en reçoit
+      pas le statut et le déduit (`currentOf`, version absente de `useRoutineVersions` ⇒
+      essai, à trois endroits). Les donner calculés par le serveur ; tester
+      `rename_product` en pgTAP (les tests Python passent par la copie Python).
+- [ ] **Règles recopiées entre Python et TypeScript** : `describe_symptoms` /
+      `describeSymptoms` (un libellé changé d'un seul côté affiche « Ce qui te gêne a
+      changé » à tort), `sameWeek`, `hasActiveProduct`, le délai de 10 min. Les envoyer
+      calculées par l'API.
 - [ ] **Ce qu'une écriture rend périmé, décidé par chaque hook** : `useRoutineWeek`,
       `versionMutations` (essai, adoption, suppression), `analysisJob` et `useProducts`
       choisissent chacun les requêtes à relire. Juste aujourd'hui ; si un oubli apparaît
@@ -656,22 +699,23 @@ ce qui suit.
 - [x] **Deux onglets ouverts, une écriture perdue** (26/09/2026) : réglé par les tables,
       chaque ajout est une insertion. Reste un cas bénin : deux enregistrements identiques
       simultanés de la routine font deux versions identiques.
-- [ ] **Une analyse échouée ou interrompue consomme son crédit.** Côté serveur, c'est
-      désormais une tâche (26/09/2026, table `analysis_jobs`) :
+- [x] **Une analyse échouée ou interrompue consommait son crédit** (réglé le 17/10/2026,
+      TAC-172). Côté serveur, c'est désormais une tâche (26/09/2026, table
+      `analysis_jobs`) :
       `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
       `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
       crédit débité). Un redémarrage sur Fly clôt les tâches orphelines au démarrage
       (seulement là, `FLY_MACHINE_ID` : une API locale partage la base de production ;
       une seule machine, une vraie file s'il y en a plusieurs). Une fin tardive ne
       rouvre jamais une tâche déjà close, et une analyse enregistrée n'est jamais
-      marquée en échec. Le front traite une tâche `running` de plus de 10 min comme
-      échouée, et chaque appel au modèle a un délai de 120 s. Reste : rembourser le
-      crédit d'une analyse échouée.
+      marquée en échec. Le front traite une tâche `running` de plus de 30 min comme
+      échouée, et chaque appel au modèle a un délai de 120 s. Le crédit d'une analyse
+      échouée de notre fait est rendu (TAC-172, 17/10/2026).
       Réglés au passage : le **double clic sur « Lancer l'analyse »** ne consomme plus deux
       crédits (le front ignore le second tap, la base refuse la seconde tâche avant tout
       débit), et le **rechargement** ne relance plus rien : l'URL porte `?job=<id>`, plus
       de `?run=` à retirer. Plafonds connus : tâches de fond dans le processus d'une seule
-      machine, aucun crédit rendu en cas d'échec, table `analysis_jobs` jamais purgée.
+      machine, table `analysis_jobs` jamais purgée.
 - [x] **Chaque tap sur la routine crée une version** (26/09/2026) : brouillon et
       boutons « Annuler » / « Enregistrer » ; le toast d'annulation a disparu. Le
       brouillon vit en mémoire : un rechargement de la page le perd.

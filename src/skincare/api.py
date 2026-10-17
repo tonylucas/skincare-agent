@@ -6,7 +6,6 @@ users only read, so the API's length limits and quotas cannot be bypassed.
 
 import logging
 import os
-import re
 import threading
 import time
 from collections import deque
@@ -24,14 +23,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from skincare import chat, supa
-from skincare.account import MAX_PRODUCTS, Account, names_in
+from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare import jobs
-from skincare.llm import get_llm
-from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store, describe_symptoms
+from skincare.llm import REFUSAL_CODES, get_llm, paused
+from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
 
@@ -68,26 +67,6 @@ MAX_BODY = 256 * 1024
 PER_ACCOUNT = 30
 PER_IP = 120
 WINDOW = 60.0
-# Error codes of a question the model's provider refuses: Azure's content filter, and
-# the model's own cybersecurity classifier, which prompt injections trip.
-REFUSAL_CODES = {"content_filter", "cyber_policy"}
-# An age under 15 written as a number in the profile (docs/GUARDRAILS.md): 15 is the age
-# of digital consent in France, and the service handles health data. Only the person's
-# own age: "j'ai", "âge :", "âgé(e) de", or a line that starts with the age alone
-# ("14 ans, peau mixte"). "Je vais avoir", "j'ai bientôt" or "presque" count up to 15
-# (14 today). Not a duration or someone else's age: "depuis 14 ans", "ma fille de 12 ans",
-# "depuis l'âge de 12 ans", "acné (5 ans)", "14 ans de routine". Run on the text
-# lowercased, apostrophes straightened.
-# ponytail: a regex sees digits only; "je suis en 4e" or "fille, 14 ans" mid-line wait for
-# the model's refusal field (TAC-171).
-MINOR_AGE = re.compile(
-    r"^\s*(?:[1-9]|1[0-4])\s*ans\s*(?:[,.;:!?)]|$)"
-    r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-4])\s*ans\b"
-    r"(?!\s*(?:de\b|d'))"
-    r"|(?:\bj'?\s?ai\s+(?:bient[oô]t|presque)|\bvais\s+(?:bient[oô]t\s+)?avoir)"
-    r"\s*(?:[1-9]|1[0-5])\s*ans\b",
-    re.MULTILINE,
-)
 
 
 @asynccontextmanager
@@ -136,6 +115,14 @@ async def invalid_request(request: Request, error: RequestValidationError):
 def coded_error(request, error: CodedError):
     return JSONResponse(
         status_code=error.status_code, content={"detail": error.detail, "code": error.code}
+    )
+
+
+@app.exception_handler(Refused)
+def refused(request, error: Refused):
+    """A refusal from the domain (the jobs, the quotas), rendered like a CodedError."""
+    return JSONResponse(
+        status_code=error.status, content={"detail": error.message, "code": error.code}
     )
 
 
@@ -211,10 +198,14 @@ def get_db(request: Request, authorization: Annotated[str, Header()] = "") -> Ac
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(401, "Connexion requise.")
     try:
-        return supa.from_access_token(token)
+        db = supa.from_access_token(token)
     except Exception:
         logger.info("Jeton d'accès refusé.", exc_info=True)
         raise HTTPException(401, "Session expirée, reconnecte-toi.") from None
+    # The account id only, set explicitly (user_info stays off: no IP, no email): the
+    # same id as the Langfuse traces, to go from an error to the person's analyses.
+    sentry_sdk.set_user({"id": db.user_id})
+    return db
 
 
 def get_account(db: Annotated[Account, Depends(get_db)]) -> Account:
@@ -235,37 +226,6 @@ def get_member(db: DB) -> Account:
 
 Member = Annotated[Account, Depends(get_member)]
 LLM = Annotated[object, Depends(get_llm)]
-
-
-def book(db: Account, kind: str) -> None:
-    """Spend one unit of quota, or refuse the request with the reason the app shows."""
-    reason = db.consume(kind)
-    if reason == "global":
-        # 503 like the kill switch; the code lets the front tell a busy day from a pause.
-        raise CodedError(
-            503, "Le service gratuit a atteint sa limite du jour. Reviens demain.", "service_busy"
-        )
-    if reason != "ok":
-        noun = "analyses" if kind == "analyses" else "messages"
-        raise HTTPException(
-            429, f"Limite de {db.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain."
-        )
-
-
-def is_minor(profile: str) -> bool:
-    return bool(MINOR_AGE.search(profile.lower().replace("’", "'").replace("‘", "'")))
-
-
-def refuse_minor(profile: str) -> None:
-    """Refuse analysis and chat to a profile stating an age under 15, before any quota."""
-    if is_minor(profile):
-        raise CodedError(
-            422,
-            "Le service est réservé aux personnes de 15 ans et plus : ton profil indique un âge "
-            "plus jeune, l’analyse et le chat ne te sont pas ouverts. Si c’est une erreur, "
-            "corrige ton profil.",
-            "minor",
-        )
 
 
 def check_room(db: Account, names: set[str]) -> None:
@@ -453,50 +413,7 @@ def take_over(body: GuestIn, db: Member) -> None:
 @app.post("/analyses", status_code=202)
 def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
     """Start an analysis: the job is returned at once, its row tracks the run."""
-    if supa.paused():
-        raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
-    refuse_minor(db.context()[1])
-    version = db.routine()
-    if body.routine_version is not None and body.routine_version != version.version:
-        if body.kind == "symptoms":
-            raise HTTPException(422, "Une analyse de tes symptômes porte sur ta routine actuelle.")
-        version = db.version(body.routine_version)
-        if version is None:
-            raise HTTPException(404, "Version introuvable.")
-    # Checked before the quota: the app charges a credit for an analysis of nothing.
-    if not version.products():
-        raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
-    baseline = db.review_baseline() if body.kind == "review" else None
-    if body.kind == "review" and baseline is None:
-        raise HTTPException(
-            422,
-            "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
-            "routine est censée te sortir.",
-        )
-    # The job before the quota: the database refuses a second running one, so a double
-    # click or a second tab spends no credit.
-    job = jobs.start(db, body.kind, version.version)
-    if job is None:
-        raise HTTPException(409, "Une analyse est déjà en cours.")
-    # Booked before the model is called: the quota caps the bill, so the attempt spends it.
-    try:
-        book(db, "analyses")
-    except Exception as refusal:
-        # Closed at once, or the account stays blocked until the stale check frees it.
-        try:
-            db.fail_job(job.id, getattr(refusal, "detail", jobs.FAILED))
-        except Exception:
-            # The refusal is what the person needs to see; the stale check frees the job.
-            logger.exception("Impossible de marquer l'analyse en échec.")
-        raise
-    _run_later(db, job, version, baseline, llm, background)
-    return job
-
-
-def _run_later(db, job, version, baseline, llm, background: BackgroundTasks) -> None:
-    note, profile, concerns = db.context()
-    symptoms = describe_symptoms(concerns, note)
-    background.add_task(jobs.run, db, job.id, version, symptoms, profile, baseline, llm)
+    return jobs.start(db, body.kind, body.routine_version, llm, background.add_task)
 
 
 @app.post("/analyses/{job_id}/resume", status_code=202)
@@ -505,41 +422,7 @@ def resume(
 ) -> AnalysisJob:
     """Resume a paused analysis once its unclear products are named or removed: no new
     credit, the one booked at the start covers it. It may pause again."""
-    if supa.paused():
-        raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
-    job = db.job(job_id)
-    if job is None:
-        raise HTTPException(404, "Analyse introuvable.")
-    if job.status != "paused":
-        raise HTTPException(409, "Cette analyse n'est plus en pause.")
-    refuse_minor(db.context()[1])  # the profile may have changed during the pause
-    if set(body.products) != {p.name for p in job.pending_products}:
-        raise HTTPException(422, "Précise chaque produit avant de reprendre l'analyse.")
-    version = db.version(job.routine_version)
-    if version is None:
-        raise HTTPException(404, "Version introuvable.")
-    removed = {old for old, new in body.products.items() if new is None}
-    if set(version.products()) <= removed:
-        raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
-    # Claimed first: of two resumes racing, only one edits the version and runs.
-    job = db.resume_job(job_id)
-    if job is None:
-        raise HTTPException(409, "Cette analyse n'est plus en pause.")
-    try:
-        # On the same version, like the renames an analysis applies: a name typed wrong
-        # is fixed, the routine itself does not change.
-        for old, new in body.products.items():
-            if new is None:
-                db.remove_product(job.routine_version, old)
-            else:
-                db.rename_product(job.routine_version, old, new)
-        version = db.version(job.routine_version)
-    except Exception:
-        db.fail_job(job_id, jobs.FAILED)
-        raise
-    baseline = db.review_baseline() if job.kind == "review" else None
-    _run_later(db, job, version, baseline, llm, background)
-    return job
+    return jobs.resume(db, job_id, body.products, llm, background.add_task)
 
 
 @app.post("/analyses/{job_id}/abandon", status_code=204)
@@ -550,7 +433,7 @@ def abandon(job_id: str, db: DB) -> None:
 
 @app.post("/chat")
 def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
-    if supa.paused():
+    if paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
     version = db.version(body.routine_version)
     if version is None:
@@ -560,10 +443,9 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
-    # The current profile only: correcting it must reopen the chat. An analysis cannot
-    # store a minor profile, its start and resume refuse one.
-    refuse_minor(db.context()[1])
-    book(db, "chat_messages")
+    # An analysis cannot store a minor profile, its start and resume refuse one.
+    db.refuse_minor()
+    db.book("chat_messages")
     try:
         reply = chat.answer(
             body.question,

@@ -2,13 +2,17 @@
 
 from datetime import timedelta
 
+import httpx
+import openai
 import pytest
 from conftest import FakeDatabase
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
+from langchain_openai.chat_models.base import OpenAIRefusalError
+from pydantic import ValidationError
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, jobs, product_cache, supa
+from skincare import account, api, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
 from skincare.llm import get_llm
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
@@ -226,7 +230,7 @@ def test_a_failed_progress_write_never_fails_the_analysis(client, db, monkeypatc
 def test_a_stale_running_job_is_reclaimed(client, db):
     seed(db, "Cleanser")
     db.start_job("symptoms", 1)
-    db.jobs[0].started_at -= timedelta(minutes=11)
+    db.jobs[0].started_at -= timedelta(minutes=31)
 
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert [j.status for j in db.jobs] == ["failed", "done"]
@@ -606,6 +610,106 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
     assert db.used["analyses"] == 3
 
 
+def _status(error, status: int, code: str | None = None):
+    response = httpx.Response(status, request=httpx.Request("POST", "https://azure.test"))
+    return error("refusé", response=response, body={"code": code} if code else None)
+
+
+@pytest.mark.parametrize(
+    ("error", "message", "refunded"),
+    [
+        (_status(openai.RateLimitError, 429), jobs.SATURATED, True),
+        (
+            openai.APITimeoutError(httpx.Request("POST", "https://azure.test")),
+            jobs.UNAVAILABLE,
+            True,
+        ),
+        (_status(openai.InternalServerError, 503), jobs.UNAVAILABLE, True),
+        (OpenAIRefusalError("I can't help with that."), jobs.UNAVAILABLE, True),
+        (ValidationError.from_exception_data("ProductInfo", []), jobs.FAILED, True),
+        (_status(openai.BadRequestError, 400, "content_filter"), jobs.FILTERED, False),
+    ],
+)
+def test_a_model_failure_says_why_and_gives_the_credit_back_unless_filtered(
+    client, db, llm, error, message, refunded
+):
+    seed(db, "Cleanser")
+
+    def fail():
+        raise error
+
+    llm.during = fail
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert (db.jobs[0].status, db.jobs[0].error) == ("failed", message)
+    assert db.used["analyses"] == (0 if refunded else 1)
+
+
+def test_an_invalid_answer_is_asked_once_more(client, db, llm):
+    seed(db, "Cleanser")
+    calls = []
+
+    def malformed_once():
+        calls.append(1)
+        llm.during = None  # the retry gets a valid answer
+        raise ValueError("Structured Output response does not have a 'parsed' field")
+
+    llm.during = malformed_once
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert db.jobs[0].status == "done"
+    assert calls == [1]
+
+
+def test_a_credit_goes_back_to_the_credits_and_only_once(client, db, llm):
+    seed(db, "Cleanser")
+    db.used["analyses"], db.granted["analyses"] = 5, 2
+
+    def saturated():
+        raise _status(openai.RateLimitError, 429)
+
+    llm.during = saturated
+
+    client.post("/analyses", json={"kind": "symptoms"})
+    job_id = db.jobs[0].id
+    jobs.fail(db, job_id, jobs.INTERRUPTED)  # a second close: the stale check, say
+
+    assert (db.used["analyses"], db.granted["analyses"]) == (5, 2)
+
+
+def test_an_orphan_job_gives_its_credit_back(client, db):
+    seed(db, "Cleanser")
+    db.start_job("symptoms", 1)
+    db.book("analyses")
+    db.jobs[0].started_at -= timedelta(minutes=31)
+
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert db.jobs[0].error == jobs.INTERRUPTED
+    # The orphan's unit came back, the new analysis spent one.
+    assert db.used["analyses"] == 1
+
+
+def test_a_booking_whose_answer_is_lost_gives_its_credit_back(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    consume = db.consume
+
+    def lost(kind):
+        consume(kind)  # committed, then the response never arrives
+        raise httpx.ReadTimeout("lost")
+
+    monkeypatch.setattr(db, "consume", lost)
+    with pytest.raises(httpx.ReadTimeout):
+        client.post("/analyses", json={"kind": "symptoms"})
+    assert db.jobs[0].status == "failed"
+    assert db.used["analyses"] == 0
+
+
+def test_a_refused_booking_has_nothing_to_give_back(client, db):
+    seed(db, "Cleanser")
+    db.used["analyses"] = 5
+    client.post("/analyses", json={"kind": "symptoms"})
+    db.refund(db.jobs[0].id)
+    assert db.used["analyses"] == 5
+
+
 @pytest.mark.parametrize(
     ("profile", "minor"),
     [
@@ -655,7 +759,7 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
     ],
 )
 def test_an_age_under_15_is_read_from_the_profile(profile, minor):
-    assert api.is_minor(profile) is minor
+    assert account.is_minor(profile) is minor
 
 
 def test_a_minor_cannot_analyse_or_chat_and_spends_nothing(client, db):
