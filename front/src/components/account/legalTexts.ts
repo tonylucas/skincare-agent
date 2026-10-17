@@ -30,9 +30,7 @@ export const PRIVACY: LegalParagraph[] = [
   },
   {
     label: "Combien de temps",
-    body:
-      "tant que ton compte existe, date de naissance comprise. Sa suppression efface tout, immédiatement " +
-      "et définitivement.",
+    body: "tant que ton compte existe. Sa suppression efface tout, immédiatement et définitivement.",
   },
   {
     label: "Sous-traitants",

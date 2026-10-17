@@ -21,10 +21,7 @@ export function formatBirthDate(iso: string): string {
   return iso.split("-").reverse().join("/");
 }
 
-/**
- * Under 18 on `today` (local calendar): hides analysis, trial and chat. Display only: the
- * API refuses them on its own (docs/GUARDRAILS.md). False while the date is unknown.
- */
+/** Under 18 on `today` (local calendar); false while the date is unknown. */
 export function isMinor(iso: string | null | undefined, today = new Date()): boolean {
   if (!iso) return false;
   const [y, m, d] = iso.split("-").map(Number);

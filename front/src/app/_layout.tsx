@@ -16,8 +16,9 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { MinorScreen } from "@/components/account/MinorScreen";
-import { useIsMinor } from "@/hooks/useProfile";
+import { useProfile } from "@/hooks/useProfile";
 import { useThemePreference } from "@/hooks/useThemePreference";
+import { isMinor } from "@/lib/birthDate";
 import { queryClient } from "@/lib/queryClient";
 import { CaptchaProvider } from "@/lib/captcha";
 import { RoutineDraftProvider } from "@/lib/routineDraft";
@@ -63,7 +64,7 @@ export default function RootLayout() {
 function RootStack() {
   const { session, loading } = useSession();
   const { scheme } = useThemePreference();
-  const minor = useIsMinor();
+  const minor = isMinor(useProfile().data?.birth_date);
   if (loading) return null;
 
   // Keyed by account: an unsaved routine never carries over to another session.

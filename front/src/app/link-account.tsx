@@ -156,7 +156,6 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
   );
 }
 
-/** The last step of account creation: the password. */
 function SetPassword() {
   const [password, setPassword] = useState("");
   const save = useMutation({

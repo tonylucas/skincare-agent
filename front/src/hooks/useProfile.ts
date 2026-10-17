@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { isMinor } from "@/lib/birthDate";
 import type { Concern } from "@/lib/concerns";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
@@ -26,9 +25,4 @@ export function useProfile() {
       return data ? { ...data, concerns: data.concerns as Concern[] } : { concerns: [], symptoms: "", profile: "", birth_date: null };
     },
   });
-}
-
-/** Under 18 by the declared birth date: the app shows MinorScreen and nothing else. */
-export function useIsMinor() {
-  return isMinor(useProfile().data?.birth_date);
 }
