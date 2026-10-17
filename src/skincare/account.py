@@ -296,13 +296,18 @@ class Account(ABC):
                 "birth_date_set",
             )
         self.write_birth_date(born)
+        if age(born, today()) < ADULT:
+            # Health data is for adults only: what a session saved before its date goes.
+            self.write_context("", "", [])
 
     def refuse_under_18(self) -> None:
         """Refuse, by the declared birth date, what is reserved to adults: analysis, chat
         and health data (symptoms, profile). No date yet counts as a refusal."""
         born = self.birth_date()
         if born is None:
-            raise Refused(422, "Indique d’abord ta date de naissance.", "birth_date_required")
+            raise Refused(
+                422, "Indique d’abord ta date de naissance, dans ton compte.", "birth_date_required"
+            )
         if age(born, today()) < ADULT:
             raise Refused(
                 422,

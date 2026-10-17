@@ -896,6 +896,17 @@ def test_health_data_is_kept_for_adults_only(client, db, born, code):
     assert client.put("/context", json={"symptoms": "", "profile": ""}).status_code == 204
 
 
+def test_a_session_without_an_account_keeps_its_context_until_it_declares_a_date(client, db):
+    db.anonymous, db.born = True, None
+    assert client.put("/context", json={"symptoms": "plaques rouges"}).status_code == 204
+    assert client.put("/account/birth-date", json={"birth_date": "2010-05-01"}).status_code == 204
+    # Declared under 18: what it saved before goes.
+    assert db.context() == ("", "", [])
+    db.born = date(2010, 5, 1)
+    response = client.put("/context", json={"symptoms": "plaques rouges"})
+    assert (response.status_code, response.json()["code"]) == (422, "minor")
+
+
 def test_a_minor_account_does_not_take_over_a_guest_profile(db):
     guest = FakeDatabase()
     guest.write_context("rougeurs", "peau mixte")
