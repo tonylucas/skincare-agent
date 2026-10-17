@@ -6,6 +6,7 @@ users only read, so the API's length limits and quotas cannot be bypassed.
 
 import logging
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -70,6 +71,17 @@ WINDOW = 60.0
 # Error codes of a question the model's provider refuses: Azure's content filter, and
 # the model's own cybersecurity classifier, which prompt injections trip.
 REFUSAL_CODES = {"content_filter", "cyber_policy"}
+# An age under 15 written as a number in the profile (docs/GUARDRAILS.md): 15 is the age
+# of digital consent in France, and the service handles health data. Only the person's
+# own age: after the start of the text or of a clause, "j'ai", "âge" or "je vais avoir"
+# (a 13-year-old turning 14). Not "depuis 14 ans", "ma fille de 12 ans", "il y a 10 ans"
+# or "14 ans de routine". Run on the text lowercased, apostrophes straightened.
+# ponytail: a regex sees digits only; "je suis en 4e" waits for the model's refusal field.
+MINOR_AGE = re.compile(
+    r"(?:^|[\n,.;:!?()/–-]|\bj'?\s?ai\b(?:\s+(?:eu|bient[oô]t|presque))?|\b[aâ]ge\b"
+    r"|\b[aâ]g[ée]e?\s+de|\bvais\s+(?:bient[oô]t\s+)?avoir)"
+    r"\s*:?\s*(?:[1-9]|1[0-4])\s*ans\b(?!\s*(?:de\b|d'))"
+)
 
 
 @asynccontextmanager
@@ -231,6 +243,22 @@ def book(db: Account, kind: str) -> None:
         noun = "analyses" if kind == "analyses" else "messages"
         raise HTTPException(
             429, f"Limite de {db.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain."
+        )
+
+
+def is_minor(profile: str) -> bool:
+    return bool(MINOR_AGE.search(profile.lower().replace("’", "'").replace("‘", "'")))
+
+
+def refuse_minor(*profiles: str) -> None:
+    """Refuse analysis and chat to a profile stating an age under 15, before any quota."""
+    if any(is_minor(profile) for profile in profiles):
+        raise CodedError(
+            422,
+            "Le service est réservé aux personnes de 15 ans et plus : ton profil indique un âge "
+            "plus jeune, l’analyse et le chat ne te sont pas ouverts. Si c’est une erreur, "
+            "corrige ton profil.",
+            "minor",
         )
 
 
@@ -421,6 +449,7 @@ def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks)
     """Start an analysis: the job is returned at once, its row tracks the run."""
     if supa.paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
+    refuse_minor(db.context()[1])
     version = db.routine()
     if body.routine_version is not None and body.routine_version != version.version:
         if body.kind == "symptoms":
@@ -477,6 +506,7 @@ def resume(
         raise HTTPException(404, "Analyse introuvable.")
     if job.status != "paused":
         raise HTTPException(409, "Cette analyse n'est plus en pause.")
+    refuse_minor(db.context()[1])  # the profile may have changed during the pause
     if set(body.products) != {p.name for p in job.pending_products}:
         raise HTTPException(422, "Précise chaque produit avant de reprendre l'analyse.")
     version = db.version(job.routine_version)
@@ -524,6 +554,8 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
+    # The analysis's profile too: it is the one the chat sends to the model.
+    refuse_minor(db.context()[1], latest.profile)
     book(db, "chat_messages")
     try:
         reply = chat.answer(

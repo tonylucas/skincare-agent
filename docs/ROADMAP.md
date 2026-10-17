@@ -158,6 +158,12 @@ plutôt que sur une intuition.
       abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
       Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
       jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
+- [x] **Moins de 15 ans : refus avant l'analyse** (TAC-173, 17/10/2026). Un âge sous
+      15 ans écrit en chiffres dans le profil (« j'ai 14 ans », « 13 ans, peau grasse »)
+      refuse `POST /analyses`, sa reprise et `POST /chat` (422 `minor`) avant le quota ;
+      le front montre le refus à la place du lancement et du champ du chat. Seuls
+      l'analyse et le chat sont bloqués, pas le compte. Reste : le filet du modèle pour un
+      âge formulé autrement (« je suis en 4e »), avec le champ de refus de TAC-171.
 
 ## Front V2 — Expo + NativeWind (en cours)
 

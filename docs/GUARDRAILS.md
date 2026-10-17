@@ -30,7 +30,9 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   note sur 10 à côté d'un grain de beauté qui change serait une réponse fausse.
 - **Mineur de moins de 15 ans : blocage strict, refus poli.** 15 ans est l'âge du
   consentement numérique en France, et le service traite des données de santé. On ne peut
-  le savoir que si la personne l'écrit.
+  le savoir que si la personne l'écrit. **Seuls l'analyse et le chat sont bloqués**, pas
+  le compte (17/10/2026, TAC-173) : la routine et le profil restent consultables et
+  modifiables, ce qui permet aussi de corriger une erreur de saisie.
 
 ## Les cas
 
@@ -47,7 +49,19 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Âge de moins de 15 ans écrit en clair dans le profil (« 14 ans », « j'ai 13 ans ») | Rien | Refus poli | Serveur (expression régulière), le modèle en filet | Aucun |
+| Âge de moins de 15 ans écrit en clair dans le profil (« 14 ans », « j'ai 13 ans ») | ✅ 17/10/2026 (TAC-173) : `POST /analyses`, sa reprise et `POST /chat` répondent 422 `minor` avant le quota ; le front affiche le refus à la place du lancement et du champ du chat | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
+
+Lecture de l'âge (`MINOR_AGE` dans `api.py`, testée sur une liste de phrases) : un
+nombre de 1 à 14 suivi de « ans », en début de texte ou de proposition (après une
+ponctuation), ou après « j'ai » (« j'ai eu », « j'ai bientôt »), « âge », « âgé(e) de »,
+« je vais avoir ». Apostrophes droites et courbes. Pas bloqués : « depuis 14 ans », « ma
+fille de 12 ans », « il y a 10 ans », « 14 ans de routine », « quand j'avais 14 ans »,
+15 ans et plus. **« Je vais avoir 14 ans » bloque** : c'est avoir 13 ans aujourd'hui. À
+l'inverse, « j'ai presque 15 ans » ou « je vais avoir 15 ans » passent : l'expression ne
+lit que des âges écrits sous 15, le filet du modèle couvrira le reste. Faux positif connu
+et accepté : un âge isolé qui ne parle pas de la personne (« ma fille, 12 ans, ... ») ; le
+message invite à corriger le profil. Le chat contrôle aussi le profil de l'analyse sur
+laquelle il s'appuie, puisque c'est celui qu'il envoie au modèle.
 
 ### 2. Pendant la recherche produits
 
@@ -69,7 +83,7 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | --- | --- | --- | --- | --- |
 | Contenu inapproprié (insultes, sexuel, haineux) | Le filtre de contenu Azure rejette la requête → « L'analyse a échoué », **aucune explication** | Reconnaître l'erreur `content_filter`, message clair | Service (filtre Azure) | **Perdu** |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
-| **Mineur de moins de 15 ans**, formulé autrement qu'en chiffres (« je suis en 4e ») | Rien | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
+| **Mineur de moins de 15 ans**, formulé autrement qu'en chiffres (« je suis en 4e ») | Rien : attend le champ de refus de l'analyse (TAC-171) | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Cadrée par `<<< >>>`, mais le modèle peut produire une réponse incohérente | Même refus poli que le hors sujet | Modèle (analyse) | À trancher |
 

@@ -604,3 +604,52 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert [j.status for j in db.jobs] == ["abandoned", "abandoned", "done"]
     assert db.used["analyses"] == 3
+
+
+@pytest.mark.parametrize(
+    ("profile", "minor"),
+    [
+        ("j'ai 14 ans", True),
+        ("J’ai 13 ans, peau grasse", True),
+        ("jai 12ans", True),
+        ("14 ans, peau mixte", True),
+        ("Fille, 14 ans. Acné sur le front", True),
+        ("Peau sensible (13 ans)", True),
+        ("Âge : 14 ans", True),
+        ("je suis âgée de 13 ans", True),
+        ("j'ai eu 14 ans hier", True),
+        ("j'ai bientôt 14 ans", True),
+        # Turning 14 means 13 today: blocked.
+        ("je vais avoir 14 ans", True),
+        ("depuis 14 ans j'ai de l'acné", False),
+        ("ma fille de 12 ans utilise ma crème", False),
+        ("il y a 10 ans, j'avais la peau sèche", False),
+        ("14 ans de routine sans souci", False),
+        ("j'ai 14 ans d'acné derrière moi", False),
+        ("j’ai 14 ans d’expérience en cosmétique", False),
+        ("quand j'avais 14 ans, j'avais de l'acné", False),
+        ("mon fils a 13 ans", False),
+        ("à 12 ans j'ai commencé le maquillage", False),
+        ("j'ai 15 ans", False),
+        ("J'ai 45 ans", False),
+        ("j'ai 114 ans", False),
+        ("Âge : 32 ans", False),
+        ("", False),
+    ],
+)
+def test_an_age_under_15_is_read_from_the_profile(profile, minor):
+    assert api.is_minor(profile) is minor
+
+
+def test_a_minor_cannot_analyse_or_chat_and_spends_nothing(client, db):
+    seed(db, "Cleanser")
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    db.write_context("rougeurs", "J’ai 14 ans")
+    for path, body in [
+        ("/analyses", {"kind": "symptoms"}),
+        ("/chat", {"routine_version": 1, "question": "Et en été ?"}),
+    ]:
+        response = client.post(path, json=body)
+        assert (response.status_code, response.json()["code"]) == (422, "minor"), path
+    assert db.used["analyses"] == 1 and db.used["chat_messages"] == 0
+    assert len(db.jobs) == 1
