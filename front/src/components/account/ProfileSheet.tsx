@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Modal } from "react-native";
 
-import { ApiError } from "@/api/errors";
-import { BirthDateForm } from "@/components/account/BirthDate";
 import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
@@ -41,21 +39,13 @@ export function ProfileSheet({ context, onClose }: ProfileSheetProps) {
         {needsConsent ? (
           <ConsentCheckbox checked={consent} onChange={setConsent} />
         ) : null}
-        {/* Health data is kept for adults only: the date is asked once here, then the save goes on. */}
-        {save.error instanceof ApiError &&
-        save.error.code === "birth_date_required" ? (
-          <BirthDateForm onSaved={submit} />
-        ) : (
-          <>
-            <ErrorText error={save.error} />
-            <Button
-              label="Enregistrer"
-              disabled={needsConsent && !consent}
-              loading={save.isPending}
-              onPress={submit}
-            />
-          </>
-        )}
+        <ErrorText error={save.error} />
+        <Button
+          label="Enregistrer"
+          disabled={needsConsent && !consent}
+          loading={save.isPending}
+          onPress={submit}
+        />
       </Sheet>
     </Modal>
   );

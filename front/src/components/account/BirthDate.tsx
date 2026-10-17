@@ -19,10 +19,7 @@ type BirthDateFieldsProps = { value: BirthDateInput; onChange: (value: BirthDate
 /** Day, month and year as three number fields: no date picker to add, the same on web and native. */
 export function BirthDateFields({ value, onChange }: BirthDateFieldsProps) {
   return (
-    <FormLabel
-      label="Ta date de naissance"
-      hint="Elle ne pourra plus être modifiée. L’analyse, le chat et le suivi de ta peau sont réservés aux personnes de 18 ans et plus."
-    >
+    <FormLabel label="Ta date de naissance">
       <View className="flex-row gap-2.5">
         {PARTS.map((part) => (
           <View key={part.key} className={part.className}>
@@ -42,8 +39,8 @@ export function BirthDateFields({ value, onChange }: BirthDateFieldsProps) {
   );
 }
 
-/** The fields and their own button, where an analysis or a question asked for the date: `onSaved` retries it. */
-export function BirthDateForm({ onSaved }: { onSaved: () => void }) {
+/** The fields and their own button, on the account screen of an account opened before the date was asked. */
+export function BirthDateForm() {
   const [value, setValue] = useState(EMPTY_BIRTH_DATE);
   const save = useSetBirthDate();
   const iso = birthDateIso(value);
@@ -52,10 +49,10 @@ export function BirthDateForm({ onSaved }: { onSaved: () => void }) {
       <BirthDateFields value={value} onChange={setValue} />
       <ErrorText error={save.error} />
       <Button
-        label="Enregistrer et continuer"
+        label="Enregistrer"
         disabled={!iso}
         loading={save.isPending}
-        onPress={() => iso && save.mutate(iso, { onSuccess: onSaved })}
+        onPress={() => iso && save.mutate(iso)}
       />
     </View>
   );

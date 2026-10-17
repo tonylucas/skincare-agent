@@ -1,8 +1,10 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 
 import { AccountRow } from "@/components/account/AccountRow";
 import { AccountSection } from "@/components/account/AccountSection";
+import { BirthDateForm } from "@/components/account/BirthDate";
 import { DeleteSheet } from "@/components/account/DeleteSheet";
 import { ProfileSheet } from "@/components/account/ProfileSheet";
 import { analysesLabel, creditsLabel, messagesLabel } from "@/components/account/quotaLabels";
@@ -88,10 +90,14 @@ export default function Account() {
           title="Date de naissance"
           footnote={`Déclarée une fois, elle ne se modifie plus. Une erreur ? Écris à ${CONTACT}.`}
         >
-          <AccountRow
-            label="Née ou né le"
-            value={born ? formatBirthDate(born) : context.data ? "Pas encore indiquée" : "…"}
-          />
+          {/* An account opened before the date was asked at sign-up declares it here, once. */}
+          {born || !context.data ? (
+            <AccountRow label="Née ou né le" value={born ? formatBirthDate(born) : "…"} />
+          ) : (
+            <View className="px-4 py-3.5">
+              <BirthDateForm />
+            </View>
+          )}
         </AccountSection>
       )}
 

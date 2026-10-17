@@ -44,8 +44,17 @@ export default function LinkAccount() {
 
 function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void }) {
   const [email, setEmail] = useState(initial);
+  const profile = useProfile();
+  // Asked once, with the e-mail; unknown while loading, then asked on the account screen.
+  const askBirthDate = profile.data ? !profile.data.birth_date : false;
+  const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
+  const birthDate = useSetBirthDate();
+  const iso = birthDateIso(born);
+  // The profile must be read: without it, the date would be skipped.
+  const canSend = !!email.trim() && !!profile.data && !(askBirthDate && !iso);
   const link = useMutation({
     mutationFn: async () => {
+      if (askBirthDate && iso) await birthDate.mutateAsync(iso);
       const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: linkRedirectTo() });
       if (error) throw error;
     },
@@ -64,7 +73,7 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
         <>
           <Button
             label="Recevoir le lien"
-            disabled={!email.trim()}
+            disabled={!canSend}
             loading={link.isPending}
             onPress={() => link.mutate()}
           />
@@ -75,8 +84,7 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
       <Text variant="display">Crée ton compte.</Text>
       <Text tone="ink2">
         Tes produits, ta routine et ton profil restent tels quels. Commence par ton e-mail : on t’envoie un lien pour le
-        confirmer, puis tu choisis ton mot de passe et indiques ta date de naissance. L’analyse et le chat sont réservés
-        aux personnes de 18 ans et plus.
+        confirmer, puis tu choisis ton mot de passe.
       </Text>
       <FormLabel label="E-mail">
         <Field
@@ -90,10 +98,11 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
           autoComplete="email"
           textContentType="emailAddress"
           returnKeyType="go"
-          onSubmitEditing={() => email.trim() && link.mutate()}
+          onSubmitEditing={() => canSend && link.mutate()}
         />
       </FormLabel>
-      <ErrorText error={link.error ? authErrorMessage(link.error) : null} />
+      {askBirthDate ? <BirthDateFields value={born} onChange={setBorn} /> : null}
+      <ErrorText error={birthDate.error ?? (link.error ? authErrorMessage(link.error) : null)} />
     </Screen>
   );
 }
@@ -147,18 +156,11 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
   );
 }
 
-/** The last step of account creation: the password, and the birth date asked once. */
+/** The last step of account creation: the password. */
 function SetPassword() {
   const [password, setPassword] = useState("");
-  const profile = useProfile();
-  // Unknown while loading or offline: then the first analysis asks it instead.
-  const askBirthDate = profile.data ? !profile.data.birth_date : false;
-  const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
-  const birthDate = useSetBirthDate();
-  const iso = birthDateIso(born);
   const save = useMutation({
     mutationFn: async () => {
-      if (askBirthDate && iso) await birthDate.mutateAsync(iso);
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
@@ -172,7 +174,7 @@ function SetPassword() {
       footer={
         <Button
           label="Enregistrer mon mot de passe"
-          disabled={password.length < MIN_PASSWORD || profile.isPending || (askBirthDate && !iso)}
+          disabled={password.length < MIN_PASSWORD}
           loading={save.isPending}
           onPress={() => save.mutate()}
         />
@@ -189,8 +191,7 @@ function SetPassword() {
           textContentType="newPassword"
         />
       </FormLabel>
-      {askBirthDate ? <BirthDateFields value={born} onChange={setBorn} /> : null}
-      <ErrorText error={birthDate.error ?? (save.error ? authErrorMessage(save.error) : null)} />
+      <ErrorText error={save.error ? authErrorMessage(save.error) : null} />
     </Screen>
   );
 }

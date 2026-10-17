@@ -15,7 +15,11 @@ import { IconButton } from "@/components/IconButton";
 import { Plate } from "@/components/Plate";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { BirthDateFields } from "@/components/account/BirthDate";
+import { useSetBirthDate } from "@/hooks/accountMutations";
 import { useOwnedProducts } from "@/hooks/useProducts";
+import { useProfile } from "@/hooks/useProfile";
+import { EMPTY_BIRTH_DATE, birthDateIso } from "@/lib/birthDate";
 import { supabase } from "@/lib/supabase";
 
 const FEATURES: { icon: IconName; title: string; detail: string }[] = [
@@ -35,8 +39,17 @@ const later = () => (router.canGoBack() ? router.back() : router.replace("/"));
 export default function Join() {
   const owned = useOwnedProducts();
   const [email, setEmail] = useState("");
+  const profile = useProfile();
+  // Asked once, with the e-mail; unknown while loading, then asked on the account screen.
+  const askBirthDate = profile.data ? !profile.data.birth_date : false;
+  const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
+  const birthDate = useSetBirthDate();
+  const iso = birthDateIso(born);
+  // The profile must be read: without it, the date would be skipped.
+  const canSend = !!email.trim() && !!profile.data && !(askBirthDate && !iso);
   const link = useMutation({
     mutationFn: async () => {
+      if (askBirthDate && iso) await birthDate.mutateAsync(iso);
       const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: linkRedirectTo() });
       if (error) throw error;
     },
@@ -54,7 +67,7 @@ export default function Join() {
         <>
           <Button
             label="Recevoir le lien"
-            disabled={!email.trim()}
+            disabled={!canSend}
             loading={link.isPending}
             onPress={() => link.mutate()}
           />
@@ -101,14 +114,14 @@ export default function Join() {
           autoComplete="email"
           textContentType="emailAddress"
           returnKeyType="go"
-          onSubmitEditing={() => email.trim() && link.mutate()}
+          onSubmitEditing={() => canSend && link.mutate()}
         />
       </FormLabel>
+      {askBirthDate ? <BirthDateFields value={born} onChange={setBorn} /> : null}
       <Fine>
-        On t’envoie un lien pour confirmer l’adresse, puis tu choisis ton mot de passe et indiques ta date de naissance.
-        Gratuit, sans nom ni téléphone, réservé aux personnes de 18 ans et plus.
+        On t’envoie un lien pour confirmer l’adresse, puis tu choisis ton mot de passe. Gratuit, sans nom ni téléphone.
       </Fine>
-      <ErrorText error={link.error ? authErrorMessage(link.error) : null} />
+      <ErrorText error={birthDate.error ?? (link.error ? authErrorMessage(link.error) : null)} />
     </Screen>
   );
 }

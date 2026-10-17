@@ -3,9 +3,7 @@ import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
 import { Modal, Pressable, Text as NativeText, View } from "react-native";
 
-import { ApiError } from "@/api/errors";
 import type { AnalysisJob } from "@/api/types";
-import { BirthDateForm } from "@/components/account/BirthDate";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
@@ -169,10 +167,6 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
           </View>
         );
       })}
-      {/* A job paused before the date was asked: asked once here, then the resume goes on. */}
-      {resume.error instanceof ApiError && resume.error.code === "birth_date_required" ? (
-        <BirthDateForm onSaved={submit} />
-      ) : null}
       {leaving && !abandoning ? (
         <Modal transparent animationType="fade" onRequestClose={() => setLeaving(null)}>
           <Sheet title="Abandonner l’analyse ?" onClose={() => setLeaving(null)}>

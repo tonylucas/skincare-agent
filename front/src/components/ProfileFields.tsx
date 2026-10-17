@@ -17,11 +17,11 @@ export function ProfileFields({ value, onChange, label = "Profil de peau" }: Pro
     <>
       <FormLabel
         label={label}
-        guide="Ton âge, ton type de peau, ce qui la fait réagir (un produit, le soleil, le froid), une grossesse ou un allaitement en cours."
+        guide="Ton type de peau, ce qui la fait réagir (un produit, le soleil, le froid), une grossesse ou un allaitement en cours."
       >
         <Field
           accessibilityLabel={label}
-          placeholder="32 ans, peau mixte, rougit au froid, ne supporte pas les parfums"
+          placeholder="Peau mixte, rougit au froid, ne supporte pas les parfums"
           value={value.profile}
           onChangeText={(profile) => onChange({ ...value, profile })}
           multiline
