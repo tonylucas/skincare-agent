@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(49);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -45,6 +45,51 @@ select throws_ok(
     $$update public.profiles set symptoms = repeat('x', 501) where about = 'profil'$$,
     '23514', null, 'profiles.symptoms is capped at 500 characters'
 );
+
+-- The birth date (TAC-173): plausible, set once by the server, never by the account.
+select throws_ok(
+    $$update public.profiles set birth_date = current_date + 1 where about = 'profil'$$,
+    '23514', null, 'profiles.birth_date is never in the future'
+);
+select throws_ok(
+    $$update public.profiles set birth_date = '1899-12-31' where about = 'profil'$$,
+    '23514', null, 'profiles.birth_date is after 1900'
+);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}', true);
+select throws_ok(
+    $$update public.profiles set birth_date = '2000-01-01'$$,
+    '42501', null, 'an account cannot write its birth date'
+);
+reset role;
+set local role service_role;
+select lives_ok(
+    $$update public.profiles set birth_date = '2000-01-01'
+      where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+    'the server sets a birth date'
+);
+select throws_ok(
+    $$update public.profiles set birth_date = '1990-01-01'
+      where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+    '23514', null, 'a second birth date is refused'
+);
+select throws_ok(
+    $$update public.profiles set birth_date = null
+      where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+    '23514', null, 'and so is clearing it'
+);
+select lives_ok(
+    $$update public.profiles set about = 'autre profil', birth_date = '2000-01-01'
+      where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+    'the rest of the profile stays writable'
+);
+reset role;
+select lives_ok(
+    $$update public.profiles set birth_date = '1990-01-01'
+      where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+    'support fixes it by hand, as postgres'
+);
+update public.profiles set about = 'profil';
 
 -- The user ids a role sees in a table or view, whoever they belong to.
 create function pg_temp.owners(relation text) returns uuid[]

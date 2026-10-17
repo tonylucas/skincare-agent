@@ -12,7 +12,8 @@ run the same on both adapters.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from skincare import product_cache
 from skincare.models import (
@@ -29,6 +30,19 @@ from skincare.models import (
 
 # Mes produits per account: what fills the database without spending the model.
 MAX_PRODUCTS = 50
+# Analysis and chat are for adults (docs/GUARDRAILS.md): the declared birth date decides,
+# counted in the service's own country.
+ADULT = 18
+
+
+def age(born: date, today: date) -> int:
+    """Whole years: one born on 29 February turns a year older on 1 March of a common
+    year, never on the 28th."""
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def today() -> date:
+    return datetime.now(ZoneInfo("Europe/Paris")).date()
 
 
 def names_in(days: dict[str, DayRoutine]) -> set[str]:
@@ -69,6 +83,14 @@ class Account(ABC):
 
     @abstractmethod
     def write_context(self, symptoms: str, profile: str, concerns: list[str] = ()) -> None: ...
+
+    @abstractmethod
+    def birth_date(self) -> date | None:
+        """None until declared (`set_birth_date`)."""
+
+    @abstractmethod
+    def write_birth_date(self, born: date) -> None:
+        """Once: the database refuses to change a date already set."""
 
     # -- routine versions ----------------------------------------------------------
     @abstractmethod
@@ -237,6 +259,25 @@ class Account(ABC):
                 f"Limite de {self.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain.",
             )
 
+    def set_birth_date(self, born: date) -> None:
+        """Declared once, kept even under 18: a refused person cannot retry with another
+        date. Support fixes a mistake by hand in SQL."""
+        if self.birth_date() is not None:
+            raise Refused(400, "Ta date de naissance est déjà enregistrée.")
+        self.write_birth_date(born)
+        if age(born, today()) < ADULT:
+            # Health data is for adults only: what a session saved before its date goes.
+            self.write_context("", "", [])
+
+    def refuse_under_18(self) -> None:
+        """Refuse, by the declared birth date, what is reserved to adults: analysis, chat
+        and health data (symptoms, profile). No date yet counts as a refusal."""
+        born = self.birth_date()
+        if born is None:
+            raise Refused(422, "Indique d’abord ta date de naissance.")
+        if age(born, today()) < ADULT:
+            raise Refused(422, "Réservé aux personnes de 18 ans et plus.")
+
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
         return self.current_version() or RoutineVersion(version=1)
@@ -320,7 +361,7 @@ class Account(ABC):
         Its products always join Mes produits: a set, so nothing is overwritten. Its
         routine and profile are taken only where this account has none, since an existing
         routine is never changed behind the person's back; the profile also waits for this
-        account's health consent. The guest is deleted afterwards.
+        account's health consent and an adult birth date. The guest is deleted afterwards.
         """
         mine = set(self.owned_products())
         for name, key in guest.owned_products().items():
@@ -339,7 +380,14 @@ class Account(ABC):
             self.save_routine(guest_routine.days)
         symptoms, profile, concerns = guest.context()
         has_any = symptoms or profile or concerns
-        if has_any and self.health_consent and self.context() == ("", "", []):
+        born = self.birth_date()
+        if (
+            has_any
+            and self.health_consent
+            and born
+            and age(born, today()) >= ADULT
+            and self.context() == ("", "", [])
+        ):
             self.write_context(symptoms, profile, concerns)
         guest.delete()
 
@@ -353,4 +401,5 @@ class Account(ABC):
             concerns=concerns,
             symptoms=symptoms,
             profile=profile,
+            birth_date=self.birth_date(),
         )

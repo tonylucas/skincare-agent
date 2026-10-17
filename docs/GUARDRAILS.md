@@ -12,12 +12,12 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
    trop long, rien n'a changé) et **n'appelle pas l'agent pour rien** : pas de crédit
    consommé, pas d'appel au modèle, réponse instantanée.
 2. **Le serveur**, avant de débiter le quota, **refait les contrôles qui engagent le coût
-   ou la loi** (vide, longueur, âge écrit en clair). Un contrôle du front améliore
+   ou la loi** (vide, longueur, âge). Un contrôle du front améliore
    l'expérience, il ne protège rien : il se contourne. Front (Expo) et serveur (l'API)
    sont séparés : c'est à l'API de refaire ces contrôles.
 3. **Le modèle**, pendant l'appel qu'il fait déjà : la recherche produit interroge le
    modèle pour chaque produit, un champ `categorie` suffit à classer chacun sans appel de
-   plus. Les refus de contenu (signe médical, mineur, hors sujet) sortent de l'analyse
+   plus. Les refus de contenu (signe médical, hors sujet) sortent de l'analyse
    elle-même.
 4. **Le service** : les pannes, reconnues et traduites en message clair.
 
@@ -28,9 +28,11 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   consomment rien : le contrôle a lieu avant le quota.
 - **Signe potentiellement médical : aucune note, refus poli** qui invite à consulter. Une
   note sur 10 à côté d'un grain de beauté qui change serait une réponse fausse.
-- **Mineur de moins de 15 ans : blocage strict, refus poli.** 15 ans est l'âge du
-  consentement numérique en France, et le service traite des données de santé. On ne peut
-  le savoir que si la personne l'écrit.
+- **Réservé aux 18 ans et plus : blocage strict** (17/10/2026, TAC-173). Seule compte la
+  date de naissance déclarée une fois, avec l'e-mail à la création du compte : elle ne se
+  modifie plus (le support la corrige à la main) et reste déclarative. La majorité évite
+  le consentement parental et la capacité à contracter ; refuser aussi les données de
+  santé évite de les garder sous un consentement (art. 9 RGPD) donné par un mineur.
 
 ## Les cas
 
@@ -47,7 +49,13 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Âge de moins de 15 ans écrit en clair dans le profil (« 14 ans », « j'ai 13 ans ») | Rien | Refus poli | Serveur (expression régulière), le modèle en filet | Aucun |
+| Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | ✅ 17/10/2026 (TAC-173) : 422 sur `POST /analyses`, sa reprise et `POST /chat` | — | Serveur | Aucun |
+| Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 sur les mêmes routes, avant tout job et tout quota ; le front affiche un écran plein sans action | — | Serveur | Aucun |
+| Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422, rien n'est écrit. Une session sans compte enregistre sans date ; déclarer une date sous 18 ans efface ce qu'elle avait enregistré | — | Serveur | — |
+
+Âge compté en anniversaires entiers au jour de Paris (`Account.refuse_under_18`) ; bornes
+de la date validées par le schéma de `PUT /account/birth-date`.
+
 
 ### 2. Pendant la recherche produits
 
@@ -69,7 +77,6 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | --- | --- | --- | --- | --- |
 | Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) | — | Service (filtre Azure) | **Perdu** |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
-| **Mineur de moins de 15 ans**, formulé autrement qu'en chiffres (« je suis en 4e ») | Rien | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Cadrée par `<<< >>>`, mais le modèle peut produire une réponse incohérente | Même refus poli que le hors sujet | Modèle (analyse) | À trancher |
 
@@ -93,11 +100,10 @@ garde « La réponse a échoué » pour toute panne, et le message n'est pas ren
 
 ## Questions ouvertes
 
-- **Crédit des refus polis** (médicament, signe médical, mineur, hors sujet, injection) :
+- **Crédit des refus polis** (médicament, signe médical, hors sujet, injection) :
   ni une panne de notre côté, ni un contenu inapproprié. Proposition : rendu pour le
   médicament et le signe médical (la personne n'a rien fait de mal, elle a besoin d'un
-  médecin, pas d'une facture), perdu pour le hors sujet et l'injection, sans objet pour le
-  mineur (il ne pourra de toute façon pas utiliser le service).
+  médecin, pas d'une facture), perdu pour le hors sujet et l'injection.
 - **Un refus poli coûte un appel** quand il sort du modèle. Pour le signe médical, un
   pré-filtre par mots-clés côté serveur éviterait l'appel, au prix de faux positifs
   (« douleur » peut désigner un simple picotement). Pas de pré-filtre tant que le volume ne

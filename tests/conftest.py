@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -31,6 +31,8 @@ class FakeDatabase(Account):
     def __init__(self) -> None:
         self.user_id = "user-1"
         self.symptoms, self.profile, self.concerns = "", "", []
+        # An adult: the tests of the age gate set their own.
+        self.born: date | None = date(1990, 5, 17)
         self.stored_versions: list[RoutineVersion] = []
         self.stored_analyses: dict[str, Analysis] = {}  # by id, in insertion order
         self.chat: dict[int, list[ChatMessage]] = {}
@@ -56,6 +58,14 @@ class FakeDatabase(Account):
 
     def write_context(self, symptoms: str, profile: str, concerns: list[str] = ()) -> None:
         self.symptoms, self.profile, self.concerns = symptoms, profile, list(concerns)
+
+    def birth_date(self) -> date | None:
+        return self.born
+
+    def write_birth_date(self, born: date) -> None:
+        # Same as the table's trigger: set once.
+        assert self.born is None, "birth_date is set once"
+        self.born = born
 
     def current_version(self) -> RoutineVersion | None:
         adopted = [v for v in self.stored_versions if v.adopted_at is not None]

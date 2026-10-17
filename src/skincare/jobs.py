@@ -42,6 +42,7 @@ def start(db: Account, kind: str, routine_version: int | None, llm, later: Later
     at once, its row tracks the run."""
     if paused():
         raise Refused(503, SUSPENDED)
+    db.refuse_under_18()
     version = db.routine()
     if routine_version is not None and routine_version != version.version:
         if kind == "symptoms":
@@ -84,6 +85,7 @@ def resume(
         raise Refused(404, "Analyse introuvable.")
     if job.status != "paused":
         raise Refused(409, "Cette analyse n'est plus en pause.")
+    db.refuse_under_18()
     if set(products) != {p.name for p in job.pending_products}:
         raise Refused(422, "Précise chaque produit avant de reprendre l'analyse.")
     version = db.version(job.routine_version)

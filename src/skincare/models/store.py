@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from pydantic import BaseModel, Field
 
 from skincare.models.analysis import Analysis
@@ -20,3 +22,4 @@ class Store(BaseModel):
     concerns: list[Concern] = Field(default_factory=list)
     symptoms: str = ""
     profile: str = ""
+    birth_date: date | None = None

@@ -15,6 +15,7 @@ import { Text } from "@/components/Text";
 import { exportAccount } from "@/hooks/accountExport";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
 import { useProfile } from "@/hooks/useProfile";
+import { formatBirthDate } from "@/lib/birthDate";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -31,6 +32,7 @@ export default function Account() {
   const [exportError, setExportError] = useState<Error | null>(null);
 
   const profile = context.data?.profile ?? "";
+  const born = context.data?.birth_date;
   const email = session?.user.email;
 
   const onExport = () => {
@@ -75,6 +77,12 @@ export default function Account() {
           onPress={context.data ? () => setSheet("profile") : undefined}
         />
       </AccountSection>
+
+      {anonymous ? null : (
+        <AccountSection title="Date de naissance">
+          <AccountRow label="Né(e)" value={born ? formatBirthDate(born) : "…"} />
+        </AccountSection>
+      )}
 
       <AccountSection title="Apparence">
         <ThemeChoice />

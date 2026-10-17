@@ -13,7 +13,11 @@ import { FormLabel } from "@/components/FormLabel";
 import { Header } from "@/components/Header";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { BirthDateFields } from "@/components/account/BirthDate";
+import { useSetBirthDate } from "@/hooks/accountMutations";
 import { useCooldown } from "@/hooks/authCooldown";
+import { useProfile } from "@/hooks/useProfile";
+import { EMPTY_BIRTH_DATE, birthDateIso } from "@/lib/birthDate";
 import { useCaptcha } from "@/lib/captcha";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -40,8 +44,17 @@ export default function LinkAccount() {
 
 function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void }) {
   const [email, setEmail] = useState(initial);
+  const profile = useProfile();
+  // Asked once, with the e-mail (already set when the address is edited after a first send).
+  const askBirthDate = profile.data ? !profile.data.birth_date : false;
+  const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
+  const birthDate = useSetBirthDate();
+  const iso = birthDateIso(born);
+  // The profile must be read: without it, the date would be skipped.
+  const canSend = !!email.trim() && !!profile.data && !(askBirthDate && !iso);
   const link = useMutation({
     mutationFn: async () => {
+      if (askBirthDate && iso) await birthDate.mutateAsync(iso);
       const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: linkRedirectTo() });
       if (error) throw error;
     },
@@ -60,7 +73,7 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
         <>
           <Button
             label="Recevoir le lien"
-            disabled={!email.trim()}
+            disabled={!canSend}
             loading={link.isPending}
             onPress={() => link.mutate()}
           />
@@ -85,10 +98,11 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
           autoComplete="email"
           textContentType="emailAddress"
           returnKeyType="go"
-          onSubmitEditing={() => email.trim() && link.mutate()}
+          onSubmitEditing={() => canSend && link.mutate()}
         />
       </FormLabel>
-      <ErrorText error={link.error ? authErrorMessage(link.error) : null} />
+      {askBirthDate ? <BirthDateFields value={born} onChange={setBorn} /> : null}
+      <ErrorText error={birthDate.error ?? (link.error ? authErrorMessage(link.error) : null)} />
     </Screen>
   );
 }

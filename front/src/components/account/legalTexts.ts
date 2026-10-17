@@ -9,9 +9,9 @@ export const PRIVACY: LegalParagraph[] = [
   {
     label: "Ce qui est stocké",
     body:
-      "ton adresse e-mail (pour la connexion), ta routine, tes symptômes, le texte libre de ton profil, " +
-      "les analyses et les conversations. Rien d’autre : ne mets ni nom, ni adresse, ni coordonnées dans " +
-      "les champs libres.",
+      "ton adresse e-mail (pour la connexion), ta date de naissance, ta routine, tes symptômes, le texte " +
+      "libre de ton profil, les analyses et les conversations. Rien d’autre : ne mets ni nom, ni adresse, " +
+      "ni coordonnées dans les champs libres.",
   },
   {
     label: "Pourquoi, et sur quelle base",
@@ -19,7 +19,9 @@ export const PRIVACY: LegalParagraph[] = [
       "pour produire les analyses et répondre à tes questions, rien d’autre — ni publicité, ni revente, " +
       "ni profilage. Tes symptômes et ton profil peuvent relever des données de santé : ils ne sont " +
       "traités qu’avec ton consentement explicite, donné à l’inscription (RGPD, art. 9.2.a). Le reste sert " +
-      "à faire fonctionner le compte que tu as ouvert (art. 6.1.b).",
+      "à faire fonctionner le compte que tu as ouvert (art. 6.1.b). Ta date de naissance ne sert qu’à " +
+      "réserver l’analyse et le chat aux personnes de 18 ans et plus ; déclarée une fois, elle ne se " +
+      "modifie plus.",
   },
   {
     label: "Qui y a accès",
@@ -54,7 +56,8 @@ export const PRIVACY: LegalParagraph[] = [
     label: "Tes droits",
     body:
       "accès et portabilité (« Exporter mes données » dans « Compte »), rectification (tout se " +
-      "modifie dans l’app), effacement et retrait du consentement (« Supprimer mon compte »). Pour toute " +
+      "modifie dans l’app, sauf la date de naissance : écris-nous pour la corriger), effacement et " +
+      "retrait du consentement (« Supprimer mon compte »). Pour toute " +
       `autre demande : ${CONTACT}. Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).`,
   },
   {

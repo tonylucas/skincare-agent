@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from dotenv import load_dotenv
 from supabase import Client, PostgrestAPIError, create_client
@@ -219,6 +219,17 @@ class Database(Account):
                 "updated_at": _now(),
             },
             on_conflict="user_id",
+        ).execute()
+
+    def birth_date(self) -> date | None:
+        rows = self._mine("profiles", "birth_date").execute().data
+        return date.fromisoformat(rows[0]["birth_date"]) if rows and rows[0]["birth_date"] else None
+
+    def write_birth_date(self, born: date) -> None:
+        # Upserted alone: an existing profile keeps its texts, a new row takes the defaults.
+        # The trigger refuses a second date, even one that races past set_birth_date's check.
+        _writer().table("profiles").upsert(
+            {"user_id": self.user_id, "birth_date": born.isoformat()}, on_conflict="user_id"
         ).execute()
 
     # -- routine versions, one row per product tag --------------------------------

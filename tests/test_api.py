@@ -1,6 +1,6 @@
 """The HTTP API on a fake database and a fake model: no network, no Supabase, no Azure."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import httpx
 import openai
@@ -12,7 +12,7 @@ from langchain_openai.chat_models.base import OpenAIRefusalError
 from pydantic import ValidationError
 from test_agent import FakeLLM as AgentLLM
 
-from skincare import api, jobs, product_cache, supa
+from skincare import account, api, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
 from skincare.llm import get_llm
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
@@ -708,3 +708,109 @@ def test_a_refused_booking_has_nothing_to_give_back(client, db):
     client.post("/analyses", json={"kind": "symptoms"})
     db.refund(db.jobs[0].id)
     assert db.used["analyses"] == 5
+
+
+@pytest.mark.parametrize(
+    ("born", "today", "years"),
+    [
+        (date(2008, 10, 17), date(2026, 10, 16), 17),  # the day before
+        (date(2008, 10, 17), date(2026, 10, 17), 18),  # the day of
+        # Born on 29 February: 18 on 1 March of a common year.
+        (date(2008, 2, 29), date(2026, 2, 28), 17),
+        (date(2008, 2, 29), date(2026, 3, 1), 18),
+    ],
+)
+def test_age_is_counted_in_whole_birthdays(born, today, years):
+    assert account.age(born, today) == years
+
+
+def ask_everything(client, job_id=None):
+    """The three gated routes: the status of each."""
+    calls = [
+        ("/analyses", {"kind": "symptoms"}),
+        ("/chat", {"routine_version": 1, "question": "Et en été ?"}),
+    ]
+    if job_id:
+        calls.append((f"/analyses/{job_id}/resume", {"products": {"Nivea": "x"}}))
+    return [client.post(p, json=b).status_code for p, b in calls]
+
+
+@pytest.mark.parametrize(
+    ("born", "today"),
+    [
+        (None, date(2026, 10, 17)),
+        (date(2008, 10, 18), date(2026, 10, 17)),  # 18 tomorrow
+        (date(2008, 2, 29), date(2026, 2, 28)),  # 18 on 1 March only
+    ],
+)
+def test_without_an_adult_birth_date_nothing_is_analysed_nor_spent(
+    client, db, llm, monkeypatch, born, today
+):
+    monkeypatch.setattr(account, "today", lambda: today)
+    seed(db, "Cleanser")
+    client.post("/analyses", json={"kind": "symptoms"})  # V1 analysed: the chat opens
+    seed(db, "Cleanser", "Nivea")
+    llm.unclear = {"Nivea": "ambigu"}
+    job = client.post("/analyses", json={"kind": "symptoms"}).json()  # V2 paused
+    db.born = born
+
+    assert ask_everything(client, job["id"]) == [422] * 3
+    assert db.used == {"analyses": 2, "chat_messages": 0}
+    assert [j.status for j in db.jobs] == ["done", "paused"]
+
+
+def test_on_their_18th_birthday_everything_opens(client, db, monkeypatch):
+    monkeypatch.setattr(account, "today", lambda: date(2026, 10, 17))
+    seed(db, "Cleanser")
+    db.born = date(2008, 10, 17)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert client.post("/chat", json={"routine_version": 1, "question": "Et ?"}).status_code == 200
+
+
+def test_the_birth_date_is_set_once_and_kept_even_under_18(client, db, monkeypatch):
+    monkeypatch.setattr(account, "today", lambda: date(2026, 10, 17))
+    db.born = None
+    seed(db, "Cleanser")
+    # Today too: the table's check counts in UTC, which is still yesterday in the small
+    # hours of Paris, and a newborn is never an account.
+    for born in ["2026-10-18", "2026-10-17", "1899-12-31", "1900-01-01"]:
+        assert client.put("/account/birth-date", json={"birth_date": born}).status_code == 422
+    assert db.born is None
+
+    assert client.put("/account/birth-date", json={"birth_date": "2010-05-01"}).status_code == 204
+    assert client.put("/account/birth-date", json={"birth_date": "1990-05-01"}).status_code == 400
+    assert db.born == date(2010, 5, 1)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 422
+    assert client.get("/export").json()["birth_date"] == "2010-05-01"
+
+
+@pytest.mark.parametrize("born", [None, date(2010, 5, 1)])
+def test_health_data_is_kept_for_adults_only(client, db, born):
+    db.born = born
+    for body in [
+        {"symptoms": "plaques rouges"},
+        {"profile": "peau sensible"},
+        {"concerns": ["redness"]},
+    ]:
+        assert client.put("/context", json=body).status_code == 422
+    assert db.context() == ("", "", [])
+    # Emptying it stays possible.
+    assert client.put("/context", json={"symptoms": "", "profile": ""}).status_code == 204
+
+
+def test_a_session_without_an_account_keeps_its_context_until_it_declares_a_date(client, db):
+    db.anonymous, db.born = True, None
+    assert client.put("/context", json={"symptoms": "plaques rouges"}).status_code == 204
+    assert client.put("/account/birth-date", json={"birth_date": "2010-05-01"}).status_code == 204
+    # Declared under 18: what it saved before goes.
+    assert db.context() == ("", "", [])
+    db.born = date(2010, 5, 1)
+    assert client.put("/context", json={"symptoms": "plaques rouges"}).status_code == 422
+
+
+def test_a_minor_account_does_not_take_over_a_guest_profile(db):
+    guest = FakeDatabase()
+    guest.write_context("rougeurs", "peau mixte")
+    db.born = date(2010, 5, 1)
+    db.take_over(guest)
+    assert db.context() == ("", "", [])

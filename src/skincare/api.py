@@ -10,7 +10,7 @@ import threading
 import time
 from collections import deque
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 import sentry_sdk
@@ -22,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from skincare import chat, supa
+from skincare import account, chat, supa
 from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
@@ -301,6 +301,19 @@ class ResumeIn(BaseModel):
         return named
 
 
+class BirthDateIn(BaseModel):
+    # The table's check holds 1900 < date <= its own (UTC) day; today is refused too, since
+    # Paris is ahead of UTC and a newborn is never an account.
+    birth_date: date = Field(gt=date(1900, 1, 1))
+
+    @field_validator("birth_date")
+    @classmethod
+    def _past(cls, born: date) -> date:
+        if born >= account.today():
+            raise ValueError("Cette date de naissance n’est pas valable.")
+        return born
+
+
 class GuestIn(BaseModel):
     # The access token of the anonymous session that was open before signing in.
     guest_token: str = Field(min_length=1, max_length=4096)
@@ -393,7 +406,17 @@ def save_context(body: ContextIn, db: DB) -> None:
         raise CodedError(
             403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
         )
+    # Adults only. A session without an account may save it before declaring its date; a
+    # date under 18 then wipes it (Account.set_birth_date).
+    if has_any and not (db.anonymous and db.birth_date() is None):
+        db.refuse_under_18()
     db.write_context(body.symptoms, body.profile, list(dict.fromkeys(body.concerns)))
+
+
+@app.put("/account/birth-date", status_code=204)
+def set_birth_date(body: BirthDateIn, db: DB) -> None:
+    """Declared once, with the e-mail at account creation: 400 once set."""
+    db.set_birth_date(body.birth_date)
 
 
 @app.post("/account/take-over", status_code=204)
@@ -443,6 +466,8 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
+    # Adults only, by the declared birth date (docs/GUARDRAILS.md).
+    db.refuse_under_18()
     db.book("chat_messages")
     try:
         reply = chat.answer(

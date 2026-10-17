@@ -19,7 +19,8 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
   `PUT /routine` (un essai avec `trial`), `POST /routine/{n}/adopt`, `DELETE /routine/{n}`,
-  `PUT /context`, `POST /analyses`, `POST /chat`, `POST /products`, `DELETE /products`.
+  `PUT /context`, `POST /analyses`, `POST /chat`, `POST /products`, `DELETE /products`,
+  `PUT /account/birth-date` (une fois, avec l'e-mail à la création du compte).
   Suppression de compte :
   `rpc('delete_account')`.
 - **Les libellés viennent des données** (`Adjustment.when`, `Analysis.level`,

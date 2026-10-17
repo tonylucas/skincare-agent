@@ -11,10 +11,14 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { MinorScreen } from "@/components/account/MinorScreen";
+import { useProfile } from "@/hooks/useProfile";
 import { useThemePreference } from "@/hooks/useThemePreference";
+import { isMinor } from "@/lib/birthDate";
 import { queryClient } from "@/lib/queryClient";
 import { CaptchaProvider } from "@/lib/captcha";
 import { RoutineDraftProvider } from "@/lib/routineDraft";
@@ -60,6 +64,7 @@ export default function RootLayout() {
 function RootStack() {
   const { session, loading } = useSession();
   const { scheme } = useThemePreference();
+  const minor = isMinor(useProfile().data?.birth_date);
   if (loading) return null;
 
   // Keyed by account: an unsaved routine never carries over to another session.
@@ -83,6 +88,12 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      {/* Under 18 by the declared birth date: covers the whole app, the navigator stays mounted. */}
+      {session && minor ? (
+        <View className="absolute inset-0 bg-bg">
+          <MinorScreen />
+        </View>
+      ) : null}
     </RoutineDraftProvider>
   );
 }

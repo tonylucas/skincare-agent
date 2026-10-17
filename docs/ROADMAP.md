@@ -175,6 +175,10 @@ plutôt que sur une intuition.
       reste une analyse perdue, crédit rendu seulement si la clôture passe ; le chat
       (`POST /chat`) garde « La réponse a échoué » pour toute panne et ne rend pas le
       message (`refund_quota` ne connaît que les analyses).
+- [x] **Réservé aux 18 ans et plus** (TAC-173, 17/10/2026, détail dans docs/GUARDRAILS.md) :
+      date de naissance déclarée une fois avec l'e-mail, non modifiable ; analyse, chat
+      et données de santé refusés sans date d'adulte ; écran plein sans action sous 18
+      ans. Reste : la date est déclarative.
 
 ## Front V2 — Expo + NativeWind (en cours)
 
