@@ -626,6 +626,22 @@ ce qui suit.
       `latestByVersion`, `reviewBaseline` refait par Ma peau, Routine, Chat et l'écran
       d'analyse ; `chatThreads` ne recopie plus `latestByVersion`. Les écrans qui ne lisent
       que les versions (Compte, essai, brouillon) gardent `currentOf`.
+- [x] **La vie d'une analyse écrite une fois, dans `jobs.py`** (17/10/2026) : `start` et
+      `resume` portent les règles que les routes `POST /analyses` et `/resume` d'`api.py`
+      se partageaient en double (coupe-circuit, routine vide, analyse de référence d'une
+      revue), le job avant le crédit et la tâche de fond ; un refus est un
+      `account.Refused` que l'API rend tel quel. Testées sans HTTP (`test_jobs.py`).
+      Le quota (`Account.book`) sert aussi au chat, le coupe-circuit passe dans `llm.py`.
+      Une reprise de revue sans analyse de référence est désormais refusée (422), comme
+      un lancement.
+- [ ] **« Essai » et « version actuelle » déduits côté front** : le front n'en reçoit
+      pas le statut et le déduit (`currentOf`, version absente de `useRoutineVersions` ⇒
+      essai, à trois endroits). Les donner calculés par le serveur ; tester
+      `rename_product` en pgTAP (les tests Python passent par la copie Python).
+- [ ] **Règles recopiées entre Python et TypeScript** : `describe_symptoms` /
+      `describeSymptoms` (un libellé changé d'un seul côté affiche « Ce qui te gêne a
+      changé » à tort), `sameWeek`, `hasActiveProduct`, le délai de 10 min. Les envoyer
+      calculées par l'API.
 - [ ] **Ce qu'une écriture rend périmé, décidé par chaque hook** : `useRoutineWeek`,
       `versionMutations` (essai, adoption, suppression), `analysisJob` et `useProducts`
       choisissent chacun les requêtes à relire. Juste aujourd'hui ; si un oubli apparaît

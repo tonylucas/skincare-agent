@@ -36,6 +36,18 @@ def names_in(days: dict[str, DayRoutine]) -> set[str]:
     return {item.name for day in days.values() for moment in MOMENTS for item in day.items(moment)}
 
 
+class Refused(Exception):
+    """An action the app turns down, with the status and the message the person reads.
+
+    The HTTP status rides along so each refusal is written once, where its rule is; the
+    API only renders it. `code` tells apart the causes that share a status.
+    """
+
+    def __init__(self, status: int, message: str, code: str | None = None):
+        super().__init__(message)
+        self.status, self.message, self.code = status, message, code
+
+
 class Account(ABC):
     """Every read and write of one account."""
 
@@ -203,6 +215,23 @@ class Account(ABC):
         """Today's per-account ceiling for each kind, for display only."""
 
     # == rules, written once on top of the storage methods ==============================
+    def book(self, kind: str) -> None:
+        """Spend one unit of quota, or refuse with the reason the app shows."""
+        reason = self.consume(kind)
+        if reason == "global":
+            # 503 like the kill switch; the code lets the front tell a busy day from a pause.
+            raise Refused(
+                503,
+                "Le service gratuit a atteint sa limite du jour. Reviens demain.",
+                "service_busy",
+            )
+        if reason != "ok":
+            noun = "analyses" if kind == "analyses" else "messages"
+            raise Refused(
+                429,
+                f"Limite de {self.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain.",
+            )
+
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
         return self.current_version() or RoutineVersion(version=1)
