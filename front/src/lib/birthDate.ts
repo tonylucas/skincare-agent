@@ -19,3 +19,14 @@ export function birthDateIso({ day, month, year }: BirthDateInput): string | nul
 export function formatBirthDate(iso: string): string {
   return iso.split("-").reverse().join("/");
 }
+
+/**
+ * Under 18 on `today` (local calendar): hides analysis, trial and chat. Display only: the
+ * API refuses them on its own (docs/GUARDRAILS.md). False while the date is unknown.
+ */
+export function isMinor(iso: string | null | undefined, today = new Date()): boolean {
+  if (!iso) return false;
+  const [y, m, d] = iso.split("-").map(Number);
+  const birthdayPassed = today.getMonth() + 1 > m || (today.getMonth() + 1 === m && today.getDate() >= d);
+  return today.getFullYear() - y - (birthdayPassed ? 0 : 1) < 18;
+}

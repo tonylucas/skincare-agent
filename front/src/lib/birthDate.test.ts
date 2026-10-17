@@ -1,4 +1,4 @@
-import { birthDateIso, formatBirthDate } from "./birthDate";
+import { birthDateIso, formatBirthDate, isMinor } from "./birthDate";
 
 test("only a date of the calendar is sent", () => {
   expect(birthDateIso({ day: "17", month: "5", year: "1990" })).toBe("1990-05-17");
@@ -13,4 +13,12 @@ test("only a date of the calendar is sent", () => {
 
 test("the account shows it the French way", () => {
   expect(formatBirthDate("1990-05-17")).toBe("17/05/1990");
+});
+
+test("isMinor turns false on the 18th birthday", () => {
+  const today = new Date(2026, 9, 17);
+  expect(isMinor("2008-10-18", today)).toBe(true);
+  expect(isMinor("2008-10-17", today)).toBe(false);
+  expect(isMinor("1990-05-17", today)).toBe(false);
+  expect(isMinor(null, today)).toBe(false);
 });

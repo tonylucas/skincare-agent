@@ -22,7 +22,7 @@ import { useUndo } from "@/components/UndoToast";
 import { useLaunchAnalysis } from "@/hooks/analysisRun";
 import { hasActiveProduct, latestAnalysis } from "@/hooks/homeSummary";
 import { useOwnedProducts } from "@/hooks/useProducts";
-import { useProfile } from "@/hooks/useProfile";
+import { useIsMinor, useProfile } from "@/hooks/useProfile";
 import { useRoutineState } from "@/hooks/routineState";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { DAYS } from "@/lib/days";
@@ -37,6 +37,8 @@ export default function Routine() {
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const { analyses } = useRoutineState();
   const profile = useProfile();
+  // Under 18: no trial nor analysis offered (the API refuses them anyway).
+  const minor = useIsMinor();
   const owned = useOwnedProducts();
   // An unsaved draft (one left in another tab, or a save that failed) keeps the editor open.
   const [editing, setEditing] = useState(false);
@@ -143,7 +145,7 @@ export default function Routine() {
       footer={
         <>
           {undo.toast}
-          {editor ? null : (
+          {editor || minor ? null : (
             <Button label="Essayer un changement" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
           )}
         </>
@@ -189,7 +191,7 @@ export default function Routine() {
         onClose={closeHistory}
       />
       {/* The analysis starts from what is observed, and needs a product to look at; else Ma peau asks first. */}
-      {saved && observed && hasActiveProduct(current) ? (
+      {saved && observed && hasActiveProduct(current) && !minor ? (
         <AnalyseOfferSheet saved={saved} onAnalyse={() => launch("symptoms")} onClose={() => setSaved(null)} />
       ) : null}
       {cancelling ? (

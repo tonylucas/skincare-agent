@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./Icon";
 const TAB_ICONS: Record<string, IconName> = { index: "skin", routine: "routine", chat: "chat" };
 
 /** The mockup's .tabbar: Ma peau, Routine, Chat. Labels come from each screen's title. */
-export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function TabBar({ state, descriptors, navigation, hidden = [] }: BottomTabBarProps & { hidden?: string[] }) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -16,6 +16,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       style={{ paddingBottom: Math.max(insets.bottom, 8) }}
     >
       {state.routes.map((route, index) => {
+        if (hidden.includes(route.name)) return null;
         const on = state.index === index;
         const label = descriptors[route.key].options.title ?? route.name;
         const color = on ? "text-ink" : "text-ink3";
