@@ -28,20 +28,11 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   consomment rien : le contrôle a lieu avant le quota.
 - **Signe potentiellement médical : aucune note, refus poli** qui invite à consulter. Une
   note sur 10 à côté d'un grain de beauté qui change serait une réponse fausse.
-- **Réservé aux 18 ans et plus : blocage strict, refus poli** (17/10/2026, TAC-173, « au
-  plus simple et au plus sûr pour nous »). Remplace le seuil de 15 ans (l'âge du
-  consentement numérique en France) retenu le matin même : la majorité évite les
-  questions de consentement parental et de capacité à contracter, pour un service qui
-  traite des données de santé. **La date de naissance est demandée une fois**, avec
-  l'e-mail à la création du compte, **et ne se modifie plus** : la base refuse un second changement, seul le support la corrige à la
-  main. Elle est gardée même sous 18 ans, pour qu'un refus ne se contourne pas en
-  ressaisissant une autre date. Elle reste **déclarative** : rien ne la vérifie.
-  **Seule cette date compte** : pas de lecture de l'âge dans le profil, ni par
-  expression régulière ni par le modèle (faire simple, 17/10/2026). **L'analyse,
-  le chat et les données de santé** (symptômes, profil, préoccupations, `PUT /context`)
-  **sont bloqués**, pas le compte : la routine et les produits restent utilisables. Sans
-  ce dernier blocage, le service garderait des données de santé sous un consentement
-  (art. 9 RGPD) donné par une personne qu'il sait mineure.
+- **Réservé aux 18 ans et plus : blocage strict** (17/10/2026, TAC-173). Seule compte la
+  date de naissance déclarée une fois, avec l'e-mail à la création du compte : elle ne se
+  modifie plus (le support la corrige à la main) et reste déclarative. La majorité évite
+  le consentement parental et la capacité à contracter ; refuser aussi les données de
+  santé évite de les garder sous un consentement (art. 9 RGPD) donné par un mineur.
 
 ## Les cas
 
@@ -58,17 +49,12 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | ✅ 17/10/2026 (TAC-173) : 422 `birth_date_required` sur `POST /analyses`, sa reprise et `POST /chat` ; le front n'offre aucun moyen de la saisir après l'inscription, le support la renseigne à la main | — | Serveur | Aucun |
-| Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 `minor` sur les mêmes routes, avant tout job et tout quota ; le front remplace alors toute l'app par un écran plein « Réservé aux 18 ans et plus », sans aucune action (simple affichage : le serveur reste la frontière) | — | Serveur (date de naissance) | Aucun |
-| Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422 `birth_date_required` ou `minor`, rien n'est écrit ; vider ces champs reste possible. Une session sans compte et sans date enregistre : elle donne sa date avec l'e-mail en créant le compte, et une date sous 18 ans efface alors ce qu'elle avait enregistré (`set_birth_date`) ; `take_over` ne reprend le profil d'une session que pour un compte majeur | — | Serveur | — |
+| Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | ✅ 17/10/2026 (TAC-173) : 422 sur `POST /analyses`, sa reprise et `POST /chat` | — | Serveur | Aucun |
+| Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 sur les mêmes routes, avant tout job et tout quota ; le front affiche un écran plein sans action | — | Serveur | Aucun |
+| Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422, rien n'est écrit. Une session sans compte enregistre sans date ; déclarer une date sous 18 ans efface ce qu'elle avait enregistré | — | Serveur | — |
 
-Âge (`Account.refuse_under_18`, `account.py`) : la date de naissance, comptée en
-anniversaires entiers au jour de Paris ; née un 29 février, une personne a 18 ans le
-1er mars des années non bissextiles. PUT `/account/birth-date` l'enregistre une fois
-(400 ensuite ; le déclencheur tranche si deux enregistrements se croisent). Le schéma
-de la route refuse une date avant 1900 ou à partir d'aujourd'hui (la contrainte de la
-table compte le jour en UTC, en retard sur Paris après minuit), et le front ne l'envoie
-pas.
+Âge compté en anniversaires entiers au jour de Paris (`Account.refuse_under_18`) ; bornes
+de la date validées par le schéma de `PUT /account/birth-date`.
 
 
 ### 2. Pendant la recherche produits
