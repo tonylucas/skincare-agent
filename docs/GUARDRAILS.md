@@ -12,7 +12,7 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
    trop long, rien n'a changé) et **n'appelle pas l'agent pour rien** : pas de crédit
    consommé, pas d'appel au modèle, réponse instantanée.
 2. **Le serveur**, avant de débiter le quota, **refait les contrôles qui engagent le coût
-   ou la loi** (vide, longueur, âge écrit en clair). Un contrôle du front améliore
+   ou la loi** (vide, longueur, âge). Un contrôle du front améliore
    l'expérience, il ne protège rien : il se contourne. Front (Expo) et serveur (l'API)
    sont séparés : c'est à l'API de refaire ces contrôles.
 3. **Le modèle**, pendant l'appel qu'il fait déjà : la recherche produit interroge le
@@ -28,11 +28,19 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   consomment rien : le contrôle a lieu avant le quota.
 - **Signe potentiellement médical : aucune note, refus poli** qui invite à consulter. Une
   note sur 10 à côté d'un grain de beauté qui change serait une réponse fausse.
-- **Mineur de moins de 15 ans : blocage strict, refus poli.** 15 ans est l'âge du
-  consentement numérique en France, et le service traite des données de santé. On ne peut
-  le savoir que si la personne l'écrit. **Seuls l'analyse et le chat sont bloqués**, pas
-  le compte (17/10/2026, TAC-173) : la routine et le profil restent consultables et
-  modifiables, ce qui permet aussi de corriger une erreur de saisie.
+- **Réservé aux 18 ans et plus : blocage strict, refus poli** (17/10/2026, TAC-173, « au
+  plus simple et au plus sûr pour nous »). Remplace le seuil de 15 ans (l'âge du
+  consentement numérique en France) retenu le matin même : la majorité évite les
+  questions de consentement parental et de capacité à contracter, pour un service qui
+  traite des données de santé. **La date de naissance est demandée une fois**, à la
+  création du compte (ou à la première analyse d'un compte plus ancien), **et ne se
+  modifie plus** : la base refuse un second changement, seul le support la corrige à la
+  main. Elle est gardée même sous 18 ans, pour qu'un refus ne se contourne pas en
+  ressaisissant une autre date. Elle reste **déclarative** : rien ne la vérifie.
+  L'expression régulière sur le profil n'est plus qu'un **filet** (un profil se
+  réécrit) ; le filet du modèle (« je suis en 4e ») attend toujours TAC-171. **Seuls
+  l'analyse et le chat sont bloqués**, pas le compte : la routine et les produits restent
+  utilisables.
 
 ## Les cas
 
@@ -49,16 +57,23 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Âge de moins de 15 ans écrit en clair dans le profil (« 14 ans », « j'ai 13 ans ») | ✅ 17/10/2026 (TAC-173) : `POST /analyses`, sa reprise et `POST /chat` répondent 422 `minor` avant le quota ; le front affiche le refus à la place du lancement de l'analyse et au-dessus du champ du chat | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
+| Pas de date de naissance (compte ouvert avant le 17/10/2026, ou dernière étape de l'inscription sautée) | ✅ 17/10/2026 (TAC-173) : 422 `birth_date_required` sur `POST /analyses`, sa reprise et `POST /chat` ; le front demande la date à cet endroit, puis relance | — | Serveur | Aucun |
+| Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 `minor` sur les mêmes routes, avant tout job et tout quota ; le front affiche « Réservé aux 18 ans et plus » à la place du lancement de l'analyse, et dans le fil du chat | — | Serveur (date de naissance) | Aucun |
+| Âge de moins de 18 ans écrit en clair dans le profil (« 16 ans », « j'ai 17 ans ») d'un compte déclaré majeur | ✅ 17/10/2026 (TAC-173) : même refus `minor`, après le contrôle de la date | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
 
-Lecture de l'âge (`MINOR_AGE` dans `api.py`, testée sur une liste de phrases) : un
-nombre de 1 à 14 suivi de « ans » après « j'ai » (« j'ai eu »), « âge : » ou « âgé(e)
-de », ou seul en début de ligne et suivi d'une fin de proposition (« 14 ans, peau
+Âge (`Account.refuse_minor`, `account.py`) : la date de naissance d'abord, comptée en
+anniversaires entiers au jour de Paris ; née un 29 février, une personne a 18 ans le
+1er mars des années non bissextiles. PUT `/account/birth-date` l'enregistre une fois
+(409 ensuite, 422 avant 1900 ou dans le futur).
+
+Lecture de l'âge dans le profil (`MINOR_AGE`, testée sur une liste de phrases) : un
+nombre de 1 à 17 suivi de « ans » après « j'ai » (« j'ai eu »), « âge : » ou « âgé(e)
+de », ou seul en début de ligne et suivi d'une fin de proposition (« 16 ans, peau
 mixte »). Apostrophes droites et courbes. **« Je vais avoir », « j'ai bientôt » et « j'ai
-presque » bloquent jusqu'à 15** : c'est avoir 14 ans ou moins aujourd'hui. Pas bloqués :
+presque » bloquent jusqu'à 18** : c'est avoir 17 ans ou moins aujourd'hui. Pas bloqués :
 les durées et l'âge d'un autre (« depuis 14 ans », « depuis l'âge de 12 ans », « ma fille
 de 12 ans », « il y a 10 ans », « 14 ans de routine », « quand j'avais 14 ans »,
-« Rosacée : 5 ans », « acné (2 ans) », « depuis 2-3 ans »), 15 ans et plus. Un âge seul
+« Rosacée : 5 ans », « acné (2 ans) », « depuis 2-3 ans »), 18 ans et plus. Un âge seul
 au milieu d'une ligne (« Fille, 14 ans. ») n'est **pas** lu : la même forme est le plus
 souvent une durée, et bloquer un adulte à tort coûte plus qu'attendre le filet du modèle.
 Le chat ne contrôle que le profil actuel, pas celui gardé avec l'analyse : corriger son
@@ -84,7 +99,7 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | --- | --- | --- | --- | --- |
 | Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) | — | Service (filtre Azure) | **Perdu** |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
-| **Mineur de moins de 15 ans**, formulé autrement qu'en chiffres (« je suis en 4e ») | Rien : attend le champ de refus de l'analyse (TAC-171) | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
+| **Mineur de moins de 18 ans** déclaré majeur, l'âge formulé autrement qu'en chiffres (« je suis en 4e ») | Rien : attend le champ de refus de l'analyse (TAC-171) | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Cadrée par `<<< >>>`, mais le modèle peut produire une réponse incohérente | Même refus poli que le hors sujet | Modèle (analyse) | À trancher |
 

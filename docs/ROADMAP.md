@@ -175,13 +175,18 @@ plutôt que sur une intuition.
       reste une analyse perdue, crédit rendu seulement si la clôture passe ; le chat
       (`POST /chat`) garde « La réponse a échoué » pour toute panne et ne rend pas le
       message (`refund_quota` ne connaît que les analyses).
-- [x] **Moins de 15 ans : refus avant l'analyse** (TAC-173, 17/10/2026). Un âge sous
-      15 ans écrit en chiffres dans le profil (« j'ai 14 ans », « 13 ans, peau grasse »)
-      refuse `POST /analyses`, sa reprise et `POST /chat` (422 `minor`) avant le quota ;
-      le front montre le refus à la place du lancement de l'analyse, et dans le fil du chat. Seuls
-      l'analyse et le chat sont bloqués, pas le compte. Reste : le filet du modèle pour un
-      âge formulé autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne
-      (« Fille, 14 ans. »), avec le champ de refus de TAC-171.
+- [x] **Réservé aux 18 ans et plus** (TAC-173, 17/10/2026 ; le seuil de 15 ans du matin
+      est abandonné, voir docs/GUARDRAILS.md). La date de naissance est demandée une fois,
+      au dernier pas de la création du compte, et ne se modifie plus
+      (`profiles.birth_date`, un déclencheur refuse un second changement ;
+      `PUT /account/birth-date`, 409 ensuite). `POST /analyses`, sa reprise et
+      `POST /chat` répondent 422 `birth_date_required` sans date (le front la demande là
+      puis relance), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
+      18 ans, avant tout job ou quota. Gardée même sous 18 ans, reprise d'une session sans
+      compte, dans l'export, mentionnée dans la politique de confidentialité. Compte
+      l'affiche en lecture seule. Reste : le filet du modèle pour un âge formulé
+      autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne (« Fille,
+      14 ans. »), avec le champ de refus de TAC-171 ; la date reste déclarative.
 
 ## Front V2 — Expo + NativeWind (en cours)
 
