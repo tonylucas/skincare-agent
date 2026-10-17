@@ -57,9 +57,10 @@ def start(db: Account, kind: str, routine_version: int | None, llm, later: Later
     try:
         db.book("analyses")
     except Exception as refusal:
-        # Closed at once, or the account stays blocked until the stale check frees it.
+        # Closed at once, or the account stays blocked until the stale check frees it. A
+        # refusal booked nothing to give back; a booking whose answer was lost did.
         try:
-            db.fail_job(job.id, getattr(refusal, "message", FAILED))
+            fail(db, job.id, getattr(refusal, "message", FAILED))
         except Exception:
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")

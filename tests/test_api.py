@@ -687,6 +687,21 @@ def test_an_orphan_job_gives_its_credit_back(client, db):
     assert db.used["analyses"] == 1
 
 
+def test_a_booking_whose_answer_is_lost_gives_its_credit_back(client, db, monkeypatch):
+    seed(db, "Cleanser")
+    consume = db.consume
+
+    def lost(kind):
+        consume(kind)  # committed, then the response never arrives
+        raise httpx.ReadTimeout("lost")
+
+    monkeypatch.setattr(db, "consume", lost)
+    with pytest.raises(httpx.ReadTimeout):
+        client.post("/analyses", json={"kind": "symptoms"})
+    assert db.jobs[0].status == "failed"
+    assert db.used["analyses"] == 0
+
+
 def test_a_refused_booking_has_nothing_to_give_back(client, db):
     seed(db, "Cleanser")
     db.used["analyses"] = 5
