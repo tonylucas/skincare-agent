@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(30);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -238,6 +238,24 @@ select ok(
     exists(select 1 from pg_publication_tables
            where pubname = 'supabase_realtime' and tablename = 'analysis_jobs'),
     'analysis_jobs is published to Realtime'
+);
+
+-- == a paused analysis (TAC-181), on B: A is gone ====================================
+select throws_ok(
+    $$insert into public.analysis_jobs (user_id, kind, routine_version, status)
+      values ('00000000-0000-0000-0000-00000000000b', 'symptoms', 1, 'paused')$$,
+    '23505', null,
+    'a paused job holds the account''s one analysis like a running one'
+);
+select public.remove_product('00000000-0000-0000-0000-00000000000b', 2, 'Sérum');
+select isnt_empty(
+    $$select 1 from public.routine_items where user_id = '00000000-0000-0000-0000-00000000000b'$$,
+    'remove_product leaves the other versions'
+);
+select public.remove_product('00000000-0000-0000-0000-00000000000b', 1, 'Sérum');
+select is_empty(
+    $$select 1 from public.routine_items where user_id = '00000000-0000-0000-0000-00000000000b'$$,
+    'and takes the product off its version'
 );
 
 select * from finish();

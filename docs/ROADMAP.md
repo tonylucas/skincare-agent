@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 15/10/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 17/10/2026).
 
 ## Contrainte structurante
 
@@ -149,6 +149,15 @@ plutôt que sur une intuition.
       inapproprié, pannes de service. Liste complète, décisions et ordre de mise en œuvre
       dans [GUARDRAILS.md](GUARDRAILS.md). Principe : le front évite d'appeler l'agent pour
       rien, le serveur refait les contrôles qui engagent le coût ou la loi.
+- [x] **Produit introuvable ou ambigu : analyse en pause** (TAC-181, 17/10/2026). La
+      recherche classe chaque produit (`category`) ; au moins un `ambigu` ou
+      `introuvable` arrête le job avant le diagnostic (`status = 'paused'`,
+      `pending_products`). La personne écrit le nom complet ou retire le produit, sur la
+      même version (`rename_product`, `remove_product`), puis `POST /analyses/{id}/resume`
+      relance le même job sans crédit ; il peut se remettre en pause. Quitter l'écran
+      abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
+      Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
+      jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
 
 ## Front V2 — Expo + NativeWind (en cours)
 

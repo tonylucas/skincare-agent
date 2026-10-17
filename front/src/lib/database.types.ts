@@ -102,10 +102,12 @@ export type Database = {
           finished_at: string | null
           id: string
           kind: string
+          pending_products: Json
           products_done: number
           products_total: number
           routine_version: number
           stage: number
+          started_at: string
           status: string
           user_id: string
         }
@@ -116,10 +118,12 @@ export type Database = {
           finished_at?: string | null
           id?: string
           kind: string
+          pending_products?: Json
           products_done?: number
           products_total?: number
           routine_version: number
           stage?: number
+          started_at?: string
           status?: string
           user_id: string
         }
@@ -130,10 +134,12 @@ export type Database = {
           finished_at?: string | null
           id?: string
           kind?: string
+          pending_products?: Json
           products_done?: number
           products_total?: number
           routine_version?: number
           stage?: number
+          started_at?: string
           status?: string
           user_id?: string
         }
@@ -610,6 +616,10 @@ export type Database = {
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
       delete_account: { Args: never; Returns: undefined }
+      remove_product: {
+        Args: { p_name: string; p_user_id: string; p_version: number }
+        Returns: undefined
+      }
       rename_product: {
         Args: {
           p_new: string

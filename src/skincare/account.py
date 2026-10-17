@@ -22,6 +22,7 @@ from skincare.models import (
     ChatMessage,
     Conversation,
     DayRoutine,
+    PendingProduct,
     RoutineVersion,
     Store,
 )
@@ -88,6 +89,12 @@ class Account(ABC):
         where `new` is already, `old` is dropped. Mes produits shows the name found; a
         trial still holding the typed one shows it through `products_in_use`."""
 
+    @abstractmethod
+    def remove_product(self, version: int, name: str) -> None:
+        """Off the version and Mes produits, at once, keeping the version: a name typed by
+        mistake, not a routine change. A trial still holding it shows it through
+        `products_in_use`."""
+
     # -- "Mes produits": the account's product list, beyond any version -----------
     @abstractmethod
     def own_product(self, name: str, key: str | None = None) -> None:
@@ -132,7 +139,10 @@ class Account(ABC):
     # -- analysis jobs -----------------------------------------------------------------
     @abstractmethod
     def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
-        """A running job, or None when this account already has one running."""
+        """A running job, or None when this account already has one running or paused."""
+
+    @abstractmethod
+    def job(self, job_id: str) -> AnalysisJob | None: ...
 
     @abstractmethod
     def progress_job(self, job_id: str, progress: dict) -> None:
@@ -149,6 +159,18 @@ class Account(ABC):
     @abstractmethod
     def fail_stale_jobs(self, before: datetime, error: str) -> bool:
         """Fail this account's running jobs started before `before`; True if any was."""
+
+    @abstractmethod
+    def pause_job(self, job_id: str, products: list[PendingProduct]) -> None:
+        """Only a running job: it waits for these products to be named precisely."""
+
+    @abstractmethod
+    def resume_job(self, job_id: str) -> AnalysisJob | None:
+        """A paused job back to running, its progress reset; None unless it was paused."""
+
+    @abstractmethod
+    def abandon_jobs(self, job_id: str | None = None) -> None:
+        """This paused job, or every paused one of the account, left for good."""
 
     # -- product research cache, shared by every account --------------------------------
     @abstractmethod

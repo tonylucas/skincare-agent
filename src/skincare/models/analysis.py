@@ -17,6 +17,13 @@ class ProductInfo(BaseModel):
     """What the agent found online about one product."""
 
     name: str
+    # TAC-174 adds the other categories (other cosmetics, medicines, not a cosmetic).
+    category: Literal["soin", "ambigu", "introuvable"] = Field(
+        "soin",
+        description="« introuvable » si aucune source ne décrit ce produit précis ; "
+        "« ambigu » si le libellé peut désigner plusieurs produits (une marque ou une gamme "
+        "sans le produit précis) ; « soin » sinon.",
+    )
     key_ingredients: list[str] = Field(default_factory=list)
     notes: str = ""
     sources: list[str] = Field(default_factory=list)

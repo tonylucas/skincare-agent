@@ -12,6 +12,7 @@ import { FirstAdjustment } from "@/components/home/FirstAdjustment";
 import { HomeEmpty } from "@/components/home/HomeEmpty";
 import { HomeFooter } from "@/components/home/HomeFooter";
 import { FailedAnalysis } from "@/components/home/FailedAnalysis";
+import { PausedAnalysis } from "@/components/home/PausedAnalysis";
 import { LatestAnalysis } from "@/components/home/LatestAnalysis";
 import { ObservedRow } from "@/components/home/ObservedRow";
 import { UnsavedRoutine } from "@/components/home/UnsavedRoutine";
@@ -108,7 +109,7 @@ export default function Home() {
         upToDate={!!latest && !change}
         change={change}
         onAnalyse={analyse}
-        running={status === "running"}
+        running={status === "running" || status === "paused"}
         onResume={() => job && router.push(jobHref(job))}
       />
     ) : (
@@ -126,6 +127,10 @@ export default function Home() {
       contentClassName={latest ? "gap-4 pt-1" : "gap-5 pt-9"}
     >
       <UnsavedRoutine />
+      {/* Paused while the person was elsewhere ("Continuer en arrière-plan"): it waits for them. */}
+      {job && status === "paused" ? (
+        <PausedAnalysis count={job.pending_products.length} onOpen={() => router.push(jobHref(job))} />
+      ) : null}
       {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
       {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
         <FailedAnalysis error={job.error} onRetry={analyse} />

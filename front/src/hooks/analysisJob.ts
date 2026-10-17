@@ -15,7 +15,7 @@ const STALE_AFTER_MS = 10 * 60_000;
  */
 export function jobStatus(job: AnalysisJob | null | undefined, now = Date.now()): AnalysisJob["status"] | null {
   if (!job) return null;
-  if (job.status === "running" && now - Date.parse(job.created_at) > STALE_AFTER_MS) return "failed";
+  if (job.status === "running" && now - Date.parse(job.started_at) > STALE_AFTER_MS) return "failed";
   return job.status;
 }
 
@@ -24,7 +24,7 @@ export async function fetchLatestJob(queryClient: QueryClient): Promise<Analysis
   const { data, error } = await supabase
     .from("analysis_jobs")
     .select(
-      "id, kind, status, routine_version, error, analysis_id, created_at, finished_at, stage, products_done, products_total",
+      "id, kind, status, routine_version, error, analysis_id, created_at, started_at, finished_at, stage, products_done, products_total, pending_products",
     )
     .order("created_at", { ascending: false })
     .limit(1)

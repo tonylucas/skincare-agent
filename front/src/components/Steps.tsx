@@ -6,12 +6,17 @@ import { Text } from "./Text";
 export type Step = {
   label: string;
   caption?: string;
-  state: "todo" | "current" | "done";
+  state: "todo" | "current" | "done" | "paused";
   /** A link at the end of the row, e.g. "Voir" or "Modifier". */
   action?: { label: string; onPress: () => void };
 };
 
-const STATE_WORDS: Record<Step["state"], string> = { todo: "à venir", current: "en cours", done: "terminée" };
+const STATE_WORDS: Record<Step["state"], string> = {
+  todo: "à venir",
+  current: "en cours",
+  done: "terminée",
+  paused: "à compléter",
+};
 
 /** The mockup's .steps: numbered stages of a running analysis. */
 export function Steps({ steps }: { steps: readonly Step[] }) {
@@ -26,7 +31,7 @@ export function Steps({ steps }: { steps: readonly Step[] }) {
           >
             <Marker index={i + 1} state={step.state} />
             <View className="flex-1">
-              <Text tone={step.state === "todo" ? "ink2" : "ink"} strong={step.state === "current"}>
+              <Text tone={step.state === "todo" ? "ink2" : "ink"} strong={step.state === "current" || step.state === "paused"}>
                 {step.label}
               </Text>
               {step.caption ? (
@@ -59,6 +64,13 @@ function Marker({ index, state }: { index: number; state: Step["state"] }) {
     return (
       <View className="h-[30px] w-[30px] items-center justify-center rounded-full bg-high-soft">
         <Icon name="check" size={16} className="text-high" />
+      </View>
+    );
+  }
+  if (state === "paused") {
+    return (
+      <View className="h-[30px] w-[30px] items-center justify-center rounded-full border-[1.5px] border-accent bg-accent-soft">
+        <Icon name="pause" size={16} className="text-accent" />
       </View>
     );
   }

@@ -293,6 +293,20 @@ class AnalysisIn(BaseModel):
     routine_version: int | None = None
 
 
+class ResumeIn(BaseModel):
+    # Each product the paused job asks about, by the name typed: its full name, or None to
+    # take it off the routine.
+    products: dict[str, Annotated[str, Field(max_length=MAX_NAME)] | None]
+
+    @field_validator("products")
+    @classmethod
+    def _named(cls, products: dict[str, str | None]) -> dict[str, str | None]:
+        named = {old: new.strip() if new is not None else None for old, new in products.items()}
+        if any(new is not None and new in ("", old) for old, new in named.items()):
+            raise ValueError("Écris le nom complet de chaque produit, ou retire-le.")
+        return named
+
+
 class GuestIn(BaseModel):
     # The access token of the anonymous session that was open before signing in.
     guest_token: str = Field(min_length=1, max_length=4096)
@@ -440,10 +454,62 @@ def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks)
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")
         raise
+    _run_later(db, job, version, baseline, llm, background)
+    return job
+
+
+def _run_later(db, job, version, baseline, llm, background: BackgroundTasks) -> None:
     note, profile, concerns = db.context()
     symptoms = describe_symptoms(concerns, note)
     background.add_task(jobs.run, db, job.id, version, symptoms, profile, baseline, llm)
+
+
+@app.post("/analyses/{job_id}/resume", status_code=202)
+def resume(
+    job_id: str, body: ResumeIn, db: Member, llm: LLM, background: BackgroundTasks
+) -> AnalysisJob:
+    """Resume a paused analysis once its unclear products are named or removed: no new
+    credit, the one booked at the start covers it. It may pause again."""
+    if supa.paused():
+        raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
+    job = db.job(job_id)
+    if job is None:
+        raise HTTPException(404, "Analyse introuvable.")
+    if job.status != "paused":
+        raise HTTPException(409, "Cette analyse n'est plus en pause.")
+    if set(body.products) != {p.name for p in job.pending_products}:
+        raise HTTPException(422, "Précise chaque produit avant de reprendre l'analyse.")
+    version = db.version(job.routine_version)
+    if version is None:
+        raise HTTPException(404, "Version introuvable.")
+    removed = {old for old, new in body.products.items() if new is None}
+    if set(version.products()) <= removed:
+        raise HTTPException(422, "Ajoute au moins un produit actif à ta routine.")
+    # Claimed first: of two resumes racing, only one edits the version and runs.
+    job = db.resume_job(job_id)
+    if job is None:
+        raise HTTPException(409, "Cette analyse n'est plus en pause.")
+    try:
+        # On the same version, like the renames an analysis applies: a name typed wrong
+        # is fixed, the routine itself does not change.
+        for old, new in body.products.items():
+            if new is None:
+                db.remove_product(job.routine_version, old)
+            else:
+                db.rename_product(job.routine_version, old, new)
+        version = db.version(job.routine_version)
+    except Exception:
+        db.fail_job(job_id, jobs.FAILED)
+        raise
+    baseline = db.review_baseline() if job.kind == "review" else None
+    _run_later(db, job, version, baseline, llm, background)
     return job
+
+
+@app.post("/analyses/{job_id}/abandon", status_code=204)
+def abandon(job_id: str, db: DB) -> None:
+    """Leave a paused analysis: its credit is not given back, the research was paid for."""
+    db.abandon_jobs(job_id)
 
 
 @app.post("/chat")

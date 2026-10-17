@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { AnalysisError } from "@/components/analysis/AnalysisError";
 import { AnalysisLoading } from "@/components/analysis/AnalysisLoading";
+import { AnalysisPaused } from "@/components/analysis/AnalysisPaused";
 import { AnalysisWaiting } from "@/components/analysis/AnalysisWaiting";
 import { Screen } from "@/components/Screen";
 import { jobStatus, useLatestJob } from "@/hooks/analysisJob";
@@ -44,12 +45,13 @@ export function AnalysisRun({ id }: { id: string }) {
     return <AnalysisError error={latest.error} meta="Analyse" onRetry={() => latest.refetch()} />;
   }
   // Not the latest job any more (or never this account's): Ma peau shows the current state.
-  if (!job || status === "done") return <Redirect href="/" />;
+  if (!job || status === "done" || status === "abandoned") return <Redirect href="/" />;
   const meta = runMeta(job.kind, job.routine_version);
   if (status === "failed") {
     const error = new Error(job.error ?? "Réessaie dans un instant.");
     return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind)} />;
   }
+  if (status === "paused") return <AnalysisPaused job={job} meta={trial ? "Essai comparé à ta routine actuelle" : meta} />;
   return (
     <AnalysisWaiting
       kind={job.kind}

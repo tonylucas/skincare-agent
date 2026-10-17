@@ -27,7 +27,7 @@ from skincare.models.common import (
     Moment,
     describe_symptoms,
 )
-from skincare.models.job import AnalysisJob
+from skincare.models.job import AnalysisJob, PendingProduct
 from skincare.models.routine import DayRoutine, RoutineItem, RoutineVersion
 from skincare.models.store import Store
 
@@ -52,6 +52,7 @@ __all__ = [
     "Day",
     "DayRoutine",
     "Moment",
+    "PendingProduct",
     "Priority",
     "ProductInfo",
     "RoutineItem",
