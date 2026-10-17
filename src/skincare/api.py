@@ -193,10 +193,14 @@ def get_db(request: Request, authorization: Annotated[str, Header()] = "") -> Ac
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(401, "Connexion requise.")
     try:
-        return supa.from_access_token(token)
+        db = supa.from_access_token(token)
     except Exception:
         logger.info("Jeton d'accès refusé.", exc_info=True)
         raise HTTPException(401, "Session expirée, reconnecte-toi.") from None
+    # The account id only, set explicitly (user_info stays off: no IP, no email): the
+    # same id as the Langfuse traces, to go from an error to the person's analyses.
+    sentry_sdk.set_user({"id": db.user_id})
+    return db
 
 
 def get_account(db: Annotated[Account, Depends(get_db)]) -> Account:
