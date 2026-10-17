@@ -877,3 +877,28 @@ def test_an_anonymous_session_declares_it_and_the_account_takes_it_over(client, 
     other.born = date(2010, 1, 1)
     other.take_over(account_db)
     assert other.birth_date() == date(2010, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("born", "code"), [(None, "birth_date_required"), (date(2010, 5, 1), "minor")]
+)
+def test_health_data_is_kept_for_adults_only(client, db, born, code):
+    db.born = born
+    for body in [
+        {"symptoms": "plaques rouges"},
+        {"profile": "peau sensible"},
+        {"concerns": ["redness"]},
+    ]:
+        response = client.put("/context", json=body)
+        assert (response.status_code, response.json()["code"]) == (422, code)
+    assert db.context() == ("", "", [])
+    # Emptying it stays possible.
+    assert client.put("/context", json={"symptoms": "", "profile": ""}).status_code == 204
+
+
+def test_a_minor_account_does_not_take_over_a_guest_profile(db):
+    guest = FakeDatabase()
+    guest.write_context("rougeurs", "peau mixte")
+    db.born = date(2010, 5, 1)
+    db.take_over(guest)
+    assert db.context() == ("", "", [])

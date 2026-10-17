@@ -297,24 +297,26 @@ class Account(ABC):
             )
         self.write_birth_date(born)
 
+    def refuse_under_18(self) -> None:
+        """Refuse, by the declared birth date, what is reserved to adults: analysis, chat
+        and health data (symptoms, profile). No date yet counts as a refusal."""
+        born = self.birth_date()
+        if born is None:
+            raise Refused(422, "Indique d’abord ta date de naissance.", "birth_date_required")
+        if age(born, today()) < ADULT:
+            raise Refused(
+                422,
+                "L’analyse, le chat et le suivi de ta peau sont réservés aux personnes de 18 "
+                "ans et plus. Ta routine et tes produits restent à toi, tu peux continuer à "
+                "les suivre ici.",
+                "minor",
+            )
+
     def refuse_minor(self) -> None:
         """Refuse analysis and chat under 18, before any job or quota: by the declared
         birth date, then by an age written in the current profile (correcting the profile
         reopens the chat)."""
-        born = self.birth_date()
-        if born is None:
-            raise Refused(
-                422,
-                "Indique ta date de naissance pour lancer une analyse ou poser une question.",
-                "birth_date_required",
-            )
-        if age(born, today()) < ADULT:
-            raise Refused(
-                422,
-                "L’analyse et le chat sont réservés aux personnes de 18 ans et plus. Ta "
-                "routine et tes produits restent à toi, tu peux continuer à les suivre ici.",
-                "minor",
-            )
+        self.refuse_under_18()
         if is_minor(self.context()[1]):
             raise Refused(
                 422,
@@ -406,9 +408,9 @@ class Account(ABC):
         Its products always join Mes produits: a set, so nothing is overwritten. Its
         routine and profile are taken only where this account has none, since an existing
         routine is never changed behind the person's back; the profile also waits for this
-        account's health consent. Its birth date, declared by the same person, goes where
-        the account has none: one already set never changes. The guest is deleted
-        afterwards.
+        account's health consent and an adult birth date. Its birth date, declared by the
+        same person, goes where the account has none: one already set never changes. The
+        guest is deleted afterwards.
         """
         mine = set(self.owned_products())
         for name, key in guest.owned_products().items():
@@ -425,13 +427,20 @@ class Account(ABC):
             and len(mine | names_in(guest_routine.days)) <= MAX_PRODUCTS
         ):
             self.save_routine(guest_routine.days)
-        symptoms, profile, concerns = guest.context()
-        has_any = symptoms or profile or concerns
-        if has_any and self.health_consent and self.context() == ("", "", []):
-            self.write_context(symptoms, profile, concerns)
         guest_born = guest.birth_date()
         if guest_born and self.birth_date() is None:
             self.write_birth_date(guest_born)
+        symptoms, profile, concerns = guest.context()
+        has_any = symptoms or profile or concerns
+        born = self.birth_date()
+        if (
+            has_any
+            and self.health_consent
+            and born
+            and age(born, today()) >= ADULT
+            and self.context() == ("", "", [])
+        ):
+            self.write_context(symptoms, profile, concerns)
         guest.delete()
 
     def export(self) -> Store:

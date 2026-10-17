@@ -397,6 +397,9 @@ def save_context(body: ContextIn, db: DB) -> None:
         raise CodedError(
             403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
         )
+    if has_any:
+        # Health data is for adults only, like analysis and chat (docs/GUARDRAILS.md).
+        db.refuse_under_18()
     db.write_context(body.symptoms, body.profile, list(dict.fromkeys(body.concerns)))
 
 
