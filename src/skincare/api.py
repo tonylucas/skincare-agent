@@ -73,14 +73,20 @@ WINDOW = 60.0
 REFUSAL_CODES = {"content_filter", "cyber_policy"}
 # An age under 15 written as a number in the profile (docs/GUARDRAILS.md): 15 is the age
 # of digital consent in France, and the service handles health data. Only the person's
-# own age: after the start of the text or of a clause, "j'ai", "âge" or "je vais avoir"
-# (a 13-year-old turning 14). Not "depuis 14 ans", "ma fille de 12 ans", "il y a 10 ans"
-# or "14 ans de routine". Run on the text lowercased, apostrophes straightened.
-# ponytail: a regex sees digits only; "je suis en 4e" waits for the model's refusal field.
+# own age: "j'ai", "âge :", "âgé(e) de", or a line that starts with the age alone
+# ("14 ans, peau mixte"). "Je vais avoir", "j'ai bientôt" or "presque" count up to 15
+# (14 today). Not a duration or someone else's age: "depuis 14 ans", "ma fille de 12 ans",
+# "depuis l'âge de 12 ans", "acné (5 ans)", "14 ans de routine". Run on the text
+# lowercased, apostrophes straightened.
+# ponytail: a regex sees digits only; "je suis en 4e" or "fille, 14 ans" mid-line wait for
+# the model's refusal field (TAC-171).
 MINOR_AGE = re.compile(
-    r"(?:^|[\n,.;:!?()/–-]|\bj'?\s?ai\b(?:\s+(?:eu|bient[oô]t|presque))?|\b[aâ]ge\b"
-    r"|\b[aâ]g[ée]e?\s+de|\bvais\s+(?:bient[oô]t\s+)?avoir)"
-    r"\s*:?\s*(?:[1-9]|1[0-4])\s*ans\b(?!\s*(?:de\b|d'))"
+    r"^\s*(?:[1-9]|1[0-4])\s*ans\s*(?:[,.;:!?)]|$)"
+    r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-4])\s*ans\b"
+    r"(?!\s*(?:de\b|d'))"
+    r"|(?:\bj'?\s?ai\s+(?:bient[oô]t|presque)|\bvais\s+(?:bient[oô]t\s+)?avoir)"
+    r"\s*(?:[1-9]|1[0-5])\s*ans\b",
+    re.MULTILINE,
 )
 
 
@@ -250,9 +256,9 @@ def is_minor(profile: str) -> bool:
     return bool(MINOR_AGE.search(profile.lower().replace("’", "'").replace("‘", "'")))
 
 
-def refuse_minor(*profiles: str) -> None:
+def refuse_minor(profile: str) -> None:
     """Refuse analysis and chat to a profile stating an age under 15, before any quota."""
-    if any(is_minor(profile) for profile in profiles):
+    if is_minor(profile):
         raise CodedError(
             422,
             "Le service est réservé aux personnes de 15 ans et plus : ton profil indique un âge "
@@ -554,8 +560,9 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
-    # The analysis's profile too: it is the one the chat sends to the model.
-    refuse_minor(db.context()[1], latest.profile)
+    # The current profile only: correcting it must reopen the chat. An analysis cannot
+    # store a minor profile, its start and resume refuse one.
+    refuse_minor(db.context()[1])
     book(db, "chat_messages")
     try:
         reply = chat.answer(

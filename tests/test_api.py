@@ -613,14 +613,17 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
         ("J’ai 13 ans, peau grasse", True),
         ("jai 12ans", True),
         ("14 ans, peau mixte", True),
-        ("Fille, 14 ans. Acné sur le front", True),
-        ("Peau sensible (13 ans)", True),
+        ("Peau mixte\n13 ans", True),
         ("Âge : 14 ans", True),
         ("je suis âgée de 13 ans", True),
         ("j'ai eu 14 ans hier", True),
         ("j'ai bientôt 14 ans", True),
         # Turning 14 means 13 today: blocked.
         ("je vais avoir 14 ans", True),
+        ("je vais avoir 15 ans", True),
+        ("j'ai bientôt 15 ans", True),
+        ("j'ai presque 15 ans", True),
+        ("je vais avoir 16 ans", False),
         ("depuis 14 ans j'ai de l'acné", False),
         ("ma fille de 12 ans utilise ma crème", False),
         ("il y a 10 ans, j'avais la peau sèche", False),
@@ -630,6 +633,20 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
         ("quand j'avais 14 ans, j'avais de l'acné", False),
         ("mon fils a 13 ans", False),
         ("à 12 ans j'ai commencé le maquillage", False),
+        ("depuis l'âge de 12 ans j'ai de l'acné", False),
+        ("acné à l'âge de 13 ans", False),
+        ("Maman de deux enfants (3 ans et 7 ans)", False),
+        ("sous rétinol, 2 ans sans souci", False),
+        ("acné depuis 2,5 ans", False),
+        ("Acné depuis 2-3 ans", False),
+        ("Rosacée : 5 ans", False),
+        ("routine stable - 3 ans", False),
+        ("Acné. 3 ans que ça dure", False),
+        ("Arrêt de la pilule. 2 ans après, acné.", False),
+        ("Rétinol utilisé (2 ans)", False),
+        ("Fumeuse, 10 ans", False),
+        ("Peau grasse, 5 ans sous isotrétinoïne", False),
+        ("3 ans que ça dure", False),
         ("j'ai 15 ans", False),
         ("J'ai 45 ans", False),
         ("j'ai 114 ans", False),
@@ -653,3 +670,18 @@ def test_a_minor_cannot_analyse_or_chat_and_spends_nothing(client, db):
         assert (response.status_code, response.json()["code"]) == (422, "minor"), path
     assert db.used["analyses"] == 1 and db.used["chat_messages"] == 0
     assert len(db.jobs) == 1
+    # Correcting the profile reopens the chat on the same analysis.
+    db.write_context("rougeurs", "J’ai 41 ans")
+    assert client.post("/chat", json={"routine_version": 1, "question": "Et ?"}).status_code == 200
+
+
+def test_a_paused_analysis_does_not_resume_for_a_minor(client, db, llm):
+    seed(db, "Cleanser", "Nivea")
+    llm.unclear = {"Nivea": "ambigu"}
+    job = client.post("/analyses", json={"kind": "symptoms"}).json()
+    db.write_context("rougeurs", "j'ai 13 ans")
+
+    response = client.post(f"/analyses/{job['id']}/resume", json={"products": {"Nivea": "x"}})
+
+    assert (response.status_code, response.json()["code"]) == (422, "minor")
+    assert db.jobs[0].status == "paused"

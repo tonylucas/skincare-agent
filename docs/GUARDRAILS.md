@@ -49,19 +49,20 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Âge de moins de 15 ans écrit en clair dans le profil (« 14 ans », « j'ai 13 ans ») | ✅ 17/10/2026 (TAC-173) : `POST /analyses`, sa reprise et `POST /chat` répondent 422 `minor` avant le quota ; le front affiche le refus à la place du lancement et du champ du chat | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
+| Âge de moins de 15 ans écrit en clair dans le profil (« 14 ans », « j'ai 13 ans ») | ✅ 17/10/2026 (TAC-173) : `POST /analyses`, sa reprise et `POST /chat` répondent 422 `minor` avant le quota ; le front affiche le refus à la place du lancement de l'analyse et au-dessus du champ du chat | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
 
 Lecture de l'âge (`MINOR_AGE` dans `api.py`, testée sur une liste de phrases) : un
-nombre de 1 à 14 suivi de « ans », en début de texte ou de proposition (après une
-ponctuation), ou après « j'ai » (« j'ai eu », « j'ai bientôt »), « âge », « âgé(e) de »,
-« je vais avoir ». Apostrophes droites et courbes. Pas bloqués : « depuis 14 ans », « ma
-fille de 12 ans », « il y a 10 ans », « 14 ans de routine », « quand j'avais 14 ans »,
-15 ans et plus. **« Je vais avoir 14 ans » bloque** : c'est avoir 13 ans aujourd'hui. À
-l'inverse, « j'ai presque 15 ans » ou « je vais avoir 15 ans » passent : l'expression ne
-lit que des âges écrits sous 15, le filet du modèle couvrira le reste. Faux positif connu
-et accepté : un âge isolé qui ne parle pas de la personne (« ma fille, 12 ans, ... ») ; le
-message invite à corriger le profil. Le chat contrôle aussi le profil de l'analyse sur
-laquelle il s'appuie, puisque c'est celui qu'il envoie au modèle.
+nombre de 1 à 14 suivi de « ans » après « j'ai » (« j'ai eu »), « âge : » ou « âgé(e)
+de », ou seul en début de ligne et suivi d'une fin de proposition (« 14 ans, peau
+mixte »). Apostrophes droites et courbes. **« Je vais avoir », « j'ai bientôt » et « j'ai
+presque » bloquent jusqu'à 15** : c'est avoir 14 ans ou moins aujourd'hui. Pas bloqués :
+les durées et l'âge d'un autre (« depuis 14 ans », « depuis l'âge de 12 ans », « ma fille
+de 12 ans », « il y a 10 ans », « 14 ans de routine », « quand j'avais 14 ans »,
+« Rosacée : 5 ans », « acné (2 ans) », « depuis 2-3 ans »), 15 ans et plus. Un âge seul
+au milieu d'une ligne (« Fille, 14 ans. ») n'est **pas** lu : la même forme est le plus
+souvent une durée, et bloquer un adulte à tort coûte plus qu'attendre le filet du modèle.
+Le chat ne contrôle que le profil actuel, pas celui gardé avec l'analyse : corriger son
+profil rouvre le chat, et une analyse ne peut plus enregistrer un profil refusé.
 
 ### 2. Pendant la recherche produits
 

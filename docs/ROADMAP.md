@@ -161,9 +161,10 @@ plutôt que sur une intuition.
 - [x] **Moins de 15 ans : refus avant l'analyse** (TAC-173, 17/10/2026). Un âge sous
       15 ans écrit en chiffres dans le profil (« j'ai 14 ans », « 13 ans, peau grasse »)
       refuse `POST /analyses`, sa reprise et `POST /chat` (422 `minor`) avant le quota ;
-      le front montre le refus à la place du lancement et du champ du chat. Seuls
+      le front montre le refus à la place du lancement de l'analyse, et dans le fil du chat. Seuls
       l'analyse et le chat sont bloqués, pas le compte. Reste : le filet du modèle pour un
-      âge formulé autrement (« je suis en 4e »), avec le champ de refus de TAC-171.
+      âge formulé autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne
+      (« Fille, 14 ans. »), avec le champ de refus de TAC-171.
 
 ## Front V2 — Expo + NativeWind (en cours)
 
