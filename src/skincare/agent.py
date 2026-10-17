@@ -277,7 +277,7 @@ def run_analysis(
         config={
             "callbacks": tracing.callbacks(),
             "run_name": f"analyse-routine-v{version.version}",
-            "metadata": {"routine_version": version.version},
+            "metadata": {"routine_version": version.version, "langfuse_user_id": db.user_id},
         },
         stream_mode=["custom", "values"],
     ):
