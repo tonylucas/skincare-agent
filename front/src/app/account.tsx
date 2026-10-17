@@ -7,7 +7,6 @@ import { DeleteSheet } from "@/components/account/DeleteSheet";
 import { ProfileSheet } from "@/components/account/ProfileSheet";
 import { analysesLabel, creditsLabel, messagesLabel } from "@/components/account/quotaLabels";
 import { ThemeChoice } from "@/components/account/ThemeChoice";
-import { CONTACT } from "@/components/account/legalTexts";
 import { BackLink } from "@/components/BackLink";
 import { ErrorText } from "@/components/ErrorText";
 import { Header } from "@/components/Header";
