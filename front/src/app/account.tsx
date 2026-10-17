@@ -92,7 +92,7 @@ export default function Account() {
         >
           {/* An account opened before the date was asked at sign-up declares it here, once. */}
           {born || !context.data ? (
-            <AccountRow label="Née ou né le" value={born ? formatBirthDate(born) : "…"} />
+            <AccountRow label="Né(e)" value={born ? formatBirthDate(born) : "…"} />
           ) : (
             <View className="px-4 py-3.5">
               <BirthDateForm />
