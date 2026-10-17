@@ -44,3 +44,28 @@ def test_an_analysis_round_trips_with_its_computed_labels():
     # What the `analysis_results` view returns: the columns and `result` side by side.
     flat = {key: value for key, value in row.items() if key != "result"} | row["result"]
     assert Analysis.model_validate({**flat, "id": "x", "user_id": "u"}) == analysis
+
+
+def test_jobs_closed_at_startup_each_give_their_credit_back(monkeypatch):
+    refunded = []
+
+    class Query:
+        data = ({"id": "a"}, {"id": "b"})
+
+        def __getattr__(self, name):  # table, update, eq: the chain returns itself
+            return lambda *args: self
+
+        def execute(self):
+            return self
+
+        def rpc(self, name, params):
+            refunded.append(params["p_job_id"])
+            if params["p_job_id"] == "a":
+                raise RuntimeError("refund lost")
+            return self
+
+    monkeypatch.setattr(supa, "_writer", Query)
+    supa.interrupt_running_jobs("interrupted")
+
+    # The first refund failing does not keep the second from running.
+    assert refunded == ["a", "b"]

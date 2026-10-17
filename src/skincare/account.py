@@ -169,8 +169,8 @@ class Account(ABC):
         """Only a running job, as `finish_job`."""
 
     @abstractmethod
-    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
-        """Fail this account's running jobs started before `before`; True if any was."""
+    def fail_stale_jobs(self, before: datetime, error: str) -> list[str]:
+        """Fail this account's running jobs started before `before`; the ids of those."""
 
     @abstractmethod
     def pause_job(self, job_id: str, products: list[PendingProduct]) -> None:
@@ -209,6 +209,11 @@ class Account(ABC):
 
         "user" means this account's daily quota is spent, "global" the whole service's.
         """
+
+    @abstractmethod
+    def refund(self, job_id: str) -> None:
+        """Give back the analysis unit a failed job booked, to the day's quota or the
+        credits, where it came from. Once per job: a second call is a no-op."""
 
     @abstractmethod
     def limits(self) -> dict[str, int]:

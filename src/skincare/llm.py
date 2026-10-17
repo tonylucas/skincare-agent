@@ -17,6 +17,10 @@ WEB_SEARCH = {
     "user_location": {"type": "approximate", "country": "FR"},
 }
 
+# Error codes of a question the model's provider refuses: Azure's content filter, and
+# the model's own cybersecurity classifier, which prompt injections trip.
+REFUSAL_CODES = {"content_filter", "cyber_policy"}
+
 
 def paused() -> bool:
     """Global kill switch, flipped by an environment variable on the deployment.

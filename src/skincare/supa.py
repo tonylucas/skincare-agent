@@ -93,9 +93,25 @@ def interrupt_running_jobs(error: str) -> None:
     """
     # ponytail: right while the API runs on a single machine (fly.toml); with several,
     # one machine's startup would fail the others' live jobs: move to a real queue then.
-    _writer().table("analysis_jobs").update(
-        {"status": "failed", "error": error, "finished_at": _now()}
-    ).eq("status", "running").execute()
+    rows = (
+        _writer()
+        .table("analysis_jobs")
+        .update({"status": "failed", "error": error, "finished_at": _now()})
+        .eq("status", "running")
+        .execute()
+        .data
+    )
+    # Killed by our restart: their credits go back.
+    for row in rows:
+        try:
+            _refund(row["id"])
+        except Exception:
+            logger.exception("Crédit de l'analyse non rendu.")
+
+
+def _refund(job_id: str) -> None:
+    # Once per job and only a failed one, see the SQL function.
+    _writer().rpc("refund_quota", {"p_job_id": job_id}).execute()
 
 
 def _now() -> str:
@@ -394,7 +410,7 @@ class Database(Account):
             "id", job_id
         ).eq("user_id", self.user_id).eq("status", "running").execute()
 
-    def fail_stale_jobs(self, before: datetime, error: str) -> bool:
+    def fail_stale_jobs(self, before: datetime, error: str) -> list[str]:
         rows = (
             _writer()
             .table("analysis_jobs")
@@ -405,7 +421,7 @@ class Database(Account):
             .execute()
             .data
         )
-        return bool(rows)
+        return [row["id"] for row in rows]
 
     def pause_job(self, job_id: str, products: list[PendingProduct]) -> None:
         _writer().table("analysis_jobs").update(
@@ -476,8 +492,13 @@ class Database(Account):
     # -- quotas ------------------------------------------------------------------
     def consume(self, kind: str) -> str:
         # Checked and incremented in SQL: a check done here would race with a second tab,
-        # and a ceiling the client could pass as an argument is not a ceiling.
+        # and a ceiling the client could pass as an argument is not a ceiling. An analysis
+        # unit is also recorded on the running job, for `refund`.
         return self.client.rpc("consume_quota", {"kind": kind}).execute().data
+
+    def refund(self, job_id: str) -> None:
+        # The job id alone: the function reads the account and the source from its row.
+        _refund(job_id)
 
     def limits(self) -> dict[str, int]:
         # Display only: the ceiling is enforced by consume_quota, which reads the same row.

@@ -65,7 +65,7 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   Supabase Realtime à ses `UPDATE` (la RLS filtre ce que chaque compte reçoit), et
   relecture de la ligne à chaque (ré)abonnement (`hooks/analysisJob.ts`). L'écran d'attente et Ma peau lisent l'état en base : on peut
   partir, recharger, revenir. La base refuse une deuxième analyse en cours (409 : le front
-  ouvre celle qui tourne). Une tâche `running` depuis plus de 10 min (le `STALE_AFTER` de
+  ouvre celle qui tourne). Une tâche `running` depuis plus de 30 min (le `STALE_AFTER` de
   l'API) compte comme échouée (`jobStatus`) : Ma peau propose de relancer, et ce
   `POST` la récupère. Un double tap est ignoré tant que le premier `POST` n'a pas
   répondu, et la base refuse de toute façon le second. La ligne porte aussi la

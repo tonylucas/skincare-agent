@@ -67,7 +67,7 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 
 | Cas | Aujourd'hui | Réponse | Détecté par | Crédit |
 | --- | --- | --- | --- | --- |
-| Contenu inapproprié (insultes, sexuel, haineux) | Le filtre de contenu Azure rejette la requête → « L'analyse a échoué », **aucune explication** | Reconnaître l'erreur `content_filter`, message clair | Service (filtre Azure) | **Perdu** |
+| Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) | — | Service (filtre Azure) | **Perdu** |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
 | **Mineur de moins de 15 ans**, formulé autrement qu'en chiffres (« je suis en 4e ») | Rien | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
@@ -79,14 +79,17 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | --- | --- | --- | --- | --- |
 | Quota du compte ou quota global atteint | ✅ Géré, messages distincts | — | Serveur | Aucun |
 | Service suspendu (`SKINCARE_PAUSED`) | ✅ Géré | — | Serveur | Aucun |
-| Limite de débit Azure (429) | Erreur générique, crédit perdu | « Service saturé, réessaie dans une minute » | Service | **Rendu** |
-| Timeout, Azure indisponible | Délai de 120 s par appel au modèle ; tâche `failed`, « L’analyse a échoué », crédit perdu | « Service indisponible » | Service | **Rendu** |
-| Réponse du modèle invalide (sortie structurée non conforme) | Erreur générique, crédit perdu | Une nouvelle tentative, puis message | Service | **Rendu** |
-| Refus du modèle (champ `refusal`) | Erreur générique, crédit perdu | Traité comme le hors sujet si c'est un refus de contenu, sinon comme une panne | Service | Selon le cas |
+| Limite de débit Azure (429) | ✅ « Service saturé, réessaie dans une minute » (TAC-172) | — | Service | **Rendu** |
+| Timeout, Azure indisponible | ✅ Délai de 120 s par appel ; timeout, connexion perdue ou erreur 5xx : « Service indisponible » (TAC-172) | — | Service | **Rendu** |
+| Réponse du modèle invalide (sortie structurée non conforme) | ✅ Une nouvelle tentative de l'appel, puis « L’analyse a échoué » (TAC-172) | — | Service | **Rendu** |
+| Refus du modèle (champ `refusal`) | Traité comme une panne : « Service indisponible », crédit rendu (TAC-172) | Traité comme le hors sujet si c'est un refus de contenu (TAC-171), sinon comme une panne | Service | Selon le cas |
 | **Supabase indisponible au moment d'enregistrer** | L'analyse est payée puis **perdue** (tâche `failed`) ; si seule la clôture de la tâche échoue, elle est retentée et l'analyse enregistrée n'est jamais marquée en échec | Réessayer l'enregistrement, garder l'analyse en session en attendant | Service | Rendu si perdue |
 | Double clic sur « Lancer l'analyse », deux onglets | ✅ Géré (26/09/2026) : le front ignore le second tap, la base refuse une deuxième tâche en cours (409, le front ouvre celle qui tourne) | — | Front + base (index unique) | Aucun |
-| Redémarrage de l'API pendant une analyse | Tâche close au démarrage (« L’analyse a été interrompue »), ou comptée comme échouée par le front après 10 min | Rendre le crédit | Serveur + front | **Perdu** |
+| Redémarrage de l'API pendant une analyse | ✅ Tâche close au démarrage, ou par le contrôle d'âge au lancement suivant (« L’analyse a été interrompue »), crédit rendu (TAC-172) ; le front la compte comme échouée après 30 min (10 min avant TAC-172 : une première analyse de 40 produits peut dépasser 10 min) | — | Serveur + front | **Rendu** |
 | Langfuse indisponible | ✅ Sans effet, la trace n'est jamais une dépendance | — | — | — |
+
+« Rendu » vaut pour l'analyse seulement, 3 fois par compte et par jour au plus. Le chat
+garde « La réponse a échoué » pour toute panne, et le message n'est pas rendu.
 
 ## Questions ouvertes
 
@@ -104,9 +107,16 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 
 1. **Contrôles front + serveur de la partie 1** : gratuits, immédiats, et ils corrigent le
    crédit débité pour une routine vide.
-2. **Pannes de service (partie 4)** : reconnaître 429, timeout, `content_filter` et
-   `refusal`, et rendre le crédit quand c'est notre faute. Il faut pour cela une fonction
-   SQL `refund_quota`, symétrique de `consume_quota`.
+2. **Pannes de service (partie 4)** : fait le 17/10/2026 (TAC-172). `jobs.run` reconnaît
+   429, timeout et indisponibilité, sortie invalide (une nouvelle tentative), `refusal` et
+   `content_filter`. `consume_quota` note sur la tâche en cours d'où vient l'unité
+   (`quota_source` : quota du jour ou crédit) ; `refund_quota(job)`, réservée au serveur,
+   la rend là, une seule fois par tâche et seulement à une tâche `failed`. Le compteur
+   global n'est pas rendu : il borne la facture, et l'appel au modèle a pu être payé.
+   D'où un plafond de 3 remboursements par compte et par jour (`refunded_at`) : un refus
+   du modèle ou une sortie deux fois invalide peuvent venir de la saisie, et sans plafond
+   un seul compte épuiserait le plafond global en boucle. Le chat n'est pas couvert :
+   ses pannes donnent toujours « La réponse a échoué » et le message est perdu.
 3. **Champ `category` dans la recherche produit** (partie 2) : un changement de schéma
    et de prompt, sans appel supplémentaire. `ambigu` et `introuvable` faits (TAC-181,
    la description du champ suffit, vérifiée par un appel réel) ; le reste avec TAC-174.
