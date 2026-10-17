@@ -264,6 +264,7 @@ export type Database = {
       profiles: {
         Row: {
           about: string
+          birth_date: string | null
           concerns: string[]
           symptoms: string
           updated_at: string
@@ -271,6 +272,7 @@ export type Database = {
         }
         Insert: {
           about?: string
+          birth_date?: string | null
           concerns?: string[]
           symptoms?: string
           updated_at?: string
@@ -278,6 +280,7 @@ export type Database = {
         }
         Update: {
           about?: string
+          birth_date?: string | null
           concerns?: string[]
           symptoms?: string
           updated_at?: string

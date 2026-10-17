@@ -142,6 +142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/birth-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Birth Date
+         * @description Declared once, at account creation or at the first analysis: 409 once set.
+         */
+        put: operations["set_birth_date_account_birth_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/take-over": {
         parameters: {
             query?: never;
@@ -399,6 +419,14 @@ export interface components {
             /** Pending Products */
             pending_products: components["schemas"]["PendingProduct"][];
         };
+        /** BirthDateIn */
+        BirthDateIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+        };
         /** Cause */
         Cause: {
             /**
@@ -633,6 +661,8 @@ export interface components {
              * @default
              */
             profile: string;
+            /** Birth Date */
+            birth_date?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -882,6 +912,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ContextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_birth_date_account_birth_date_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthDateIn"];
             };
         };
         responses: {
