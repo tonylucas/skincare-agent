@@ -711,65 +711,6 @@ def test_a_refused_booking_has_nothing_to_give_back(client, db):
 
 
 @pytest.mark.parametrize(
-    ("profile", "minor"),
-    [
-        ("j'ai 14 ans", True),
-        ("J’ai 13 ans, peau grasse", True),
-        ("jai 12ans", True),
-        ("14 ans, peau mixte", True),
-        ("Peau mixte\n13 ans", True),
-        ("Âge : 14 ans", True),
-        ("je suis âgée de 13 ans", True),
-        ("j'ai eu 14 ans hier", True),
-        ("j'ai bientôt 14 ans", True),
-        ("j'ai 15 ans", True),
-        ("j'ai 17 ans", True),
-        ("17 ans, peau mixte", True),
-        # Turning 18 means 17 today: blocked.
-        ("je vais avoir 18 ans", True),
-        ("j'ai bientôt 18 ans", True),
-        ("j'ai presque 18 ans", True),
-        ("je vais avoir 19 ans", False),
-        ("j'ai presque 10 ans de recul sur ma routine", False),
-        ("je vais bientôt avoir 10 ans d'acné", False),
-        ("j'ai bientôt 15 ans de routine", False),
-        ("j'ai 18 ans", False),
-        ("18 ans, peau mixte", False),
-        ("depuis 14 ans j'ai de l'acné", False),
-        ("ma fille de 12 ans utilise ma crème", False),
-        ("il y a 10 ans, j'avais la peau sèche", False),
-        ("14 ans de routine sans souci", False),
-        ("j'ai 14 ans d'acné derrière moi", False),
-        ("j’ai 14 ans d’expérience en cosmétique", False),
-        ("j'ai 16 ans de tabac derrière moi", False),
-        ("quand j'avais 14 ans, j'avais de l'acné", False),
-        ("mon fils a 13 ans", False),
-        ("à 12 ans j'ai commencé le maquillage", False),
-        ("depuis l'âge de 12 ans j'ai de l'acné", False),
-        ("acné à l'âge de 13 ans", False),
-        ("Maman de deux enfants (3 ans et 7 ans)", False),
-        ("sous rétinol, 2 ans sans souci", False),
-        ("acné depuis 2,5 ans", False),
-        ("Acné depuis 2-3 ans", False),
-        ("Rosacée : 5 ans", False),
-        ("routine stable - 3 ans", False),
-        ("Acné. 3 ans que ça dure", False),
-        ("Arrêt de la pilule. 2 ans après, acné.", False),
-        ("Rétinol utilisé (2 ans)", False),
-        ("Fumeuse, 10 ans", False),
-        ("Peau grasse, 5 ans sous isotrétinoïne", False),
-        ("3 ans que ça dure", False),
-        ("J'ai 45 ans", False),
-        ("j'ai 114 ans", False),
-        ("Âge : 32 ans", False),
-        ("", False),
-    ],
-)
-def test_an_age_under_18_is_read_from_the_profile(profile, minor):
-    assert account.is_minor(profile) is minor
-
-
-@pytest.mark.parametrize(
     ("born", "today", "years"),
     [
         (date(2008, 10, 17), date(2026, 10, 16), 17),  # the day before
@@ -831,17 +772,6 @@ def test_on_their_18th_birthday_everything_opens(client, db, monkeypatch):
     seed(db, "Cleanser")
     db.born = date(2008, 10, 17)
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
-    assert client.post("/chat", json={"routine_version": 1, "question": "Et ?"}).status_code == 200
-
-
-def test_an_adult_writing_a_minor_age_is_refused_until_the_profile_is_fixed(client, db):
-    seed(db, "Cleanser")
-    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
-    db.write_context("rougeurs", "J’ai 16 ans")
-    assert ask_everything(client) == [(422, "minor")] * 2
-    assert db.used == {"analyses": 1, "chat_messages": 0}
-    # Correcting the profile reopens the chat on the same analysis.
-    db.write_context("rougeurs", "J’ai 41 ans")
     assert client.post("/chat", json={"routine_version": 1, "question": "Et ?"}).status_code == 200
 
 

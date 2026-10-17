@@ -181,17 +181,15 @@ plutôt que sur une intuition.
       (`profiles.birth_date`, un déclencheur refuse un second changement ;
       `PUT /account/birth-date`, 409 ensuite). `POST /analyses`, sa reprise et
       `POST /chat` répondent 422 `birth_date_required` sans date (filet : elle est
-      demandée avec l'e-mail, aucun compte ne devrait en manquer), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
-      18 ans, avant tout job ou quota. `PUT /context` refuse de même les données de
+      demandée avec l'e-mail, aucun compte ne devrait en manquer), 422 `minor` sous 18 ans, avant tout job ou quota. `PUT /context` refuse de même les données de
       santé (symptômes, profil, préoccupations) sans date d'adulte ; une session sans
       compte enregistre tant qu'elle n'a pas de date, et déclarer une date sous 18 ans efface
       ce qu'elle avait enregistré. La règle n'est pas annoncée à l'inscription : sous 18 ans,
       un écran plein remplace toute l'app, sans aucune action (sans analyse, l'app n'a pas
       d'intérêt) ; le serveur refuse de toute façon. Gardée même sous 18 ans, reprise d'une session sans
       compte, dans l'export, mentionnée dans la politique de confidentialité. Compte
-      l'affiche en lecture seule. Reste : le filet du modèle pour un âge formulé
-      autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne (« Fille,
-      14 ans. »), avec le champ de refus de TAC-171 ; la date reste déclarative ; les
+      l'affiche en lecture seule. Pas de lecture de l'âge dans le profil : seule la date compte. Reste : la date est
+      déclarative ; les
       données de santé enregistrées avant le 17/10/2026 par un compte sans date restent
       en place jusqu'à sa prochaine modification ou la suppression du compte.
 

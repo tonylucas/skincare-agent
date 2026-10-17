@@ -11,7 +11,6 @@ run the same on both adapters.
 
 from __future__ import annotations
 
-import re
 from abc import ABC, abstractmethod
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -35,29 +34,9 @@ MAX_PRODUCTS = 50
 # counted in the service's own country.
 ADULT = 18
 PARIS = ZoneInfo("Europe/Paris")
-# The safety net behind the birth date: an age under 18 written as a number in the
-# profile. Only the person's own age: "j'ai", "âge :", "âgé(e) de", or a line that starts
-# with the age alone ("16 ans, peau mixte"). "Je vais avoir", "j'ai bientôt" or "presque"
-# count up to 18 (17 today). Not a duration or someone else's age: "depuis 14 ans",
-# "ma fille de 12 ans", "depuis l'âge de 12 ans", "acné (5 ans)", "14 ans de routine".
-# Run on the text lowercased, apostrophes straightened.
-# ponytail: a regex sees digits only; "je suis en 4e" or "fille, 14 ans" mid-line wait for
-# the model's refusal field (TAC-171).
-MINOR_AGE = re.compile(
-    r"^\s*(?:[1-9]|1[0-7])\s*ans\s*(?:[,.;:!?)]|$)"
-    r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-7])\s*ans\b"
-    r"(?!\s*(?:de\b|d'))"
-    r"|(?:\bj'?\s?ai\s+(?:bient[oô]t|presque)|\bvais\s+(?:bient[oô]t\s+)?avoir)"
-    r"\s*(?:[1-9]|1[0-8])\s*ans\b(?!\s*(?:de\b|d'))",
-    re.MULTILINE,
-)
 # The table's check holds 1900 < date <= its own (UTC) day; the API also refuses today,
 # since Paris is ahead of UTC and a newborn is never an account.
 EARLIEST_BIRTH = date(1900, 1, 1)
-
-
-def is_minor(profile: str) -> bool:
-    return bool(MINOR_AGE.search(profile.lower().replace("’", "'").replace("‘", "'")))
 
 
 def age(born: date, today: date) -> int:
@@ -312,19 +291,6 @@ class Account(ABC):
                 "L’analyse, le chat et le suivi de ta peau sont réservés aux personnes de 18 "
                 "ans et plus. Ta routine et tes produits restent à toi, tu peux continuer à "
                 "les suivre ici.",
-                "minor",
-            )
-
-    def refuse_minor(self) -> None:
-        """Refuse analysis and chat under 18, before any job or quota: by the declared
-        birth date, then by an age written in the current profile (correcting the profile
-        reopens the chat)."""
-        self.refuse_under_18()
-        if is_minor(self.context()[1]):
-            raise Refused(
-                422,
-                "L’analyse et le chat sont réservés aux personnes de 18 ans et plus : ton "
-                "profil indique un âge plus jeune. Si c’est une erreur, corrige ton profil.",
                 "minor",
             )
 

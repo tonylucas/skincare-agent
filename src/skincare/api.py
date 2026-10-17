@@ -460,7 +460,7 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         )
     # Under 18 by the birth date or the profile: an analysis cannot store a minor profile,
     # but the date may be declared, or the profile corrected, since.
-    db.refuse_minor()
+    db.refuse_under_18()
     db.book("chat_messages")
     try:
         reply = chat.answer(

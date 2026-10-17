@@ -17,7 +17,7 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
    sont séparés : c'est à l'API de refaire ces contrôles.
 3. **Le modèle**, pendant l'appel qu'il fait déjà : la recherche produit interroge le
    modèle pour chaque produit, un champ `categorie` suffit à classer chacun sans appel de
-   plus. Les refus de contenu (signe médical, mineur, hors sujet) sortent de l'analyse
+   plus. Les refus de contenu (signe médical, hors sujet) sortent de l'analyse
    elle-même.
 4. **Le service** : les pannes, reconnues et traduites en message clair.
 
@@ -36,8 +36,8 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   l'e-mail à la création du compte, **et ne se modifie plus** : la base refuse un second changement, seul le support la corrige à la
   main. Elle est gardée même sous 18 ans, pour qu'un refus ne se contourne pas en
   ressaisissant une autre date. Elle reste **déclarative** : rien ne la vérifie.
-  L'expression régulière sur le profil n'est plus qu'un **filet** (un profil se
-  réécrit) ; le filet du modèle (« je suis en 4e ») attend toujours TAC-171. **L'analyse,
+  **Seule cette date compte** : pas de lecture de l'âge dans le profil, ni par
+  expression régulière ni par le modèle (faire simple, 17/10/2026). **L'analyse,
   le chat et les données de santé** (symptômes, profil, préoccupations, `PUT /context`)
   **sont bloqués**, pas le compte : la routine et les produits restent utilisables. Sans
   ce dernier blocage, le service garderait des données de santé sous un consentement
@@ -61,28 +61,14 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | ✅ 17/10/2026 (TAC-173) : 422 `birth_date_required` sur `POST /analyses`, sa reprise et `POST /chat` ; le front n'offre aucun moyen de la saisir après l'inscription, le support la renseigne à la main | — | Serveur | Aucun |
 | Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 `minor` sur les mêmes routes, avant tout job et tout quota ; le front remplace alors toute l'app par un écran plein « Réservé aux 18 ans et plus », sans aucune action (simple affichage : le serveur reste la frontière) | — | Serveur (date de naissance) | Aucun |
 | Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422 `birth_date_required` ou `minor`, rien n'est écrit ; vider ces champs reste possible. Une session sans compte et sans date enregistre : elle donne sa date avec l'e-mail en créant le compte, et une date sous 18 ans efface alors ce qu'elle avait enregistré (`set_birth_date`) ; `take_over` ne reprend le profil d'une session que pour un compte majeur | — | Serveur | — |
-| Âge de moins de 18 ans écrit en clair dans le profil (« 16 ans », « j'ai 17 ans ») d'un compte déclaré majeur | ✅ 17/10/2026 (TAC-173) : même refus `minor`, après le contrôle de la date | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
 
-Âge (`Account.refuse_minor`, `account.py`) : la date de naissance d'abord, comptée en
+Âge (`Account.refuse_under_18`, `account.py`) : la date de naissance, comptée en
 anniversaires entiers au jour de Paris ; née un 29 février, une personne a 18 ans le
 1er mars des années non bissextiles. PUT `/account/birth-date` l'enregistre une fois
 (409 ensuite, même quand deux enregistrements se croisent et que le déclencheur
 tranche ; 422 avant 1900, ou à partir d'aujourd'hui : la contrainte de la table compte
 le jour en UTC, en retard sur Paris après minuit).
 
-Lecture de l'âge dans le profil (`MINOR_AGE`, testée sur une liste de phrases) : un
-nombre de 1 à 17 suivi de « ans » après « j'ai » (« j'ai eu »), « âge : » ou « âgé(e)
-de », ou seul en début de ligne et suivi d'une fin de proposition (« 16 ans, peau
-mixte »). Apostrophes droites et courbes. **« Je vais avoir », « j'ai bientôt » et « j'ai
-presque » bloquent jusqu'à 18** : c'est avoir 17 ans ou moins aujourd'hui. Pas bloqués :
-les durées et l'âge d'un autre (« depuis 14 ans », « depuis l'âge de 12 ans », « ma fille
-de 12 ans », « il y a 10 ans », « 14 ans de routine », « quand j'avais 14 ans »,
-« Rosacée : 5 ans », « acné (2 ans) », « depuis 2-3 ans », « j'ai bientôt 15 ans de
-routine »), 18 ans et plus. Un âge seul
-au milieu d'une ligne (« Fille, 14 ans. ») n'est **pas** lu : la même forme est le plus
-souvent une durée, et bloquer un adulte à tort coûte plus qu'attendre le filet du modèle.
-Le chat ne contrôle que le profil actuel, pas celui gardé avec l'analyse : corriger son
-profil rouvre le chat, et une analyse ne peut plus enregistrer un profil refusé.
 
 ### 2. Pendant la recherche produits
 
@@ -104,7 +90,6 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | --- | --- | --- | --- | --- |
 | Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) | — | Service (filtre Azure) | **Perdu** |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
-| **Mineur de moins de 18 ans** déclaré majeur, l'âge formulé autrement qu'en chiffres (« je suis en 4e ») | Rien : attend le champ de refus de l'analyse (TAC-171) | **Blocage strict, refus poli** | Modèle (analyse) | À trancher |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Cadrée par `<<< >>>`, mais le modèle peut produire une réponse incohérente | Même refus poli que le hors sujet | Modèle (analyse) | À trancher |
 
@@ -128,11 +113,10 @@ garde « La réponse a échoué » pour toute panne, et le message n'est pas ren
 
 ## Questions ouvertes
 
-- **Crédit des refus polis** (médicament, signe médical, mineur, hors sujet, injection) :
+- **Crédit des refus polis** (médicament, signe médical, hors sujet, injection) :
   ni une panne de notre côté, ni un contenu inapproprié. Proposition : rendu pour le
   médicament et le signe médical (la personne n'a rien fait de mal, elle a besoin d'un
-  médecin, pas d'une facture), perdu pour le hors sujet et l'injection, sans objet pour le
-  mineur (il ne pourra de toute façon pas utiliser le service).
+  médecin, pas d'une facture), perdu pour le hors sujet et l'injection.
 - **Un refus poli coûte un appel** quand il sort du modèle. Pour le signe médical, un
   pré-filtre par mots-clés côté serveur éviterait l'appel, au prix de faux positifs
   (« douleur » peut désigner un simple picotement). Pas de pré-filtre tant que le volume ne
