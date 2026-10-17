@@ -230,7 +230,7 @@ def test_a_failed_progress_write_never_fails_the_analysis(client, db, monkeypatc
 def test_a_stale_running_job_is_reclaimed(client, db):
     seed(db, "Cleanser")
     db.start_job("symptoms", 1)
-    db.jobs[0].started_at -= timedelta(minutes=11)
+    db.jobs[0].started_at -= timedelta(minutes=31)
 
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert [j.status for j in db.jobs] == ["failed", "done"]
@@ -679,7 +679,7 @@ def test_an_orphan_job_gives_its_credit_back(client, db):
     seed(db, "Cleanser")
     db.start_job("symptoms", 1)
     db.book("analyses")
-    db.jobs[0].started_at -= timedelta(minutes=11)
+    db.jobs[0].started_at -= timedelta(minutes=31)
 
     assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
     assert db.jobs[0].error == jobs.INTERRUPTED

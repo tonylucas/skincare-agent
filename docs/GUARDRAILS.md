@@ -85,7 +85,7 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | Refus du modèle (champ `refusal`) | Traité comme une panne : « Service indisponible », crédit rendu (TAC-172) | Traité comme le hors sujet si c'est un refus de contenu (TAC-171), sinon comme une panne | Service | Selon le cas |
 | **Supabase indisponible au moment d'enregistrer** | L'analyse est payée puis **perdue** (tâche `failed`) ; si seule la clôture de la tâche échoue, elle est retentée et l'analyse enregistrée n'est jamais marquée en échec | Réessayer l'enregistrement, garder l'analyse en session en attendant | Service | Rendu si perdue |
 | Double clic sur « Lancer l'analyse », deux onglets | ✅ Géré (26/09/2026) : le front ignore le second tap, la base refuse une deuxième tâche en cours (409, le front ouvre celle qui tourne) | — | Front + base (index unique) | Aucun |
-| Redémarrage de l'API pendant une analyse | ✅ Tâche close au démarrage, ou par le contrôle d'âge au lancement suivant (« L’analyse a été interrompue »), crédit rendu (TAC-172) ; le front la compte comme échouée après 10 min | — | Serveur + front | **Rendu** |
+| Redémarrage de l'API pendant une analyse | ✅ Tâche close au démarrage, ou par le contrôle d'âge au lancement suivant (« L’analyse a été interrompue »), crédit rendu (TAC-172) ; le front la compte comme échouée après 30 min (10 min avant TAC-172 : une première analyse de 40 produits peut dépasser 10 min) | — | Serveur + front | **Rendu** |
 | Langfuse indisponible | ✅ Sans effet, la trace n'est jamais une dépendance | — | — | — |
 
 « Rendu » vaut pour l'analyse seulement, 3 fois par compte et par jour au plus. Le chat

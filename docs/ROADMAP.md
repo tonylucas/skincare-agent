@@ -635,7 +635,7 @@ ce qui suit.
       vues `routine_weeks`, `analysis_results` et `quotas_today`, lues par le front et
       par l'API. Supprime `lib/rows.ts`, l'assemblage des jours en Python et le calcul
       des quotas côté client. Restent lues en direct : `profiles` (alias `profile:about`),
-      `analysis_jobs` (le délai de 10 min est encore dans `jobs.py` et `analysisJob.ts`).
+      `analysis_jobs` (le délai de 30 min est encore dans `jobs.py` et `analysisJob.ts`).
 - [x] **L'état de la routine calculé une fois dans le front** (27/09/2026) :
       `useRoutineState()` remplace l'assemblage de `currentOf`, `trialsOf`,
       `latestByVersion`, `reviewBaseline` refait par Ma peau, Routine, Chat et l'écran
@@ -701,7 +701,7 @@ ce qui suit.
       (seulement là, `FLY_MACHINE_ID` : une API locale partage la base de production ;
       une seule machine, une vraie file s'il y en a plusieurs). Une fin tardive ne
       rouvre jamais une tâche déjà close, et une analyse enregistrée n'est jamais
-      marquée en échec. Le front traite une tâche `running` de plus de 10 min comme
+      marquée en échec. Le front traite une tâche `running` de plus de 30 min comme
       échouée, et chaque appel au modèle a un délai de 120 s. Le crédit d'une analyse
       échouée de notre fait est rendu (TAC-172, 17/10/2026).
       Réglés au passage : le **double clic sur « Lancer l'analyse »** ne consomme plus deux

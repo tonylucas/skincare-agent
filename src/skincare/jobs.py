@@ -26,8 +26,10 @@ INTERRUPTED = "L’analyse a été interrompue. Réessaie."
 SATURATED = "Service saturé, réessaie dans une minute."
 UNAVAILABLE = "Service indisponible. Réessaie dans un instant."
 FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
-# Well past the longest run (about a minute): a job older than this is an orphan.
-STALE_AFTER = timedelta(minutes=10)
+# Well past the longest run: a first analysis researches up to 40 uncached products one
+# after another, each with a web search. A job older than this is an orphan, and its
+# credit goes back: closing a live run would make its analysis free.
+STALE_AFTER = timedelta(minutes=30)
 SUSPENDED = "Les analyses sont momentanément suspendues. Réessaie plus tard."
 EMPTY = "Ajoute au moins un produit actif à ta routine."
 
