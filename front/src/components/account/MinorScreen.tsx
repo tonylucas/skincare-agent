@@ -13,9 +13,7 @@ export function MinorScreen() {
     <Screen contentClassName="gap-5 pt-16">
       <Halo icon="info" />
       <Text variant="display">Réservé aux 18 ans et plus.</Text>
-      <Text tone="ink2">
-        L’app analyse ta peau et ta routine à partir de données de santé : elle est réservée aux personnes majeures.
-      </Text>
+      <Text tone="ink2">L’analyse de ta routine et le chat sont réservés aux personnes majeures.</Text>
       <Text variant="cap">{`Pour supprimer ton compte ou corriger ta date de naissance, écris à ${CONTACT}.`}</Text>
     </Screen>
   );
