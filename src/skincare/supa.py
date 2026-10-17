@@ -46,16 +46,6 @@ from skincare.models import (
 logger = logging.getLogger(__name__)
 
 
-def paused() -> bool:
-    """Global kill switch, flipped by an environment variable on the deployment.
-
-    The way public AI side projects die is a four-figure invoice on a Monday morning.
-    This is the lever that does not require a deploy to think about.
-    """
-    load_dotenv()
-    return os.environ.get("SKINCARE_PAUSED", "").lower() in ("1", "true", "yes")
-
-
 def _client() -> Client:
     load_dotenv()
     url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_PUBLISHABLE_KEY")
