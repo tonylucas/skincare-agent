@@ -1,12 +1,8 @@
-import { useState } from "react";
 import { View } from "react-native";
 
-import { Button } from "@/components/Button";
-import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
 import { FormLabel } from "@/components/FormLabel";
-import { useSetBirthDate } from "@/hooks/accountMutations";
-import { EMPTY_BIRTH_DATE, birthDateIso, type BirthDateInput } from "@/lib/birthDate";
+import type { BirthDateInput } from "@/lib/birthDate";
 
 const PARTS = [
   { key: "day", label: "Jour", placeholder: "JJ", length: 2, className: "flex-1" },
@@ -36,24 +32,5 @@ export function BirthDateFields({ value, onChange }: BirthDateFieldsProps) {
         ))}
       </View>
     </FormLabel>
-  );
-}
-
-/** The fields and their own button, on the account screen of an account opened before the date was asked. */
-export function BirthDateForm() {
-  const [value, setValue] = useState(EMPTY_BIRTH_DATE);
-  const save = useSetBirthDate();
-  const iso = birthDateIso(value);
-  return (
-    <View className="gap-4">
-      <BirthDateFields value={value} onChange={setValue} />
-      <ErrorText error={save.error} />
-      <Button
-        label="Enregistrer"
-        disabled={!iso}
-        loading={save.isPending}
-        onPress={() => iso && save.mutate(iso)}
-      />
-    </View>
   );
 }

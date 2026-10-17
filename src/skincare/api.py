@@ -407,8 +407,7 @@ def save_context(body: ContextIn, db: DB) -> None:
 
 @app.put("/account/birth-date", status_code=204)
 def set_birth_date(body: BirthDateIn, db: DB) -> None:
-    """Declared once, with the e-mail at account creation (or on the account screen of an
-    older account): 409 once set."""
+    """Declared once, with the e-mail at account creation: 409 once set."""
     db.set_birth_date(body.birth_date)
 
 

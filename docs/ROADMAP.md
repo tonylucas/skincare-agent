@@ -180,8 +180,8 @@ plutôt que sur une intuition.
       avec l'e-mail à la création du compte, et ne se modifie plus
       (`profiles.birth_date`, un déclencheur refuse un second changement ;
       `PUT /account/birth-date`, 409 ensuite). `POST /analyses`, sa reprise et
-      `POST /chat` répondent 422 `birth_date_required` sans date (le front renvoie vers
-      Compte, où un compte plus ancien la saisit une fois), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
+      `POST /chat` répondent 422 `birth_date_required` sans date (filet : elle est
+      demandée avec l'e-mail, aucun compte ne devrait en manquer), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
       18 ans, avant tout job ou quota. `PUT /context` refuse de même les données de
       santé (symptômes, profil, préoccupations) sans date d'adulte ; une session sans
       compte enregistre tant qu'elle n'a pas de date, et déclarer une date sous 18 ans efface

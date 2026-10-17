@@ -40,7 +40,7 @@ export default function Join() {
   const owned = useOwnedProducts();
   const [email, setEmail] = useState("");
   const profile = useProfile();
-  // Asked once, with the e-mail; unknown while loading, then asked on the account screen.
+  // Asked once, with the e-mail (already set when the address is edited after a first send).
   const askBirthDate = profile.data ? !profile.data.birth_date : false;
   const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
   const birthDate = useSetBirthDate();

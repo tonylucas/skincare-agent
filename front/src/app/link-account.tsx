@@ -45,7 +45,7 @@ export default function LinkAccount() {
 function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void }) {
   const [email, setEmail] = useState(initial);
   const profile = useProfile();
-  // Asked once, with the e-mail; unknown while loading, then asked on the account screen.
+  // Asked once, with the e-mail (already set when the address is edited after a first send).
   const askBirthDate = profile.data ? !profile.data.birth_date : false;
   const [born, setBorn] = useState(EMPTY_BIRTH_DATE);
   const birthDate = useSetBirthDate();

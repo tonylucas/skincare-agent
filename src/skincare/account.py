@@ -305,9 +305,7 @@ class Account(ABC):
         and health data (symptoms, profile). No date yet counts as a refusal."""
         born = self.birth_date()
         if born is None:
-            raise Refused(
-                422, "Indique d’abord ta date de naissance, dans ton compte.", "birth_date_required"
-            )
+            raise Refused(422, "Indique d’abord ta date de naissance.", "birth_date_required")
         if age(born, today()) < ADULT:
             raise Refused(
                 422,

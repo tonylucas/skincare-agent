@@ -11,7 +11,7 @@ import { Text } from "@/components/Text";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
 import { supabase } from "@/lib/supabase";
 
-type Action = "retry" | "retryNow" | "home" | "chat" | "signIn" | "account";
+type Action = "retry" | "retryNow" | "home" | "chat" | "signIn";
 type State = {
   icon: IconName;
   title: string;
@@ -63,9 +63,6 @@ function stateFor(error: Error, limit: number | undefined): State {
       // Under 18 by the birth date or the profile (docs/GUARDRAILS.md): retrying changes nothing.
       if (code === "minor")
         return { icon: "info", title: "Réservé aux 18 ans et plus.", lines: [error.message], actions: ["home"] };
-      // An account opened before the date was asked at sign-up: it is declared on the account screen.
-      if (code === "birth_date_required")
-        return { icon: "info", title: "Ta date de naissance, d’abord.", lines: [error.message], actions: ["account", "home"] };
       return { icon: "info", title: "Pas encore possible.", lines: [error.message], actions: ["home"] };
     default:
       return { icon: "retry", title: "L’analyse n’a pas abouti.", lines: [error.message], actions: ["retry", "home"] };
@@ -78,7 +75,6 @@ const LABELS: Record<Action, string> = {
   home: "Revenir à l’accueil",
   chat: "Poser plutôt une question",
   signIn: "Se reconnecter",
-  account: "Aller à mon compte",
 };
 
 type AnalysisErrorProps = { error: Error; meta: string; onRetry: () => void };
@@ -92,7 +88,6 @@ export function AnalysisError({ error, meta, onRetry }: AnalysisErrorProps) {
     retryNow: onRetry,
     home: () => router.replace("/"),
     chat: () => router.replace("/chat"),
-    account: () => router.push("/account"),
     // The session guard sends a signed-out user to the sign-in screen.
     signIn: () => void supabase.auth.signOut(),
   };
