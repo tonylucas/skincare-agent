@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
-import { ApiError } from "@/api/errors";
 import { Bubble } from "@/components/Bubble";
 import { Button } from "@/components/Button";
 import { AnalysisPicker } from "@/components/chat/AnalysisPicker";
@@ -117,10 +116,6 @@ export default function Chat() {
         {pending ? <Bubble from="me">{pending.question}</Bubble> : null}
         {pending ? <PendingBubble /> : null}
         {ask.error ? <Note>{ask.error.message}</Note> : null}
-        {/* An account opened before the date was asked at sign-up declares it on the account screen. */}
-        {ask.error instanceof ApiError && ask.error.code === "birth_date_required" ? (
-          <Button label="Aller à mon compte" variant="soft" onPress={() => router.push("/account")} />
-        ) : null}
         {threadMessages.error ? <Note>{threadMessages.error.message}</Note> : null}
         {ask.isPending || ask.error || threadMessages.isPending || messages.length ? null : (
           <View className="flex-row flex-wrap gap-2 pt-1">
