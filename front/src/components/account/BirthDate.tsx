@@ -21,7 +21,7 @@ export function BirthDateFields({ value, onChange }: BirthDateFieldsProps) {
   return (
     <FormLabel
       label="Ta date de naissance"
-      hint="Elle ne pourra plus être modifiée. L’analyse et le chat sont réservés aux personnes de 18 ans et plus."
+      hint="Elle ne pourra plus être modifiée. L’analyse, le chat et le suivi de ta peau sont réservés aux personnes de 18 ans et plus."
     >
       <View className="flex-row gap-2.5">
         {PARTS.map((part) => (
