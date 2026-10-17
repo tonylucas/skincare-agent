@@ -177,14 +177,17 @@ plutôt que sur une intuition.
       message (`refund_quota` ne connaît que les analyses).
 - [x] **Réservé aux 18 ans et plus** (TAC-173, 17/10/2026 ; le seuil de 15 ans du matin
       est abandonné, voir docs/GUARDRAILS.md). La date de naissance est demandée une fois,
-      au dernier pas de la création du compte, et ne se modifie plus
+      avec l'e-mail à la création du compte, et ne se modifie plus
       (`profiles.birth_date`, un déclencheur refuse un second changement ;
       `PUT /account/birth-date`, 409 ensuite). `POST /analyses`, sa reprise et
-      `POST /chat` répondent 422 `birth_date_required` sans date (le front la demande là
-      puis relance), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
+      `POST /chat` répondent 422 `birth_date_required` sans date (le front renvoie vers
+      Compte, où un compte plus ancien la saisit une fois), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
       18 ans, avant tout job ou quota. `PUT /context` refuse de même les données de
-      santé (symptômes, profil, préoccupations) sans date d'adulte, sessions sans compte
-      comprises : le front demande la date dans la feuille. Gardée même sous 18 ans, reprise d'une session sans
+      santé (symptômes, profil, préoccupations) sans date d'adulte ; une session sans
+      compte enregistre tant qu'elle n'a pas de date, et déclarer une date sous 18 ans efface
+      ce qu'elle avait enregistré. La règle n'est pas annoncée à l'inscription : sous 18 ans,
+      le front n'affiche ni l'analyse, ni l'essai, ni l'onglet Chat ; le serveur refuse
+      de toute façon. Gardée même sous 18 ans, reprise d'une session sans
       compte, dans l'export, mentionnée dans la politique de confidentialité. Compte
       l'affiche en lecture seule. Reste : le filet du modèle pour un âge formulé
       autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne (« Fille,

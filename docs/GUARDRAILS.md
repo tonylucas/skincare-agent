@@ -32,9 +32,9 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   plus simple et au plus sûr pour nous »). Remplace le seuil de 15 ans (l'âge du
   consentement numérique en France) retenu le matin même : la majorité évite les
   questions de consentement parental et de capacité à contracter, pour un service qui
-  traite des données de santé. **La date de naissance est demandée une fois**, à la
-  création du compte (ou à la première analyse d'un compte plus ancien), **et ne se
-  modifie plus** : la base refuse un second changement, seul le support la corrige à la
+  traite des données de santé. **La date de naissance est demandée une fois**, avec
+  l'e-mail à la création du compte (dans l'écran Compte pour un compte plus ancien),
+  **et ne se modifie plus** : la base refuse un second changement, seul le support la corrige à la
   main. Elle est gardée même sous 18 ans, pour qu'un refus ne se contourne pas en
   ressaisissant une autre date. Elle reste **déclarative** : rien ne la vérifie.
   L'expression régulière sur le profil n'est plus qu'un **filet** (un profil se
@@ -59,9 +59,9 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Pas de date de naissance (compte ouvert avant le 17/10/2026, ou dernière étape de l'inscription sautée) | ✅ 17/10/2026 (TAC-173) : 422 `birth_date_required` sur `POST /analyses`, sa reprise et `POST /chat` ; le front demande la date à cet endroit, puis relance | — | Serveur | Aucun |
-| Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 `minor` sur les mêmes routes, avant tout job et tout quota ; le front affiche « Réservé aux 18 ans et plus » à la place du lancement de l'analyse, et dans le fil du chat | — | Serveur (date de naissance) | Aucun |
-| Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte (y compris par une session sans compte) | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422 `birth_date_required` ou `minor`, rien n'est écrit ; vider ces champs reste possible. Le front demande la date dans la feuille, puis enregistre. `take_over` ne reprend le profil d'une session que pour un compte majeur | — | Serveur | — |
+| Pas de date de naissance (compte ouvert avant le 17/10/2026) | ✅ 17/10/2026 (TAC-173) : 422 `birth_date_required` sur `POST /analyses`, sa reprise et `POST /chat` ; le front renvoie vers l'écran Compte, seul endroit où la saisir après l'inscription | — | Serveur | Aucun |
+| Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 `minor` sur les mêmes routes, avant tout job et tout quota ; le front n'affiche alors ni « Analyser ma peau », ni « Essayer un changement », ni l'onglet Chat (simple affichage : le serveur reste la frontière) | — | Serveur (date de naissance) | Aucun |
+| Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422 `birth_date_required` ou `minor`, rien n'est écrit ; vider ces champs reste possible. Une session sans compte et sans date enregistre : elle donne sa date avec l'e-mail en créant le compte, et une date sous 18 ans efface alors ce qu'elle avait enregistré (`set_birth_date`) ; `take_over` ne reprend le profil d'une session que pour un compte majeur | — | Serveur | — |
 | Âge de moins de 18 ans écrit en clair dans le profil (« 16 ans », « j'ai 17 ans ») d'un compte déclaré majeur | ✅ 17/10/2026 (TAC-173) : même refus `minor`, après le contrôle de la date | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
 
 Âge (`Account.refuse_minor`, `account.py`) : la date de naissance d'abord, comptée en
