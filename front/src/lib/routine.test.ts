@@ -1,6 +1,6 @@
 import {
   addItem, baseOf, changedDays, addedFrom, dayTags, describeDay, describeException, exceptionOf, productChanges,
-  removeItem, reorder, restoreItem, sameWeek, savedAgo, setActive, settleDraft, toWeek, withRemoved, type Week,
+  removeItem, reorder, restoreItem, sameWeek, savedDay, setActive, settleDraft, toWeek, withRemoved, type Week,
 } from "./routine";
 
 const on = (name: string) => ({ name, active: true });
@@ -100,13 +100,11 @@ describe("sameWeek", () => {
   });
 });
 
-describe("savedAgo", () => {
-  const now = Date.parse("2026-09-26T12:00:00Z");
-  it("speaks French", () => {
-    expect(savedAgo("2026-09-26T11:58:00Z", now)).toBe("il y a 2 min");
-    expect(savedAgo("2026-09-26T09:00:00Z", now)).toBe("il y a 3 h");
-    expect(savedAgo("2026-09-24T12:00:00Z", now)).toBe("il y a 2 jours");
-  });
+test("savedDay says today, yesterday or the date", () => {
+  const now = new Date(2026, 9, 17, 12);
+  expect(savedDay(new Date(2026, 9, 17, 0, 5).toISOString(), now)).toBe("aujourd’hui");
+  expect(savedDay(new Date(2026, 9, 16, 23).toISOString(), now)).toBe("hier");
+  expect(savedDay(new Date(2026, 8, 24, 12).toISOString(), now)).toBe("le 24 sept.");
 });
 
 test("a draft follows the renames an analysis replays on its version", () => {

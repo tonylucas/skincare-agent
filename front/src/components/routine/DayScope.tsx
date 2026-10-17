@@ -13,12 +13,12 @@ type DayScopeProps = { value: Scope; onChange: (value: Scope) => void; week: Wee
 
 /**
  * The mockup's .scope: the day shown, as a pill that opens "Quel jour veux-tu voir ?",
- * a cross back to every day, and which days have exceptions.
+ * a cross back to every day, and how many days have exceptions (the sheet says which).
  */
 export function DayScope({ value, onChange, week }: DayScopeProps) {
   const [open, setOpen] = useState(false);
   const day = DAYS.find((d) => d.day === value);
-  const changed = DAYS.filter((d) => changedDays(week).includes(d.day));
+  const changed = changedDays(week);
 
   return (
     <View className="shrink-0 flex-row items-center gap-3">
@@ -51,16 +51,7 @@ export function DayScope({ value, onChange, week }: DayScopeProps) {
         {day
           ? "Ce qui change ce jour-là est signalé."
           : changed.length
-            ? [
-                "Exceptions ",
-                ...changed.flatMap((d, i) => [
-                  i === 0 ? "" : i === changed.length - 1 ? " et " : ", ",
-                  "le ",
-                  <Text key={d.day} variant="cap" tone="ink" strong>
-                    {d.name}
-                  </Text>,
-                ]),
-              ]
+            ? `${changed.length} ${changed.length > 1 ? "jours adaptés" : "jour adapté"}`
             : null}
       </Text>
       <Modal transparent visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>

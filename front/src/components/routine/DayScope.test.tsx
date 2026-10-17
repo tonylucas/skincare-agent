@@ -54,7 +54,7 @@ function Harness() {
 it("picks a day from the sheet, skips a product there and undoes it", async () => {
   jest.useFakeTimers();
   await render(<Harness />);
-  expect(screen.getByText(/Exceptions le/)).toHaveTextContent("Exceptions le mardi et le dimanche");
+  expect(screen.getByText("2 jours adaptés")).toBeTruthy();
 
   await fireEvent.press(screen.getByLabelText("Jour affiché : chaque jour. Changer de jour"));
   await fireEvent.press(screen.getByLabelText("Mardi, a des exceptions : Soir : sans Rétinol 0,2 %"));
