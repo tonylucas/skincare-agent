@@ -29,7 +29,7 @@ from skincare.account import MAX_PRODUCTS, Account, names_in
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare import jobs
-from skincare.llm import get_llm
+from skincare.llm import get_llm, paused
 from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store, describe_symptoms
 
 logger = logging.getLogger(__name__)
@@ -423,7 +423,7 @@ def take_over(body: GuestIn, db: Member) -> None:
 @app.post("/analyses", status_code=202)
 def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
     """Start an analysis: the job is returned at once, its row tracks the run."""
-    if supa.paused():
+    if paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
     version = db.routine()
     if body.routine_version is not None and body.routine_version != version.version:
@@ -474,7 +474,7 @@ def resume(
 ) -> AnalysisJob:
     """Resume a paused analysis once its unclear products are named or removed: no new
     credit, the one booked at the start covers it. It may pause again."""
-    if supa.paused():
+    if paused():
         raise HTTPException(503, "Les analyses sont momentanément suspendues. Réessaie plus tard.")
     job = db.job(job_id)
     if job is None:
@@ -518,7 +518,7 @@ def abandon(job_id: str, db: DB) -> None:
 
 @app.post("/chat")
 def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
-    if supa.paused():
+    if paused():
         raise HTTPException(503, "Le chat est momentanément suspendu.")
     version = db.version(body.routine_version)
     if version is None:

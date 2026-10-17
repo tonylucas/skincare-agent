@@ -1,4 +1,5 @@
-"""Chat model factory. Everything comes from the environment (.env)."""
+"""Chat model factory, and the kill switch that stops calling it. Everything comes from
+the environment (.env)."""
 
 from __future__ import annotations
 
@@ -15,6 +16,16 @@ WEB_SEARCH = {
     # French pages first: the brands' own French sites carry the exact INCI.
     "user_location": {"type": "approximate", "country": "FR"},
 }
+
+
+def paused() -> bool:
+    """Global kill switch, flipped by an environment variable on the deployment.
+
+    The way public AI side projects die is a four-figure invoice on a Monday morning.
+    This is the lever that does not require a deploy to think about.
+    """
+    load_dotenv()
+    return os.environ.get("SKINCARE_PAUSED", "").lower() in ("1", "true", "yes")
 
 
 def get_llm() -> AzureAIOpenAIApiChatModel:
