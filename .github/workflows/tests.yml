@@ -20,8 +20,9 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest -q
 
-  # RLS and grants (pgTAP) on a throwaway local database built from the migrations: still
-  # no secret, and only Postgres is started.
+  # On a throwaway local stack built from the migrations, still without a secret: RLS and
+  # grants (pgTAP), then the Account contract on supa.Database, which keeps the tests'
+  # FakeDatabase true. Only Postgres, auth, PostgREST and their gateway are started.
   db:
     runs-on: ubuntu-latest
     steps:
@@ -29,8 +30,13 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase db start
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+      - run: supabase start -x studio,imgproxy,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
       - run: supabase test db
+      - run: uv sync --locked
+      - run: uv run pytest -q -m db
 
   front:
     runs-on: ubuntu-latest

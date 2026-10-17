@@ -9,11 +9,13 @@ api:
 test:
 	uv run pytest -q
 
-# RLS and grants, in SQL (pgTAP) against the local database: needs `supabase start`.
-# Pending migrations first, or the tests run against a stale schema.
+# Against the local stack (`supabase start`): RLS and grants in SQL (pgTAP), then the
+# Account contract on supa.Database, which keeps the tests' FakeDatabase true. Pending
+# migrations first, or the tests run against a stale schema.
 test-db:
 	supabase migration up --local
 	supabase test db
+	uv run pytest -q -m db
 
 lint:
 	uv run ruff check .

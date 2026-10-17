@@ -649,6 +649,13 @@ ce qui suit.
       Le quota (`Account.book`) sert aussi au chat, le coupe-circuit passe dans `llm.py`.
       Une reprise de revue sans analyse de référence est désormais refusée (422), comme
       un lancement.
+- [x] **Le faux Supabase vérifié contre le vrai** (17/10/2026) : les règles que la base
+      applique et que `FakeDatabase` recopie (une seule analyse en cours, gardes sur
+      l'état d'une analyse, ordre des quotas, remboursements, ce qu'écrivent une version
+      et un renommage) ont leurs tests dans `test_account_contract.py`, joués sur les deux
+      adaptateurs : en mémoire dans `make test`, sur la pile locale dans `make test-db` et
+      la CI. A déjà trouvé un écart : le faux acceptait un lien vers une fiche absente du
+      cache, que la clé étrangère refuse.
 - [ ] **« Essai » et « version actuelle » déduits côté front** : le front n'en reçoit
       pas le statut et le déduit (`currentOf`, version absente de `useRoutineVersions` ⇒
       essai, à trois endroits). Les donner calculés par le serveur ; tester

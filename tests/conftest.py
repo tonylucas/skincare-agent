@@ -26,7 +26,8 @@ from skincare.models import (
 
 class FakeDatabase(Account):
     """In-memory adapter of `Account`, one per test. It keeps models, never rows: only the
-    rules the database itself enforces (a constraint, an SQL function) are copied here."""
+    rules the database itself enforces (a constraint, an SQL function) are copied here,
+    and `test_account_contract.py` checks each copy against the real one."""
 
     def __init__(self) -> None:
         self.user_id = "user-1"
@@ -116,6 +117,8 @@ class FakeDatabase(Account):
         self.disown_product(name)
 
     def own_product(self, name: str, key: str | None = None) -> None:
+        # Same foreign key as the table: a link needs the sheet in the shared cache.
+        assert key is None or key in self.products
         self.owned.add(name)
         if key:
             self.product_keys[name] = key

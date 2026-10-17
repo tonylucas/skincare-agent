@@ -82,8 +82,11 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   par défaut : les analyses déjà enregistrées doivent toujours se relire.
 - **Tests** : sans réseau. `FakeDatabase` (`tests/conftest.py`), l'adaptateur en mémoire
   d'`account.Account`, remplace Supabase, un faux modèle remplace Azure. La RLS et les
-  droits se testent en SQL sur la base locale (Docker), jamais sur le projet distant. Vérifier un changement de prompt ou de schéma par un appel
-  réel au modèle avant de le dire fini.
+  droits se testent en SQL sur la base locale (Docker), jamais sur le projet distant.
+  Une règle que la base applique (contrainte, garde d'un `update`, fonction SQL) et que
+  `FakeDatabase` recopie a son test dans `tests/test_account_contract.py`, joué sur les
+  deux adaptateurs (`make test-db` pour le côté Supabase). Vérifier un changement de
+  prompt ou de schéma par un appel réel au modèle avant de le dire fini.
 - **Une règle métier s'écrit une fois** : les routes d'`api.py` ne font que valider la
   requête et traduire ; la règle va dans le module qui la possède (`jobs.py` pour la vie
   d'une analyse, les règles d'`account.Account` pour les données du compte), et un refus
