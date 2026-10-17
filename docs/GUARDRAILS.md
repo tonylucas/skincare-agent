@@ -38,9 +38,11 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
   main. Elle est gardée même sous 18 ans, pour qu'un refus ne se contourne pas en
   ressaisissant une autre date. Elle reste **déclarative** : rien ne la vérifie.
   L'expression régulière sur le profil n'est plus qu'un **filet** (un profil se
-  réécrit) ; le filet du modèle (« je suis en 4e ») attend toujours TAC-171. **Seuls
-  l'analyse et le chat sont bloqués**, pas le compte : la routine et les produits restent
-  utilisables.
+  réécrit) ; le filet du modèle (« je suis en 4e ») attend toujours TAC-171. **L'analyse,
+  le chat et les données de santé** (symptômes, profil, préoccupations, `PUT /context`)
+  **sont bloqués**, pas le compte : la routine et les produits restent utilisables. Sans
+  ce dernier blocage, le service garderait des données de santé sous un consentement
+  (art. 9 RGPD) donné par une personne qu'il sait mineure.
 
 ## Les cas
 
@@ -59,12 +61,15 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
 | Pas de date de naissance (compte ouvert avant le 17/10/2026, ou dernière étape de l'inscription sautée) | ✅ 17/10/2026 (TAC-173) : 422 `birth_date_required` sur `POST /analyses`, sa reprise et `POST /chat` ; le front demande la date à cet endroit, puis relance | — | Serveur | Aucun |
 | Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 `minor` sur les mêmes routes, avant tout job et tout quota ; le front affiche « Réservé aux 18 ans et plus » à la place du lancement de l'analyse, et dans le fil du chat | — | Serveur (date de naissance) | Aucun |
+| Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte (y compris par une session sans compte) | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422 `birth_date_required` ou `minor`, rien n'est écrit ; vider ces champs reste possible. Le front demande la date dans la feuille, puis enregistre. `take_over` ne reprend le profil d'une session que pour un compte majeur | — | Serveur | — |
 | Âge de moins de 18 ans écrit en clair dans le profil (« 16 ans », « j'ai 17 ans ») d'un compte déclaré majeur | ✅ 17/10/2026 (TAC-173) : même refus `minor`, après le contrôle de la date | — | Serveur (expression régulière), le modèle en filet (à faire) | Aucun |
 
 Âge (`Account.refuse_minor`, `account.py`) : la date de naissance d'abord, comptée en
 anniversaires entiers au jour de Paris ; née un 29 février, une personne a 18 ans le
 1er mars des années non bissextiles. PUT `/account/birth-date` l'enregistre une fois
-(409 ensuite, 422 avant 1900 ou dans le futur).
+(409 ensuite, même quand deux enregistrements se croisent et que le déclencheur
+tranche ; 422 avant 1900, ou à partir d'aujourd'hui : la contrainte de la table compte
+le jour en UTC, en retard sur Paris après minuit).
 
 Lecture de l'âge dans le profil (`MINOR_AGE`, testée sur une liste de phrases) : un
 nombre de 1 à 17 suivi de « ans » après « j'ai » (« j'ai eu »), « âge : » ou « âgé(e)
@@ -73,7 +78,8 @@ mixte »). Apostrophes droites et courbes. **« Je vais avoir », « j'ai bient�
 presque » bloquent jusqu'à 18** : c'est avoir 17 ans ou moins aujourd'hui. Pas bloqués :
 les durées et l'âge d'un autre (« depuis 14 ans », « depuis l'âge de 12 ans », « ma fille
 de 12 ans », « il y a 10 ans », « 14 ans de routine », « quand j'avais 14 ans »,
-« Rosacée : 5 ans », « acné (2 ans) », « depuis 2-3 ans »), 18 ans et plus. Un âge seul
+« Rosacée : 5 ans », « acné (2 ans) », « depuis 2-3 ans », « j'ai bientôt 15 ans de
+routine »), 18 ans et plus. Un âge seul
 au milieu d'une ligne (« Fille, 14 ans. ») n'est **pas** lu : la même forme est le plus
 souvent une durée, et bloquer un adulte à tort coûte plus qu'attendre le filet du modèle.
 Le chat ne contrôle que le profil actuel, pas celui gardé avec l'analyse : corriger son

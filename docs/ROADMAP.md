@@ -182,11 +182,15 @@ plutôt que sur une intuition.
       `PUT /account/birth-date`, 409 ensuite). `POST /analyses`, sa reprise et
       `POST /chat` répondent 422 `birth_date_required` sans date (le front la demande là
       puis relance), 422 `minor` sous 18 ans, puis `minor` si le profil écrit un âge sous
-      18 ans, avant tout job ou quota. Gardée même sous 18 ans, reprise d'une session sans
+      18 ans, avant tout job ou quota. `PUT /context` refuse de même les données de
+      santé (symptômes, profil, préoccupations) sans date d'adulte, sessions sans compte
+      comprises : le front demande la date dans la feuille. Gardée même sous 18 ans, reprise d'une session sans
       compte, dans l'export, mentionnée dans la politique de confidentialité. Compte
       l'affiche en lecture seule. Reste : le filet du modèle pour un âge formulé
       autrement (« je suis en 4e ») ou écrit seul au milieu d'une ligne (« Fille,
-      14 ans. »), avec le champ de refus de TAC-171 ; la date reste déclarative.
+      14 ans. »), avec le champ de refus de TAC-171 ; la date reste déclarative ; les
+      données de santé enregistrées avant le 17/10/2026 par un compte sans date restent
+      en place jusqu'à sa prochaine modification ou la suppression du compte.
 
 ## Front V2 — Expo + NativeWind (en cours)
 
