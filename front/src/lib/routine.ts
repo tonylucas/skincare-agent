@@ -1,6 +1,7 @@
 import type { Day, DayRoutine, RoutineItem } from "@/api/types";
 
 import { DAYS } from "./days";
+import { shortDate } from "./format";
 
 // The routine is stored as 7 full days; "every day + exceptions" is derived here, never stored.
 
@@ -239,15 +240,12 @@ export function reorder(week: Week, moment: Moment, names: string[], scope: Scop
   });
 }
 
-/** "il y a 2 min", as the routine header shows the last save. */
-// ponytail: fixed at render time, no ticking clock; add a 1-min interval if it goes stale on screen.
-export function savedAgo(iso: string | undefined, now = Date.now()): string {
-  if (!iso) return "";
-  const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
-  if (minutes < 1) return "à l’instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `il y a ${hours} h`;
-  const days = Math.floor(hours / 24);
-  return days === 1 ? "hier" : `il y a ${days} jours`;
+/** "aujourd’hui", "hier" or "le 24 sept.": the day a version was saved, under « Ma routine ». */
+export function savedDay(iso: string, now = new Date()): string {
+  const day = (d: Date) => d.toDateString();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const saved = new Date(iso);
+  if (day(saved) === day(now)) return "aujourd’hui";
+  return day(saved) === day(yesterday) ? "hier" : `le ${shortDate(iso)}`;
 }

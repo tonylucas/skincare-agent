@@ -217,6 +217,16 @@ Règles déjà tranchées :
         produit de la base sauté ce jour, toast « Annuler » après chaque tap. Quitter
         l'onglet ramène à « Chaque jour ». Les modifications restent un brouillon : une
         version par tap épuiserait vite les 10 versions par jour.
+  - [x] Écran Routine allégé (TAC-182, 17/10/2026, maquettes A1 à A3 de la page « Refonte :
+        Ma routine allégée ») : lecture par défaut, liste simple numérotée sans poignée,
+        croix ni « Ajouter un produit », noms longs en entier, « Analysée le … » ou
+        « Modifiée aujourd'hui, pas encore analysée » sous le titre, « n jours adaptés »
+        à la place de « Exceptions le … », ligne « Mes produits » avec le nombre (la
+        pastille de l'en-tête est retirée). « Modifier » ouvre l'éditeur : bandeau, croix
+        pour retirer, poignée ; « Enregistrer » dans l'en-tête crée une seule version puis
+        propose l'analyse (« Routine enregistrée », sans numéro), sans appel si rien n'a
+        changé ; « Annuler » demande confirmation s'il y a des changements. Un brouillon
+        non enregistré rouvre l'éditeur. La croix vaut aussi dans l'essai.
   - [x] Routine ordonnée et essais à part (27/09/2026, option A de la page V3 des
         maquettes) : chaque moment est une liste numérotée dans l'ordre d'application,
         réordonnée au glisser-déposer (`react-native-sortables`, avec « Monter » /
@@ -516,7 +526,7 @@ ce qui suit.
       (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
       de « Mes produits ».
       Maquette : page V4 (27/09/2026). Accès par un bouton « Mes produits » dans l'en-tête
-      de Routine ; produits groupés par usage (routine, essai seulement, chez soi) avec
+      de Routine (une ligne sous les bandes depuis le 17/10/2026, TAC-182) ; produits groupés par usage (routine, essai seulement, chez soi) avec
       leurs étapes ; l'ajout à un moment propose d'abord « Tes produits ». Un produit
       encore dans la routine ou un essai ne se retire pas de la liste. Faite : table
       `user_products` remplie par `save_routine_version` et par les renommages d'une

@@ -62,6 +62,10 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
     if (step.only) return `${step.name}, seulement le ${day.name}. Toucher pour le retirer`;
     return `${step.name}${step.active ? "" : ", désactivé"}. Toucher pour le ${step.active ? "désactiver" : "réactiver"} le ${day.name}`;
   };
+  const removeLabel = (step: Step) => {
+    if (!day) return `Retirer ${step.name}`;
+    return step.only ? `Retirer ${step.name} le ${day.name}` : `Sauter ${step.name} le ${day.name}`;
+  };
   const add = (moment: Moment) =>
     router.push({
       pathname: "/add-product",
@@ -70,23 +74,22 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
 
   return (
     <>
-      {/* A trial says it under the list (V2F-04). */}
-      {day || !from ? (
+      {/* Every day's help is the screen's: the routine's edit banner, the trial's line under the list. */}
+      {day ? (
         <Fine icon="info">
-          {day
-            ? `Seulement le ${day.name} : tes autres jours ne bougent pas. Touche un produit de ta base pour le sauter ce jour-là.`
-            : "Dans l’ordre où tu les appliques. Glisse la poignée pour changer l’ordre."}
+          {`Seulement le ${day.name} : tes autres jours ne bougent pas. Touche un produit de ta base pour le sauter ce jour-là.`}
         </Fine>
       ) : null}
       {MOMENTS.map((moment) => (
         <OrderedBand
           key={moment}
           moment={moment}
-          caption={day ? day.name : "chaque jour"}
+          caption={day?.name}
           steps={stepsOf(moment)}
           onReorder={(names) => edit(reorder(week, moment, names, scope))}
           onPress={(step) => onPress(moment, step)}
           stepLabel={stepLabel}
+          removeLabel={removeLabel}
           onAdd={() => add(moment)}
           restoreLabel={trial ? "Annuler" : "Remettre"}
         />

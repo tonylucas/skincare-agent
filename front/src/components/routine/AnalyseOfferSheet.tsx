@@ -7,7 +7,7 @@ import { Text } from "@/components/Text";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
 import { useSession } from "@/lib/session";
 
-export type SavedRoutine = { version: number; added: number; removed: number };
+export type SavedRoutine = { added: number; removed: number };
 
 type AnalyseOfferSheetProps = {
   saved: SavedRoutine;
@@ -19,14 +19,14 @@ type AnalyseOfferSheetProps = {
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
 /** V2-Proposer-feuille: right after « Enregistrer », Ma peau's one action, « Analyser ma peau », in one tap. */
-export function AnalyseOfferSheet({ saved: { version, added, removed }, onAnalyse, onClose }: AnalyseOfferSheetProps) {
+export function AnalyseOfferSheet({ saved: { added, removed }, onAnalyse, onClose }: AnalyseOfferSheetProps) {
   const { session } = useSession();
   const quotas = useAccountQuotas(!session?.user.is_anonymous);
   // Credits are spent once the day's quota is used up.
   const left = quotas.data && quotas.data.analyses.remaining + quotas.data.analyses.credits;
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Sheet title={`Routine V${version} enregistrée`} onClose={onClose}>
+      <Sheet title="Routine enregistrée" onClose={onClose}>
         {added || removed ? (
           <View className="-mt-2 flex-row gap-2">
             {added ? <Count tone="add" label={`+${added} ${plural(added, "ajouté")}`} /> : null}

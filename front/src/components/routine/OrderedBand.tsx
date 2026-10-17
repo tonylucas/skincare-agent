@@ -36,14 +36,16 @@ const STYLES = {
 
 type OrderedBandProps = {
   moment: Moment;
-  /** "chaque jour", or the day's name. */
-  caption: string;
+  /** The day's name, when a single day is shown. */
+  caption?: string;
   steps: Step[];
   /** The names in their new order, once a product is dropped or moved from a screen reader. */
   onReorder: (names: string[]) => void;
   onPress: (step: Step) => void;
   /** Spoken label of a product: what touching it does. */
   stepLabel: (step: Step) => string;
+  /** Spoken label of the cross, which does what touching the product does: "Retirer …". */
+  removeLabel: (step: Step) => string;
   onAdd: () => void;
   /** The struck-out row's action: "Remettre", or a trial's "Annuler". */
   restoreLabel: string;
@@ -51,10 +53,10 @@ type OrderedBandProps = {
 
 /**
  * One moment of the routine as the steps it is applied in: numbered, reordered by
- * dragging the grip (react-native-sortables), then "Ajouter un produit". A disabled
- * product keeps its place but no number: it is not applied that day.
+ * dragging the grip (react-native-sortables), removed by the cross, then "Ajouter un
+ * produit". A disabled product keeps its place but no number: it is not applied that day.
  */
-export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, onAdd, restoreLabel }: OrderedBandProps) {
+export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, removeLabel, onAdd, restoreLabel }: OrderedBandProps) {
   const style = STYLES[moment];
   const numbers = new Map<string, number>();
   for (const step of steps) if (step.active && !step.removed) numbers.set(step.name, numbers.size + 1);
@@ -95,11 +97,10 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                   accessibilityRole="button"
                   accessibilityLabel={stepLabel(step)}
                   onPress={() => onPress(step)}
-                  className="min-h-12 flex-1 justify-center active:opacity-70"
+                  className="min-h-12 flex-1 justify-center py-1.5 active:opacity-70"
                 >
-                  {/* Canonical names run long: one line, cut at the end; the label keeps it whole. */}
+                  {/* Canonical names run long: they wrap, never cut. */}
                   <Text
-                    numberOfLines={1}
                     className={`font-sans-medium text-[15px] leading-5 ${style.text} ${step.active && !gone ? "" : "line-through opacity-70"}`}
                   >
                     {step.name}
@@ -121,21 +122,31 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                     <Text className={`font-sans-semibold text-[14px] leading-5 ${style.band}`}>{restoreLabel}</Text>
                   </Pressable>
                 ) : (
-                  <Sortable.Handle>
-                    <View
-                      accessible
-                      accessibilityRole="adjustable"
-                      accessibilityLabel={`Déplacer ${step.name}, étape ${index + 1} sur ${steps.length}`}
-                      accessibilityActions={[
-                        { name: "decrement", label: "Descendre" },
-                        { name: "increment", label: "Monter" },
-                      ]}
-                      onAccessibilityAction={(e) => move(index, index + (e.nativeEvent.actionName === "increment" ? -1 : 1))}
-                      className="h-11 w-10 items-center justify-center opacity-75"
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={removeLabel(step)}
+                      onPress={() => onPress(step)}
+                      className="h-11 w-10 items-center justify-center opacity-80 active:opacity-50"
                     >
-                      <Icon name="grip" size={20} className={style.text} />
-                    </View>
-                  </Sortable.Handle>
+                      <Icon name="close" size={18} className={style.text} />
+                    </Pressable>
+                    <Sortable.Handle>
+                      <View
+                        accessible
+                        accessibilityRole="adjustable"
+                        accessibilityLabel={`Déplacer ${step.name}, étape ${index + 1} sur ${steps.length}`}
+                        accessibilityActions={[
+                          { name: "decrement", label: "Descendre" },
+                          { name: "increment", label: "Monter" },
+                        ]}
+                        onAccessibilityAction={(e) => move(index, index + (e.nativeEvent.actionName === "increment" ? -1 : 1))}
+                        className="h-11 w-10 items-center justify-center opacity-75"
+                      >
+                        <Icon name="grip" size={20} className={style.text} />
+                      </View>
+                    </Sortable.Handle>
+                  </>
                 )}
               </View>
             );
