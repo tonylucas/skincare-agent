@@ -48,10 +48,12 @@ MINOR_AGE = re.compile(
     r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-7])\s*ans\b"
     r"(?!\s*(?:de\b|d'))"
     r"|(?:\bj'?\s?ai\s+(?:bient[oô]t|presque)|\bvais\s+(?:bient[oô]t\s+)?avoir)"
-    r"\s*(?:[1-9]|1[0-8])\s*ans\b",
+    r"\s*(?:[1-9]|1[0-8])\s*ans\b(?!\s*(?:de\b|d'))",
     re.MULTILINE,
 )
-EARLIEST_BIRTH = date(1900, 1, 1)  # the table's check holds the same bounds
+# The table's check holds 1900 < date <= its own (UTC) day; the API also refuses today,
+# since Paris is ahead of UTC and a newborn is never an account.
+EARLIEST_BIRTH = date(1900, 1, 1)
 
 
 def is_minor(profile: str) -> bool:
@@ -285,7 +287,7 @@ class Account(ABC):
     def set_birth_date(self, born: date) -> None:
         """Declared once, kept even under 18: a refused person cannot retry with another
         date. Support fixes a mistake by hand in SQL."""
-        if not EARLIEST_BIRTH < born <= today():
+        if not EARLIEST_BIRTH < born < today():
             raise Refused(422, "Cette date de naissance n’est pas valable.", "birth_date_invalid")
         if self.birth_date() is not None:
             raise Refused(

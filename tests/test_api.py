@@ -730,6 +730,9 @@ def test_a_refused_booking_has_nothing_to_give_back(client, db):
         ("j'ai bientôt 18 ans", True),
         ("j'ai presque 18 ans", True),
         ("je vais avoir 19 ans", False),
+        ("j'ai presque 10 ans de recul sur ma routine", False),
+        ("je vais bientôt avoir 10 ans d'acné", False),
+        ("j'ai bientôt 15 ans de routine", False),
         ("j'ai 18 ans", False),
         ("18 ans, peau mixte", False),
         ("depuis 14 ans j'ai de l'acné", False),
@@ -846,7 +849,9 @@ def test_the_birth_date_is_set_once_and_kept_even_under_18(client, db, monkeypat
     monkeypatch.setattr(account, "today", lambda: date(2026, 10, 17))
     db.born = None
     seed(db, "Cleanser")
-    for born in ["2026-10-18", "1899-12-31", "1900-01-01"]:
+    # Today too: the table's check counts in UTC, which is still yesterday in the small
+    # hours of Paris, and a newborn is never an account.
+    for born in ["2026-10-18", "2026-10-17", "1899-12-31", "1900-01-01"]:
         response = client.put("/account/birth-date", json={"birth_date": born})
         assert (response.status_code, response.json()["code"]) == (422, "birth_date_invalid")
     assert db.born is None
