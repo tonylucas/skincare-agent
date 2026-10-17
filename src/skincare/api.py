@@ -10,7 +10,7 @@ import threading
 import time
 from collections import deque
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 import sentry_sdk
@@ -301,6 +301,10 @@ class ResumeIn(BaseModel):
         return named
 
 
+class BirthDateIn(BaseModel):
+    birth_date: date
+
+
 class GuestIn(BaseModel):
     # The access token of the anonymous session that was open before signing in.
     guest_token: str = Field(min_length=1, max_length=4096)
@@ -396,6 +400,12 @@ def save_context(body: ContextIn, db: DB) -> None:
     db.write_context(body.symptoms, body.profile, list(dict.fromkeys(body.concerns)))
 
 
+@app.put("/account/birth-date", status_code=204)
+def set_birth_date(body: BirthDateIn, db: DB) -> None:
+    """Declared once, at account creation or at the first analysis: 409 once set."""
+    db.set_birth_date(body.birth_date)
+
+
 @app.post("/account/take-over", status_code=204)
 def take_over(body: GuestIn, db: Member) -> None:
     """After signing in from an anonymous session: keep what it entered (Account.take_over)."""
@@ -443,7 +453,8 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
-    # An analysis cannot store a minor profile, its start and resume refuse one.
+    # Under 18 by the birth date or the profile: an analysis cannot store a minor profile,
+    # but the date may be declared, or the profile corrected, since.
     db.refuse_minor()
     db.book("chat_messages")
     try:

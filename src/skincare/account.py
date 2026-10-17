@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from skincare import product_cache
 from skincare.models import (
@@ -30,27 +31,41 @@ from skincare.models import (
 
 # Mes produits per account: what fills the database without spending the model.
 MAX_PRODUCTS = 50
-# An age under 15 written as a number in the profile (docs/GUARDRAILS.md): 15 is the age
-# of digital consent in France, and the service handles health data. Only the person's
-# own age: "j'ai", "âge :", "âgé(e) de", or a line that starts with the age alone
-# ("14 ans, peau mixte"). "Je vais avoir", "j'ai bientôt" or "presque" count up to 15
-# (14 today). Not a duration or someone else's age: "depuis 14 ans", "ma fille de 12 ans",
-# "depuis l'âge de 12 ans", "acné (5 ans)", "14 ans de routine". Run on the text
-# lowercased, apostrophes straightened.
+# Analysis and chat are for adults (docs/GUARDRAILS.md): the declared birth date decides,
+# counted in the service's own country.
+ADULT = 18
+PARIS = ZoneInfo("Europe/Paris")
+# The safety net behind the birth date: an age under 18 written as a number in the
+# profile. Only the person's own age: "j'ai", "âge :", "âgé(e) de", or a line that starts
+# with the age alone ("16 ans, peau mixte"). "Je vais avoir", "j'ai bientôt" or "presque"
+# count up to 18 (17 today). Not a duration or someone else's age: "depuis 14 ans",
+# "ma fille de 12 ans", "depuis l'âge de 12 ans", "acné (5 ans)", "14 ans de routine".
+# Run on the text lowercased, apostrophes straightened.
 # ponytail: a regex sees digits only; "je suis en 4e" or "fille, 14 ans" mid-line wait for
 # the model's refusal field (TAC-171).
 MINOR_AGE = re.compile(
-    r"^\s*(?:[1-9]|1[0-4])\s*ans\s*(?:[,.;:!?)]|$)"
-    r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-4])\s*ans\b"
+    r"^\s*(?:[1-9]|1[0-7])\s*ans\s*(?:[,.;:!?)]|$)"
+    r"|(?:\bj'?\s?ai(?:\s+eu)?|\b[aâ]ge\s*:|\b[aâ]g(?:é|ée|ee)\s+de)\s*(?:[1-9]|1[0-7])\s*ans\b"
     r"(?!\s*(?:de\b|d'))"
     r"|(?:\bj'?\s?ai\s+(?:bient[oô]t|presque)|\bvais\s+(?:bient[oô]t\s+)?avoir)"
-    r"\s*(?:[1-9]|1[0-5])\s*ans\b",
+    r"\s*(?:[1-9]|1[0-8])\s*ans\b",
     re.MULTILINE,
 )
+EARLIEST_BIRTH = date(1900, 1, 1)  # the table's check holds the same bounds
 
 
 def is_minor(profile: str) -> bool:
     return bool(MINOR_AGE.search(profile.lower().replace("’", "'").replace("‘", "'")))
+
+
+def age(born: date, today: date) -> int:
+    """Whole years: one born on 29 February turns a year older on 1 March of a common
+    year, never on the 28th."""
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def today() -> date:
+    return datetime.now(PARIS).date()
 
 
 def names_in(days: dict[str, DayRoutine]) -> set[str]:
@@ -91,6 +106,14 @@ class Account(ABC):
 
     @abstractmethod
     def write_context(self, symptoms: str, profile: str, concerns: list[str] = ()) -> None: ...
+
+    @abstractmethod
+    def birth_date(self) -> date | None:
+        """None until declared (`set_birth_date`)."""
+
+    @abstractmethod
+    def write_birth_date(self, born: date) -> None:
+        """Once: the database refuses to change a date already set."""
 
     # -- routine versions ----------------------------------------------------------
     @abstractmethod
@@ -259,15 +282,42 @@ class Account(ABC):
                 f"Limite de {self.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain.",
             )
 
+    def set_birth_date(self, born: date) -> None:
+        """Declared once, kept even under 18: a refused person cannot retry with another
+        date. Support fixes a mistake by hand in SQL."""
+        if not EARLIEST_BIRTH < born <= today():
+            raise Refused(422, "Cette date de naissance n’est pas valable.", "birth_date_invalid")
+        if self.birth_date() is not None:
+            raise Refused(
+                409,
+                "Ta date de naissance est déjà enregistrée : elle ne se modifie plus.",
+                "birth_date_set",
+            )
+        self.write_birth_date(born)
+
     def refuse_minor(self) -> None:
-        """Refuse analysis and chat to a profile stating an age under 15, before any
-        quota. The current profile only: correcting it reopens the chat."""
+        """Refuse analysis and chat under 18, before any job or quota: by the declared
+        birth date, then by an age written in the current profile (correcting the profile
+        reopens the chat)."""
+        born = self.birth_date()
+        if born is None:
+            raise Refused(
+                422,
+                "Indique ta date de naissance pour lancer une analyse ou poser une question.",
+                "birth_date_required",
+            )
+        if age(born, today()) < ADULT:
+            raise Refused(
+                422,
+                "L’analyse et le chat sont réservés aux personnes de 18 ans et plus. Ta "
+                "routine et tes produits restent à toi, tu peux continuer à les suivre ici.",
+                "minor",
+            )
         if is_minor(self.context()[1]):
             raise Refused(
                 422,
-                "Le service est réservé aux personnes de 15 ans et plus : ton profil indique "
-                "un âge plus jeune, l’analyse et le chat ne te sont pas ouverts. Si c’est une "
-                "erreur, corrige ton profil.",
+                "L’analyse et le chat sont réservés aux personnes de 18 ans et plus : ton "
+                "profil indique un âge plus jeune. Si c’est une erreur, corrige ton profil.",
                 "minor",
             )
 
@@ -354,7 +404,9 @@ class Account(ABC):
         Its products always join Mes produits: a set, so nothing is overwritten. Its
         routine and profile are taken only where this account has none, since an existing
         routine is never changed behind the person's back; the profile also waits for this
-        account's health consent. The guest is deleted afterwards.
+        account's health consent. Its birth date, declared by the same person, goes where
+        the account has none: one already set never changes. The guest is deleted
+        afterwards.
         """
         mine = set(self.owned_products())
         for name, key in guest.owned_products().items():
@@ -375,6 +427,9 @@ class Account(ABC):
         has_any = symptoms or profile or concerns
         if has_any and self.health_consent and self.context() == ("", "", []):
             self.write_context(symptoms, profile, concerns)
+        guest_born = guest.birth_date()
+        if guest_born and self.birth_date() is None:
+            self.write_birth_date(guest_born)
         guest.delete()
 
     def export(self) -> Store:
@@ -387,4 +442,5 @@ class Account(ABC):
             concerns=concerns,
             symptoms=symptoms,
             profile=profile,
+            birth_date=self.birth_date(),
         )

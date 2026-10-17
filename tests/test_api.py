@@ -1,6 +1,6 @@
 """The HTTP API on a fake database and a fake model: no network, no Supabase, no Azure."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import httpx
 import openai
@@ -722,18 +722,23 @@ def test_a_refused_booking_has_nothing_to_give_back(client, db):
         ("je suis âgée de 13 ans", True),
         ("j'ai eu 14 ans hier", True),
         ("j'ai bientôt 14 ans", True),
-        # Turning 14 means 13 today: blocked.
-        ("je vais avoir 14 ans", True),
-        ("je vais avoir 15 ans", True),
-        ("j'ai bientôt 15 ans", True),
-        ("j'ai presque 15 ans", True),
-        ("je vais avoir 16 ans", False),
+        ("j'ai 15 ans", True),
+        ("j'ai 17 ans", True),
+        ("17 ans, peau mixte", True),
+        # Turning 18 means 17 today: blocked.
+        ("je vais avoir 18 ans", True),
+        ("j'ai bientôt 18 ans", True),
+        ("j'ai presque 18 ans", True),
+        ("je vais avoir 19 ans", False),
+        ("j'ai 18 ans", False),
+        ("18 ans, peau mixte", False),
         ("depuis 14 ans j'ai de l'acné", False),
         ("ma fille de 12 ans utilise ma crème", False),
         ("il y a 10 ans, j'avais la peau sèche", False),
         ("14 ans de routine sans souci", False),
         ("j'ai 14 ans d'acné derrière moi", False),
         ("j’ai 14 ans d’expérience en cosmétique", False),
+        ("j'ai 16 ans de tabac derrière moi", False),
         ("quand j'avais 14 ans, j'avais de l'acné", False),
         ("mon fils a 13 ans", False),
         ("à 12 ans j'ai commencé le maquillage", False),
@@ -751,41 +756,119 @@ def test_a_refused_booking_has_nothing_to_give_back(client, db):
         ("Fumeuse, 10 ans", False),
         ("Peau grasse, 5 ans sous isotrétinoïne", False),
         ("3 ans que ça dure", False),
-        ("j'ai 15 ans", False),
         ("J'ai 45 ans", False),
         ("j'ai 114 ans", False),
         ("Âge : 32 ans", False),
         ("", False),
     ],
 )
-def test_an_age_under_15_is_read_from_the_profile(profile, minor):
+def test_an_age_under_18_is_read_from_the_profile(profile, minor):
     assert account.is_minor(profile) is minor
 
 
-def test_a_minor_cannot_analyse_or_chat_and_spends_nothing(client, db):
-    seed(db, "Cleanser")
-    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
-    db.write_context("rougeurs", "J’ai 14 ans")
-    for path, body in [
+@pytest.mark.parametrize(
+    ("born", "today", "years"),
+    [
+        (date(2008, 10, 17), date(2026, 10, 16), 17),  # the day before
+        (date(2008, 10, 17), date(2026, 10, 17), 18),  # the day of
+        (date(2008, 12, 31), date(2026, 12, 31), 18),
+        (date(2009, 1, 1), date(2026, 12, 31), 17),
+        # Born on 29 February: 18 on 1 March of a common year, on the 29th of a leap one.
+        (date(2008, 2, 29), date(2026, 2, 28), 17),
+        (date(2008, 2, 29), date(2026, 3, 1), 18),
+        (date(2010, 2, 28), date(2028, 2, 28), 18),
+        (date(2012, 2, 29), date(2030, 2, 28), 17),
+        (date(2012, 2, 29), date(2030, 3, 1), 18),
+        (date(2004, 2, 29), date(2024, 2, 29), 20),
+    ],
+)
+def test_age_is_counted_in_whole_birthdays(born, today, years):
+    assert account.age(born, today) == years
+
+
+def ask_everything(client, job_id=None):
+    """The three gated routes: (status, code) of each."""
+    calls = [
         ("/analyses", {"kind": "symptoms"}),
         ("/chat", {"routine_version": 1, "question": "Et en été ?"}),
-    ]:
-        response = client.post(path, json=body)
-        assert (response.status_code, response.json()["code"]) == (422, "minor"), path
-    assert db.used["analyses"] == 1 and db.used["chat_messages"] == 0
-    assert len(db.jobs) == 1
+    ]
+    if job_id:
+        calls.append((f"/analyses/{job_id}/resume", {"products": {"Nivea": "x"}}))
+    return [
+        (r.status_code, r.json().get("code")) for r in (client.post(p, json=b) for p, b in calls)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("born", "today", "code"),
+    [
+        (None, date(2026, 10, 17), "birth_date_required"),
+        (date(2008, 10, 18), date(2026, 10, 17), "minor"),  # 18 tomorrow
+        (date(2008, 2, 29), date(2026, 2, 28), "minor"),  # 18 on 1 March only
+    ],
+)
+def test_without_an_adult_birth_date_nothing_is_analysed_nor_spent(
+    client, db, llm, monkeypatch, born, today, code
+):
+    monkeypatch.setattr(account, "today", lambda: today)
+    seed(db, "Cleanser")
+    client.post("/analyses", json={"kind": "symptoms"})  # V1 analysed: the chat opens
+    seed(db, "Cleanser", "Nivea")
+    llm.unclear = {"Nivea": "ambigu"}
+    job = client.post("/analyses", json={"kind": "symptoms"}).json()  # V2 paused
+    db.born = born
+
+    assert ask_everything(client, job["id"]) == [(422, code)] * 3
+    assert db.used == {"analyses": 2, "chat_messages": 0}
+    assert [j.status for j in db.jobs] == ["done", "paused"]
+
+
+def test_on_their_18th_birthday_everything_opens(client, db, monkeypatch):
+    monkeypatch.setattr(account, "today", lambda: date(2026, 10, 17))
+    seed(db, "Cleanser")
+    db.born = date(2008, 10, 17)
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    assert client.post("/chat", json={"routine_version": 1, "question": "Et ?"}).status_code == 200
+
+
+def test_an_adult_writing_a_minor_age_is_refused_until_the_profile_is_fixed(client, db):
+    seed(db, "Cleanser")
+    assert client.post("/analyses", json={"kind": "symptoms"}).status_code == 202
+    db.write_context("rougeurs", "J’ai 16 ans")
+    assert ask_everything(client) == [(422, "minor")] * 2
+    assert db.used == {"analyses": 1, "chat_messages": 0}
     # Correcting the profile reopens the chat on the same analysis.
     db.write_context("rougeurs", "J’ai 41 ans")
     assert client.post("/chat", json={"routine_version": 1, "question": "Et ?"}).status_code == 200
 
 
-def test_a_paused_analysis_does_not_resume_for_a_minor(client, db, llm):
-    seed(db, "Cleanser", "Nivea")
-    llm.unclear = {"Nivea": "ambigu"}
-    job = client.post("/analyses", json={"kind": "symptoms"}).json()
-    db.write_context("rougeurs", "j'ai 13 ans")
+def test_the_birth_date_is_set_once_and_kept_even_under_18(client, db, monkeypatch):
+    monkeypatch.setattr(account, "today", lambda: date(2026, 10, 17))
+    db.born = None
+    seed(db, "Cleanser")
+    for born in ["2026-10-18", "1899-12-31", "1900-01-01"]:
+        response = client.put("/account/birth-date", json={"birth_date": born})
+        assert (response.status_code, response.json()["code"]) == (422, "birth_date_invalid")
+    assert db.born is None
 
-    response = client.post(f"/analyses/{job['id']}/resume", json={"products": {"Nivea": "x"}})
+    assert client.put("/account/birth-date", json={"birth_date": "2010-05-01"}).status_code == 204
+    response = client.put("/account/birth-date", json={"birth_date": "1990-05-01"})
+    assert (response.status_code, response.json()["code"]) == (409, "birth_date_set")
+    assert db.born == date(2010, 5, 1)
+    assert client.post("/analyses", json={"kind": "symptoms"}).json()["code"] == "minor"
+    assert client.get("/export").json()["birth_date"] == "2010-05-01"
 
-    assert (response.status_code, response.json()["code"]) == (422, "minor")
-    assert db.jobs[0].status == "paused"
+
+def test_an_anonymous_session_declares_it_and_the_account_takes_it_over(client, db):
+    db.anonymous, db.born = True, None
+    assert client.put("/account/birth-date", json={"birth_date": "1990-05-17"}).status_code == 204
+
+    account_db = FakeDatabase()
+    account_db.born = None
+    account_db.take_over(db)
+    assert account_db.birth_date() == date(1990, 5, 17)
+    # One already set never changes.
+    other = FakeDatabase()
+    other.born = date(2010, 1, 1)
+    other.take_over(account_db)
+    assert other.birth_date() == date(2010, 1, 1)
