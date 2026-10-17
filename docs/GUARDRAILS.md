@@ -65,9 +65,10 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 Âge (`Account.refuse_under_18`, `account.py`) : la date de naissance, comptée en
 anniversaires entiers au jour de Paris ; née un 29 février, une personne a 18 ans le
 1er mars des années non bissextiles. PUT `/account/birth-date` l'enregistre une fois
-(409 ensuite, même quand deux enregistrements se croisent et que le déclencheur
-tranche ; 422 avant 1900, ou à partir d'aujourd'hui : la contrainte de la table compte
-le jour en UTC, en retard sur Paris après minuit).
+(400 ensuite ; le déclencheur tranche si deux enregistrements se croisent). Le schéma
+de la route refuse une date avant 1900 ou à partir d'aujourd'hui (la contrainte de la
+table compte le jour en UTC, en retard sur Paris après minuit), et le front ne l'envoie
+pas.
 
 
 ### 2. Pendant la recherche produits

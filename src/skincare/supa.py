@@ -30,7 +30,7 @@ from datetime import UTC, date, datetime
 from dotenv import load_dotenv
 from supabase import Client, PostgrestAPIError, create_client
 
-from skincare.account import Account, Refused
+from skincare.account import Account
 from skincare.models import (
     DAYS,
     MOMENTS,
@@ -227,20 +227,10 @@ class Database(Account):
 
     def write_birth_date(self, born: date) -> None:
         # Upserted alone: an existing profile keeps its texts, a new row takes the defaults.
-        # The trigger refuses a second date, whoever races to write it: the loser of two
-        # simultaneous PUTs gets the same 409 as one that read the first date.
-        try:
-            _writer().table("profiles").upsert(
-                {"user_id": self.user_id, "birth_date": born.isoformat()}, on_conflict="user_id"
-            ).execute()
-        except PostgrestAPIError as error:
-            if error.code == "23514" and "set once" in (error.message or ""):
-                raise Refused(
-                    409,
-                    "Ta date de naissance est déjà enregistrée : elle ne se modifie plus.",
-                    "birth_date_set",
-                ) from None
-            raise
+        # The trigger refuses a second date, even one that races past set_birth_date's check.
+        _writer().table("profiles").upsert(
+            {"user_id": self.user_id, "birth_date": born.isoformat()}, on_conflict="user_id"
+        ).execute()
 
     # -- routine versions, one row per product tag --------------------------------
     _VERSION = "number, created_at, adopted_at, deleted_at, days"

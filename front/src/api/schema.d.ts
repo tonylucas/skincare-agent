@@ -152,7 +152,7 @@ export interface paths {
         get?: never;
         /**
          * Set Birth Date
-         * @description Declared once, at account creation or at the first analysis: 409 once set.
+         * @description Declared once, with the e-mail at account creation: 400 once set.
          */
         put: operations["set_birth_date_account_birth_date_put"];
         post?: never;

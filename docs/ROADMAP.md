@@ -179,7 +179,7 @@ plutôt que sur une intuition.
       est abandonné, voir docs/GUARDRAILS.md). La date de naissance est demandée une fois,
       avec l'e-mail à la création du compte, et ne se modifie plus
       (`profiles.birth_date`, un déclencheur refuse un second changement ;
-      `PUT /account/birth-date`, 409 ensuite). `POST /analyses`, sa reprise et
+      `PUT /account/birth-date`, 400 ensuite). `POST /analyses`, sa reprise et
       `POST /chat` répondent 422 `birth_date_required` sans date (filet : elle est
       demandée avec l'e-mail, aucun compte ne devrait en manquer), 422 `minor` sous 18 ans, avant tout job ou quota. `PUT /context` refuse de même les données de
       santé (symptômes, profil, préoccupations) sans date d'adulte ; une session sans

@@ -16,16 +16,12 @@ export function useDeleteAccount() {
   });
 }
 
-/** PUT /account/birth-date, once: a 409 means an earlier try already stored it. */
+/** PUT /account/birth-date, once. */
 export function useSetBirthDate() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (birthDate: string) => {
-      try {
-        await unwrap(api.PUT("/account/birth-date", { body: { birth_date: birthDate } }));
-      } catch (error) {
-        if (!(error instanceof ApiError && error.status === 409)) throw error;
-      }
+      await unwrap(api.PUT("/account/birth-date", { body: { birth_date: birthDate } }));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
   });

@@ -22,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from skincare import chat, supa
+from skincare import account, chat, supa
 from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
@@ -302,7 +302,16 @@ class ResumeIn(BaseModel):
 
 
 class BirthDateIn(BaseModel):
-    birth_date: date
+    # The table's check holds 1900 < date <= its own (UTC) day; today is refused too, since
+    # Paris is ahead of UTC and a newborn is never an account.
+    birth_date: date = Field(gt=account.EARLIEST_BIRTH)
+
+    @field_validator("birth_date")
+    @classmethod
+    def _past(cls, born: date) -> date:
+        if born >= account.today():
+            raise ValueError("Cette date de naissance n’est pas valable.")
+        return born
 
 
 class GuestIn(BaseModel):
@@ -407,7 +416,7 @@ def save_context(body: ContextIn, db: DB) -> None:
 
 @app.put("/account/birth-date", status_code=204)
 def set_birth_date(body: BirthDateIn, db: DB) -> None:
-    """Declared once, with the e-mail at account creation: 409 once set."""
+    """Declared once, with the e-mail at account creation: 400 once set."""
     db.set_birth_date(body.birth_date)
 
 

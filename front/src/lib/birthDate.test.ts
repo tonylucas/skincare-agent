@@ -22,3 +22,10 @@ test("isMinor turns false on the 18th birthday", () => {
   expect(isMinor("1990-05-17", today)).toBe(false);
   expect(isMinor(null, today)).toBe(false);
 });
+
+test("a date from 1900 or from today on is not sent", () => {
+  const today = new Date(2026, 9, 17);
+  expect(birthDateIso({ day: "16", month: "10", year: "2026" }, today)).toBe("2026-10-16");
+  expect(birthDateIso({ day: "17", month: "10", year: "2026" }, today)).toBeNull();
+  expect(birthDateIso({ day: "31", month: "12", year: "1899" }, today)).toBeNull();
+});

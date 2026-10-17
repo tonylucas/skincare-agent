@@ -34,8 +34,6 @@ MAX_PRODUCTS = 50
 # counted in the service's own country.
 ADULT = 18
 PARIS = ZoneInfo("Europe/Paris")
-# The table's check holds 1900 < date <= its own (UTC) day; the API also refuses today,
-# since Paris is ahead of UTC and a newborn is never an account.
 EARLIEST_BIRTH = date(1900, 1, 1)
 
 
@@ -266,14 +264,8 @@ class Account(ABC):
     def set_birth_date(self, born: date) -> None:
         """Declared once, kept even under 18: a refused person cannot retry with another
         date. Support fixes a mistake by hand in SQL."""
-        if not EARLIEST_BIRTH < born < today():
-            raise Refused(422, "Cette date de naissance n’est pas valable.", "birth_date_invalid")
         if self.birth_date() is not None:
-            raise Refused(
-                409,
-                "Ta date de naissance est déjà enregistrée : elle ne se modifie plus.",
-                "birth_date_set",
-            )
+            raise Refused(400, "Ta date de naissance est déjà enregistrée.")
         self.write_birth_date(born)
         if age(born, today()) < ADULT:
             # Health data is for adults only: what a session saved before its date goes.
