@@ -110,7 +110,7 @@ TypeScript ; `analysis_jobs` et les quotas sont déjà des tables à part.
 | **Résultat** | l'analyse complète | une analyse, résultat et fiches produits compris |
 | **Évaluation** | la revue et les causes de départ | une analyse et l'analyse des symptômes qu'elle évalue |
 | **Chat** | le choix de l'analyse, les messages | la liste légère des analyses (date, version), les messages d'une version |
-| **Compte** | quotas, profil, nombre de versions, export | `quota_limits`, `usage`, `quota_credits`, le profil, un compte des versions, tout le compte pour l'export |
+| **Compte** | quotas, profil, export | `quota_limits`, `usage`, `quota_credits`, le profil, tout le compte pour l'export |
 
 Ce que ça donne en requêtes PostgREST (supabase-js), par option :
 
@@ -122,7 +122,7 @@ Ce que ça donne en requêtes PostgREST (supabase-js), par option :
 | Résultat | 1 : `analyses?id=eq.…` (ligne + `result`) | 1 avec 4 tables imbriquées | le blob entier |
 | Évaluation | 2 : l'analyse, puis son analyse de départ (ou 1 avec l'embarquement sur `baseline`) | idem, en plus lourd | le blob entier |
 | Chat | 2 : `analyses?select=id,created_at,routine_version_id` et `chat_messages?routine_version_id=eq.…&order=created_at` (paginé) | idem A | le blob entier + `chat_messages` |
-| Compte | quotas (3, inchangé), `profiles`, `routine_versions?select=count` ; export par `GET /export` | idem | le blob entier |
+| Compte | quotas (3, inchangé), `profiles` ; export par `GET /export` | idem | le blob entier |
 
 En clair : avec A, chaque écran lit ce qu'il affiche, en une à quatre petites requêtes
 parallèles ; Ma peau est le seul écran assez composite pour mériter une vue SQL.

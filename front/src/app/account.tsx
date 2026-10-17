@@ -15,8 +15,6 @@ import { Text } from "@/components/Text";
 import { exportAccount } from "@/hooks/accountExport";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
 import { useProfile } from "@/hooks/useProfile";
-import { useRoutineVersions } from "@/hooks/useRoutineVersions";
-import { currentOf } from "@/lib/versions";
 import { maskEmail } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -26,14 +24,12 @@ type OpenSheet = "profile" | "delete" | null;
 export default function Account() {
   const { session } = useSession();
   const context = useProfile();
-  const versions = useRoutineVersions();
   const anonymous = session?.user.is_anonymous;
   // Without an account nothing can be analysed: no quota to show.
   const quotas = useAccountQuotas(!anonymous);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [exportError, setExportError] = useState<Error | null>(null);
 
-  const latest = currentOf(versions.data ?? []);
   const profile = context.data?.profile ?? "";
   const email = session?.user.email;
 
@@ -82,14 +78,6 @@ export default function Account() {
 
       <AccountSection title="Apparence">
         <ThemeChoice />
-      </AccountSection>
-
-      <AccountSection title="Routine">
-        <AccountRow
-          label="Toutes tes versions"
-          value={latest ? `V${latest.version}` : "Aucune"}
-          onPress={latest ? () => router.navigate({ pathname: "/routine", params: { history: "1" } }) : undefined}
-        />
       </AccountSection>
 
       <AccountSection title="Mes données">
