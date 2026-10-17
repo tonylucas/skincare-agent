@@ -20,15 +20,6 @@ export function ProfileSheet({ context, onClose }: ProfileSheetProps) {
   const save = useSaveContext();
   const needsConsent = !useHealthConsent();
   const [consent, setConsent] = useState(false);
-  const submit = () =>
-    save.mutate(
-      {
-        ...context,
-        profile: joinCity(draft.profile, draft.city),
-        consent: needsConsent,
-      },
-      { onSuccess: onClose },
-    );
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Sheet title="Profil de peau" onClose={onClose}>
@@ -36,15 +27,15 @@ export function ProfileSheet({ context, onClose }: ProfileSheetProps) {
           Chaque précision affine les conseils. Jamais de nom ni de coordonnées.
         </Text>
         <ProfileFields value={draft} onChange={setDraft} />
-        {needsConsent ? (
-          <ConsentCheckbox checked={consent} onChange={setConsent} />
-        ) : null}
+        {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
         <ErrorText error={save.error} />
         <Button
           label="Enregistrer"
           disabled={needsConsent && !consent}
           loading={save.isPending}
-          onPress={submit}
+          onPress={() =>
+            save.mutate({ ...context, profile: joinCity(draft.profile, draft.city), consent: needsConsent }, { onSuccess: onClose })
+          }
         />
       </Sheet>
     </Modal>

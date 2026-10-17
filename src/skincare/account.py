@@ -33,8 +33,6 @@ MAX_PRODUCTS = 50
 # Analysis and chat are for adults (docs/GUARDRAILS.md): the declared birth date decides,
 # counted in the service's own country.
 ADULT = 18
-PARIS = ZoneInfo("Europe/Paris")
-EARLIEST_BIRTH = date(1900, 1, 1)
 
 
 def age(born: date, today: date) -> int:
@@ -44,7 +42,7 @@ def age(born: date, today: date) -> int:
 
 
 def today() -> date:
-    return datetime.now(PARIS).date()
+    return datetime.now(ZoneInfo("Europe/Paris")).date()
 
 
 def names_in(days: dict[str, DayRoutine]) -> set[str]:
@@ -276,15 +274,9 @@ class Account(ABC):
         and health data (symptoms, profile). No date yet counts as a refusal."""
         born = self.birth_date()
         if born is None:
-            raise Refused(422, "Indique d’abord ta date de naissance.", "birth_date_required")
+            raise Refused(422, "Indique d’abord ta date de naissance.")
         if age(born, today()) < ADULT:
-            raise Refused(
-                422,
-                "L’analyse, le chat et le suivi de ta peau sont réservés aux personnes de 18 "
-                "ans et plus. Ta routine et tes produits restent à toi, tu peux continuer à "
-                "les suivre ici.",
-                "minor",
-            )
+            raise Refused(422, "Réservé aux personnes de 18 ans et plus.")
 
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
@@ -369,9 +361,7 @@ class Account(ABC):
         Its products always join Mes produits: a set, so nothing is overwritten. Its
         routine and profile are taken only where this account has none, since an existing
         routine is never changed behind the person's back; the profile also waits for this
-        account's health consent and an adult birth date. Its birth date, declared by the
-        same person, goes where the account has none: one already set never changes. The
-        guest is deleted afterwards.
+        account's health consent and an adult birth date. The guest is deleted afterwards.
         """
         mine = set(self.owned_products())
         for name, key in guest.owned_products().items():
@@ -388,9 +378,6 @@ class Account(ABC):
             and len(mine | names_in(guest_routine.days)) <= MAX_PRODUCTS
         ):
             self.save_routine(guest_routine.days)
-        guest_born = guest.birth_date()
-        if guest_born and self.birth_date() is None:
-            self.write_birth_date(guest_born)
         symptoms, profile, concerns = guest.context()
         has_any = symptoms or profile or concerns
         born = self.birth_date()

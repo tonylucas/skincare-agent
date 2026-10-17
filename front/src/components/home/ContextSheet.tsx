@@ -31,37 +31,23 @@ type ContextSheetProps = {
 /** Edit what the user observes (chips and free text) and their skin profile (PUT /context). */
 export function ContextSheet({ visible, onClose, ...form }: ContextSheetProps) {
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/* Mounted per opening: the draft starts from the saved text, with no stale error. */}
       {visible ? <ContextForm onClose={onClose} {...form} /> : null}
     </Modal>
   );
 }
 
-function ContextForm({
-  onClose,
-  context,
-  hint,
-}: Omit<ContextSheetProps, "visible">) {
+function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visible">) {
   const save = useSaveContext();
-  const [draft, setDraft] = useState({
-    ...context,
-    ...splitCity(context.profile),
-  });
+  const [draft, setDraft] = useState({ ...context, ...splitCity(context.profile) });
   // Asked once, the first time symptoms are written: the API keeps none without it.
   const needsConsent = !useHealthConsent();
   const [consent, setConsent] = useState(false);
   const toggle = (key: Concern) =>
     setDraft((d) => ({
       ...d,
-      concerns: d.concerns.includes(key)
-        ? d.concerns.filter((c) => c !== key)
-        : [...d.concerns, key],
+      concerns: d.concerns.includes(key) ? d.concerns.filter((c) => c !== key) : [...d.concerns, key],
     }));
   const submit = () =>
     save.mutate(
@@ -105,20 +91,11 @@ function ContextForm({
       <ProfileFields
         label="Profil de peau · facultatif"
         value={draft}
-        onChange={({ profile, city }) =>
-          setDraft((d) => ({ ...d, profile, city }))
-        }
+        onChange={({ profile, city }) => setDraft((d) => ({ ...d, profile, city }))}
       />
-      {needsConsent ? (
-        <ConsentCheckbox checked={consent} onChange={setConsent} />
-      ) : null}
+      {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
       <ErrorText error={save.error} />
-      <Button
-        label="Enregistrer"
-        onPress={submit}
-        disabled={needsConsent && !consent}
-        loading={save.isPending}
-      />
+      <Button label="Enregistrer" onPress={submit} disabled={needsConsent && !consent} loading={save.isPending} />
     </Sheet>
   );
 }

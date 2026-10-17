@@ -304,7 +304,7 @@ class ResumeIn(BaseModel):
 class BirthDateIn(BaseModel):
     # The table's check holds 1900 < date <= its own (UTC) day; today is refused too, since
     # Paris is ahead of UTC and a newborn is never an account.
-    birth_date: date = Field(gt=account.EARLIEST_BIRTH)
+    birth_date: date = Field(gt=date(1900, 1, 1))
 
     @field_validator("birth_date")
     @classmethod
@@ -406,9 +406,8 @@ def save_context(body: ContextIn, db: DB) -> None:
         raise CodedError(
             403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
         )
-    # Health data is for adults only, like analysis and chat (docs/GUARDRAILS.md). A session
-    # without an account declares its date when it creates one; take_over then drops its
-    # profile if under 18.
+    # Adults only. A session without an account may save it before declaring its date; a
+    # date under 18 then wipes it (Account.set_birth_date).
     if has_any and not (db.anonymous and db.birth_date() is None):
         db.refuse_under_18()
     db.write_context(body.symptoms, body.profile, list(dict.fromkeys(body.concerns)))
@@ -467,8 +466,7 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
         raise HTTPException(
             422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
         )
-    # Under 18 by the birth date or the profile: an analysis cannot store a minor profile,
-    # but the date may be declared, or the profile corrected, since.
+    # Adults only, by the declared birth date (docs/GUARDRAILS.md).
     db.refuse_under_18()
     db.book("chat_messages")
     try:
