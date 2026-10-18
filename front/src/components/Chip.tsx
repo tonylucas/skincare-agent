@@ -27,7 +27,7 @@ export function Chip({ label, selected, onPress, icon, role = "button" }: ChipPr
       }`}
     >
       {icon ? <Icon name={icon} size={18} className={color} /> : null}
-      <Text className={`font-sans-semibold leading-5 text-[15px] ${color}`}>{label}</Text>
+      <Text className={`shrink font-sans-semibold leading-5 text-[15px] ${color}`}>{label}</Text>
     </Pressable>
   );
 }

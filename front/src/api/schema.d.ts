@@ -484,6 +484,8 @@ export interface components {
             role: string;
             /** Content */
             content: string;
+            /** Products */
+            products?: string[];
             /**
              * Created At
              * Format: date-time
@@ -494,6 +496,8 @@ export interface components {
         ChatOut: {
             /** Reply */
             reply: string;
+            /** Products */
+            products: string[];
         };
         /** ContextIn */
         ContextIn: {

@@ -15,7 +15,7 @@ export function useChatMessages(version: number | undefined) {
     queryFn: async (): Promise<ChatMessage[]> => {
       const { data, error } = await supabase
         .from("chat_messages")
-        .select("role, content, created_at")
+        .select("role, content, products, created_at")
         .eq("routine_version", version!)
         .order("created_at")
         .order("id");
