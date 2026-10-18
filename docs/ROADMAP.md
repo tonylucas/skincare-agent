@@ -107,7 +107,7 @@ plutôt que sur une intuition.
       dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
       groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
-      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2,
+      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185),
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
 - [x] **Tests sur la CI** (27/09/2026) : `.github/workflows/tests.yml`, back (ruff, pytest)
       et front (typecheck, lint, jest) à chaque PR et sur `main`.
@@ -536,6 +536,16 @@ ce qui suit.
       titre de la fonctionnalité minimale. La route du store, c'est une vraie UI native.
 
 ## Fonctionnalités à venir, pas encore planifiées
+
+- [x] **Le chat va chercher un produit qu'on lui cite** (TAC-185, 18/10/2026) : outil
+      `product_sheet`, qui passe par la même recherche que l'analyse
+      (`agent.research_product` : cache `products` d'abord, sinon recherche web, nom flou
+      jamais mis en cache). Deux fiches au plus par question, le quota reste
+      `chat_messages`. Le chat passe par la Responses API (Chat Completions refuse les
+      outils de fonction avec raisonnement). Vérifié en réel : produit en cache, produit
+      nouveau, nom ambigu, question sans produit. Reste : passer `analysis-chat` v3
+      en `production` sur Langfuse au déploiement de l'API ; montrer au front qu'une
+      recherche produit est en cours (tâche à venir).
 
 - [x] **Page « Mes produits »** (27/09/2026) : tous les produits de la personne, qu'elle gère à un seul
       endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans

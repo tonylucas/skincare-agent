@@ -34,6 +34,9 @@ class FakeLLM(AgentLLM):
                 return ProductInfo(name=name, category=category)
         return super()._answer(schema, prompt)
 
+    def bind_tools(self, tools, **kwargs):
+        return self
+
     def invoke(self, messages, config=None):
         return AIMessage("Espace le rétinol.")
 
