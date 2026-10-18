@@ -37,7 +37,7 @@ class FakeLLM(AgentLLM):
     def bind_tools(self, tools, **kwargs):
         return self
 
-    def invoke(self, messages, config=None):
+    def invoke(self, messages, config=None, **kwargs):
         return AIMessage("Espace le rétinol.")
 
 
@@ -366,7 +366,7 @@ def test_a_question_the_provider_refuses_asks_to_rephrase(client, db, llm, monke
     class Refused(Exception):
         code = "cyber_policy"
 
-    def refuse(messages, config=None):
+    def refuse(messages, config=None, **kwargs):
         raise Refused("flagged")
 
     monkeypatch.setattr(llm, "invoke", refuse)

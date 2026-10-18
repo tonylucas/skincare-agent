@@ -27,7 +27,7 @@ class FakeChatModel:
     def bind_tools(self, tools, **kwargs):
         return self
 
-    def invoke(self, messages, config=None):
+    def invoke(self, messages, config=None, **kwargs):
         self.calls.append(messages)
         return AIMessage("Espace le rétinol à deux fois par semaine.")
 
@@ -38,20 +38,17 @@ class LookupModel(AgentLLM):
     def __init__(self, *lookups: str) -> None:
         super().__init__()
         self.lookups = list(lookups)
-        self.choices: list[str] = []
         self.calls: list[list] = []
 
-    def bind_tools(self, tools, tool_choice="auto", **kwargs):
-        self.choices.append(tool_choice)
+    def bind_tools(self, tools, **kwargs):
         return self
 
-    def invoke(self, messages, config=None):
+    def invoke(self, messages, config=None, **kwargs):
         self.calls.append(list(messages))
-        if self.lookups and self.choices[-1] == "auto":
+        if self.lookups:
             name = self.lookups.pop(0)
-            return AIMessage(
-                "", tool_calls=[{"name": "product_sheet", "args": {"name": name}, "id": name}]
-            )
+            call = {"name": "product_sheet", "args": {"name": name}, "id": name}
+            return AIMessage("", tool_calls=[call])
         return AIMessage("Voilà.")
 
 
@@ -162,10 +159,10 @@ def test_an_unclear_name_asks_for_the_full_name_and_is_never_cached():
     assert product_cache.get(db, "crème Nivea") is None
 
 
-def test_lookups_stop_at_the_cap_and_the_model_must_answer():
+def test_tool_calls_stop_at_the_cap_and_the_model_still_answers():
     model = LookupModel("Produit A", "Produit B", "Produit C")
 
     assert chat.answer("compare", [], "CONTEXTE", db=FakeDatabase(), llm=model) == "Voilà."
 
-    assert model.choices == ["auto"] * chat.MAX_LOOKUPS + ["none"]
-    assert len(model.prompts) == chat.MAX_LOOKUPS  # searches actually run
+    assert len(model.prompts) == chat.MAX_TOOL_CALLS  # searches actually run
+    assert "Produit C" not in tool_replies(model)[-1]  # the third one was refused
