@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.141.1",
+    "langchain>=1.4.2",
     "langchain-azure-ai>=1.2.10",
     "langfuse>=4.15.4",
     "langgraph>=1.2.11",

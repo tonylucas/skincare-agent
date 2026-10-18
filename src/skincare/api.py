@@ -474,6 +474,7 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
             body.question,
             db.messages(version.version, limit=chat.HISTORY_WINDOW),
             chat.build_context(version, latest),
+            db=db,
             llm=llm,
         )
     except Exception as error:

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from langchain_core.messages import AIMessage
+from conftest import FakeDatabase
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.runnables import RunnableLambda
+from test_agent import FakeLLM as AgentLLM
 
-from skincare import chat
+from skincare import chat, product_cache
 from skincare.models import (
     Adjustment,
     Analysis,
@@ -21,9 +24,32 @@ class FakeChatModel:
     def __init__(self) -> None:
         self.calls: list[list] = []
 
-    def invoke(self, messages, config=None):
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    def invoke(self, messages, config=None, **kwargs):
         self.calls.append(messages)
         return AIMessage("Espace le rétinol à deux fois par semaine.")
+
+
+class LookupModel(AgentLLM):
+    """Asks for the sheet of each name in `lookups`, one round each, then answers."""
+
+    def __init__(self, *lookups: str) -> None:
+        super().__init__()
+        self.lookups = list(lookups)
+        self.calls: list[list] = []
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    def invoke(self, messages, config=None, **kwargs):
+        self.calls.append(list(messages))
+        if self.lookups:
+            name = self.lookups.pop(0)
+            call = {"name": "product_sheet", "args": {"name": name}, "id": name}
+            return AIMessage("", tool_calls=[call])
+        return AIMessage("Voilà.")
 
 
 def version() -> RoutineVersion:
@@ -88,7 +114,7 @@ def test_only_the_last_turns_are_resent_to_the_model():
     model = FakeChatModel()
     history = [ChatMessage(role="user", content=f"question {i}") for i in range(30)]
 
-    chat.answer("et le SPF ?", history, "CONTEXTE", llm=model)
+    chat.answer("et le SPF ?", history, "CONTEXTE", db=FakeDatabase(), llm=model)
 
     sent = model.calls[0]
     # one system message + the window + the new question
@@ -98,3 +124,45 @@ def test_only_the_last_turns_are_resent_to_the_model():
     # Quoted like every other free-text field, so the Langfuse mask catches it.
     assert sent[-1].content == "<<<et le SPF ?>>>"
     assert sent[1].content == "<<<question 20>>>"
+
+
+def tool_replies(model: LookupModel) -> list[str]:
+    return [m.content for m in model.calls[-1] if isinstance(m, ToolMessage)]
+
+
+def test_a_mentioned_product_is_researched_once_then_read_from_the_cache():
+    db = FakeDatabase()
+    model = LookupModel("SVR Sebiaclear gel")
+
+    assert chat.answer("et le SVR ?", [], "CONTEXTE", db=db, llm=model) == "Voilà."
+    # The analysis's research: the same prompt, the name quoted as untrusted.
+    assert "[[[SVR Sebiaclear gel]]]" in model.prompts[0]
+    assert product_cache.get(db, "SVR Sebiaclear gel") is not None
+    # Quoted as data in the conversation, like the sheets in the analysis.
+    assert tool_replies(model)[0].startswith("[[[") and "niacinamide" in tool_replies(model)[0]
+
+    again = LookupModel("SVR Sebiaclear gel")
+    chat.answer("et le SVR ?", [], "CONTEXTE", db=db, llm=again)
+    assert again.prompts == []  # no second search
+
+
+def test_an_unclear_name_asks_for_the_full_name_and_is_never_cached():
+    db = FakeDatabase()
+    model = LookupModel("crème Nivea")
+    model.with_structured_output = lambda schema, **kwargs: RunnableLambda(
+        lambda value: ProductInfo(name="crème Nivea", category="ambigu")
+    )
+
+    chat.answer("et ma crème Nivea ?", [], "CONTEXTE", db=db, llm=model)
+
+    assert "nom complet" in tool_replies(model)[0]
+    assert product_cache.get(db, "crème Nivea") is None
+
+
+def test_tool_calls_stop_at_the_cap_and_the_model_still_answers():
+    model = LookupModel("Produit A", "Produit B", "Produit C")
+
+    assert chat.answer("compare", [], "CONTEXTE", db=FakeDatabase(), llm=model) == "Voilà."
+
+    assert len(model.prompts) == chat.MAX_TOOL_CALLS  # searches actually run
+    assert "Produit C" not in tool_replies(model)[-1]  # the third one was refused

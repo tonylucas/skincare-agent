@@ -8,15 +8,26 @@ keeps everything the model needs to answer; the sheets are on screen anyway.
 
 from __future__ import annotations
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from typing import TYPE_CHECKING
+
+from langchain.agents import create_agent
+from langchain.agents.middleware import ToolCallLimitMiddleware, wrap_model_call
+from langchain_core.messages import AIMessage, HumanMessage
 
 from skincare import prompts, tracing
 from skincare.llm import get_llm
 from skincare.models import Analysis, ChatMessage, ProductInfo, RoutineVersion
+from skincare.tools import CHAT_TOOLS, ChatContext
+
+if TYPE_CHECKING:
+    from skincare.account import Account
 
 # Older turns stay on screen and in the database; only these are resent to the model, so
 # the cost of a turn does not grow with the length of the conversation.
 HISTORY_WINDOW = 10
+# Tool calls per question. A cached product sheet costs nothing, a new one is an online
+# search (~11k input tokens): the chat quota counts questions, not searches.
+MAX_TOOL_CALLS = 2
 
 
 def _active_names(product: ProductInfo) -> str:
@@ -80,13 +91,27 @@ def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
     return "\n\n".join(blocks)
 
 
-def answer(question: str, history: list[ChatMessage], context: str, *, llm=None) -> str:
-    """Answer one follow-up question. `history` may hold the whole conversation."""
+@wrap_model_call
+def _responses_api(request, handler):
+    """`include` routes the call to the Responses API (Chat Completions refuses function
+    tools with reasoning) and, with store=False, sends the reasoning back each round."""
+    settings = request.model_settings | {"include": ["reasoning.encrypted_content"]}
+    return handler(request.override(model_settings=settings))
+
+
+def answer(
+    question: str, history: list[ChatMessage], context: str, *, db: Account, llm=None
+) -> str:
+    """Answer one follow-up question. `history` may hold the whole conversation.
+
+    A LangChain agent: the model may call the tools of `tools.CHAT_TOOLS`, at most
+    `MAX_TOOL_CALLS` times, then answers with what it has.
+    """
     model = llm or get_llm()
     # ponytail: the system text comes from Langfuse but the prompt/trace link is skipped
     # here. Linking requires chaining a PromptTemplate, which does not fit a message list.
     system = prompts.template("skincare/analysis-chat").format(context=context)
-    messages = [SystemMessage(system)]
+    messages = []
     for message in history[-HISTORY_WINDOW:]:
         if message.role == "user":
             messages.append(HumanMessage(f"<<<{message.content}>>>"))
@@ -96,13 +121,19 @@ def answer(question: str, history: list[ChatMessage], context: str, *, llm=None)
     # and it is what the Langfuse mask keys on.
     messages.append(HumanMessage(f"<<<{question}>>>"))
 
-    reply = model.invoke(
-        messages,
-        config={
-            "callbacks": tracing.callbacks(),
-            "run_name": "chat-analyse",
-        },
+    agent = create_agent(
+        model,
+        CHAT_TOOLS,
+        system_prompt=system,
+        context_schema=ChatContext,
+        middleware=[ToolCallLimitMiddleware(run_limit=MAX_TOOL_CALLS), _responses_api],
+    )
+    state = agent.invoke(
+        {"messages": messages},
+        config={"callbacks": tracing.callbacks(), "run_name": "chat-analyse"},
+        context=ChatContext(db=db, llm=model),
     )
     tracing.flush()
+    reply = state["messages"][-1]
     # The Responses API answers a list of content blocks: `.text` joins the text ones.
     return reply.text if hasattr(reply, "text") else str(reply)
