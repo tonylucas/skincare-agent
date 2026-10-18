@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from conftest import FakeDatabase
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
@@ -29,15 +31,16 @@ class FakeChatModel:
 
     def invoke(self, messages, config=None, **kwargs):
         self.calls.append(messages)
-        return AIMessage("Espace le rétinol à deux fois par semaine.")
+        return AIMessage('{"reply": "Espace le rétinol à deux fois par semaine."}')
 
 
 class LookupModel(AgentLLM):
     """Asks for the sheet of each name in `lookups`, one round each, then answers."""
 
-    def __init__(self, *lookups: str) -> None:
+    def __init__(self, *lookups: str, proposes: tuple[str, ...] = ()) -> None:
         super().__init__()
         self.lookups = list(lookups)
+        self.proposes = list(proposes)
         self.calls: list[list] = []
 
     def bind_tools(self, tools, **kwargs):
@@ -49,7 +52,7 @@ class LookupModel(AgentLLM):
             name = self.lookups.pop(0)
             call = {"name": "product_sheet", "args": {"name": name}, "id": name}
             return AIMessage("", tool_calls=[call])
-        return AIMessage("Voilà.")
+        return AIMessage(json.dumps({"reply": "Voilà.", "products": self.proposes}))
 
 
 def version() -> RoutineVersion:
@@ -134,7 +137,7 @@ def test_a_mentioned_product_is_researched_once_then_read_from_the_cache():
     db = FakeDatabase()
     model = LookupModel("SVR Sebiaclear gel")
 
-    assert chat.answer("et le SVR ?", [], "CONTEXTE", db=db, llm=model) == "Voilà."
+    assert chat.answer("et le SVR ?", [], "CONTEXTE", db=db, llm=model).reply == "Voilà."
     # The analysis's research: the same prompt, the name quoted as untrusted.
     assert "[[[SVR Sebiaclear gel]]]" in model.prompts[0]
     assert product_cache.get(db, "SVR Sebiaclear gel") is not None
@@ -162,7 +165,16 @@ def test_an_unclear_name_asks_for_the_full_name_and_is_never_cached():
 def test_tool_calls_stop_at_the_cap_and_the_model_still_answers():
     model = LookupModel("Produit A", "Produit B", "Produit C")
 
-    assert chat.answer("compare", [], "CONTEXTE", db=FakeDatabase(), llm=model) == "Voilà."
+    assert chat.answer("compare", [], "CONTEXTE", db=FakeDatabase(), llm=model).reply == "Voilà."
 
     assert len(model.prompts) == chat.MAX_TOOL_CALLS  # searches actually run
     assert "Produit C" not in tool_replies(model)[-1]  # the third one was refused
+
+
+def test_only_products_whose_sheet_was_found_are_proposed():
+    model = LookupModel("SVR Sebiaclear gel", proposes=("renseigne", "Produit inventé"))
+
+    reply = chat.answer("propose", [], "CONTEXTE", db=FakeDatabase(), llm=model)
+
+    # The fake research names every sheet "renseigne"; the other name was never checked.
+    assert reply.products == ["renseigne"]

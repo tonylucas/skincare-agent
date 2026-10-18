@@ -162,9 +162,8 @@ class Account(ABC):
         """Oldest first; with `limit`, the latest ones."""
 
     @abstractmethod
-    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
-        """(role, content) pairs, in one write: a question is never stored without its
-        answer."""
+    def add_messages(self, version: int, messages: list[ChatMessage]) -> None:
+        """In one write: a question is never stored without its answer."""
 
     @abstractmethod
     def conversations(self) -> list[Conversation]:

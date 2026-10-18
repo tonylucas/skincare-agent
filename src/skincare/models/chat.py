@@ -12,6 +12,8 @@ from skincare.models.common import utc_now
 class ChatMessage(BaseModel):
     role: str  # "user" | "assistant"
     content: str
+    # Products the assistant proposed, by their sheet's name: one "Ajouter" button each.
+    products: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=utc_now)
 
 

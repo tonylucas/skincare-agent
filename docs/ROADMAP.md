@@ -107,7 +107,7 @@ plutôt que sur une intuition.
       dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
       groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
-      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185),
+      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185 ; v4, TAC-186),
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
 - [x] **Tests sur la CI** (27/09/2026) : `.github/workflows/tests.yml`, back (ruff, pytest)
       et front (typecheck, lint, jest) à chaque PR et sur `main`.
@@ -547,6 +547,16 @@ ce qui suit.
       en `production` sur Langfuse au déploiement de l'API ; montrer au front qu'une
       recherche produit est en cours (tâche à venir).
 
+- [x] **Le chat propose des produits** (TAC-186, 18/10/2026) : sur demande, 2 ou 3 produits
+      réels trouvés par la recherche web d'Azure (`web_search`, liée à l'agent du chat),
+      chacun vérifié par `product_sheet` avant d'être cité ; même marque, gamme et prix
+      que la routine de préférence. Réponse structurée (`ChatReply`) : un nom n'est gardé
+      que si sa fiche a été trouvée dans le tour. Bouton « Ajouter … » sous la réponse,
+      qui ouvre la feuille d'ajout habituelle ; noms stockés dans `chat_messages.products`.
+      Plafonds : 3 fiches et 2 recherches web par appel du modèle. Vérifié en réel
+      (≈ 35 s pour une proposition). Reste : pousser la migration avant de déployer l'API,
+      `make types` ensuite (types de la base complétés à la main) ; passer
+      `analysis-chat` v4 en `production` après le déploiement.
 - [x] **Page « Mes produits »** (27/09/2026) : tous les produits de la personne, qu'elle gère à un seul
       endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans
       les mettre dans une routine (le flacon en réserve, le produit mis de côté).

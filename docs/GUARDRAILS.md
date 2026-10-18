@@ -77,6 +77,7 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | --- | --- | --- | --- | --- |
 | Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) | — | Service (filtre Azure) | **Perdu** |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
+| **Produits proposés par le chat** (« propose-moi d'autres nettoyants ») | ✅ 18/10/2026 (TAC-186) : 2 ou 3 cosmétiques en vente libre, jamais un médicament ni un produit sur ordonnance, aucun présenté comme un traitement, compatibles avec les actifs de la routine, pas de marque mise en avant sans raison tirée de la routine. Un nom n'est proposé (bouton « Ajouter ») que si sa fiche a été trouvée dans le même tour : jamais de produit inventé | — | Prompt `analysis-chat` + code (`chat.answer`) | Une question |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Cadrée par `<<< >>>`, mais le modèle peut produire une réponse incohérente | Même refus poli que le hors sujet | Modèle (analyse) | À trancher |
 

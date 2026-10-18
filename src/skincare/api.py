@@ -30,7 +30,7 @@ from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 load_dotenv()
 from skincare import jobs
 from skincare.llm import REFUSAL_CODES, get_llm, paused
-from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store
+from skincare.models import DAYS, AnalysisJob, ChatMessage, Concern, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
 
@@ -332,6 +332,7 @@ class RoutineOut(BaseModel):
 
 class ChatOut(BaseModel):
     reply: str
+    products: list[str]
 
 
 @app.get("/health")
@@ -487,5 +488,11 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
             ) from None
         logger.exception("La réponse du chat a échoué.")
         raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
-    db.add_messages(version.version, [("user", body.question), ("assistant", reply)])
-    return ChatOut(reply=reply)
+    db.add_messages(
+        version.version,
+        [
+            ChatMessage(role="user", content=body.question),
+            ChatMessage(role="assistant", content=reply.reply, products=reply.products),
+        ],
+    )
+    return ChatOut(reply=reply.reply, products=reply.products)

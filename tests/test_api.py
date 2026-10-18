@@ -38,7 +38,7 @@ class FakeLLM(AgentLLM):
         return self
 
     def invoke(self, messages, config=None, **kwargs):
-        return AIMessage("Espace le rétinol.")
+        return AIMessage('{"reply": "Espace le rétinol."}')
 
 
 @pytest.fixture(autouse=True)
@@ -353,7 +353,10 @@ def test_chat_answers_and_spends_quota(client, db):
     assert client.post("/chat", json=question).status_code == 422  # no analysis yet
     client.post("/analyses", json={"kind": "symptoms"})
 
-    assert client.post("/chat", json=question).json() == {"reply": "Espace le rétinol."}
+    assert client.post("/chat", json=question).json() == {
+        "reply": "Espace le rétinol.",
+        "products": [],
+    }
     assert [m.role for m in db.messages(1)] == ["user", "assistant"]
     db.used["chat_messages"] = 30
     assert client.post("/chat", json=question).status_code == 429

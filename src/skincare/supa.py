@@ -345,7 +345,7 @@ class Database(Account):
     # -- chat, one row per message -----------------------------------------------
     def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:
         query = (
-            self._mine("chat_messages", "role, content, created_at")
+            self._mine("chat_messages", "role, content, products, created_at")
             .eq("routine_version", version)
             .order("created_at", desc=True)
             .order("id", desc=True)
@@ -354,17 +354,18 @@ class Database(Account):
             query = query.limit(limit)
         return [ChatMessage.model_validate(row) for row in reversed(query.execute().data)]
 
-    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+    def add_messages(self, version: int, messages: list[ChatMessage]) -> None:
         _writer().table("chat_messages").insert(
             [
-                {"user_id": self.user_id, "routine_version": version, "role": r, "content": c}
-                for r, c in messages
+                {"user_id": self.user_id, "routine_version": version}
+                | m.model_dump(include={"role", "content", "products"})
+                for m in messages
             ]
         ).execute()
 
     def conversations(self) -> list[Conversation]:
         rows = (
-            self._mine("chat_messages", "routine_version, role, content, created_at")
+            self._mine("chat_messages", "routine_version, role, content, products, created_at")
             .order("created_at")
             .order("id")
             .execute()
