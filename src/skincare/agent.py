@@ -92,9 +92,6 @@ def build_graph(llm, db: Account):
     """Compile the research -> diagnose -> recommend graph around an injected chat model."""
 
     def research(state: _State) -> _State:
-        template = prompts.template("skincare/product-research")
-        # The search runs on Azure's side, within the same call as the structured answer.
-        chain = template | _structured(llm, ProductInfo, tools=[WEB_SEARCH])
         infos = []
         renames: dict[str, str] = {}
         pending: list[PendingProduct] = []
@@ -103,23 +100,15 @@ def build_graph(llm, db: Account):
         progress = get_stream_writer()
         progress({"stage": RESEARCH, "products_done": 0, "products_total": len(names)})
         for done, name in enumerate(names, start=1):
-            info = product_cache.get(db, name)
-            if info is None:
-                info = chain.invoke(
-                    {"product_name": prompts.quote(name, prompts.UNTRUSTED_MARKERS)}
-                )
-                if info.category != "soin":
-                    # Never cached: a sheet shared by every account must name one product.
-                    pending.append(PendingProduct(name=name, category=info.category))
-                    progress({"products_done": done})
-                    continue
-                # Stored once: an existing sheet for the name found wins over the new one.
-                info = product_cache.put(db, name, info)
+            info = research_product(llm, db, name)
+            progress({"products_done": done})
+            if isinstance(info, PendingProduct):
+                pending.append(info)
+                continue
             if info.name != name:
                 renames[name] = info.name
                 info = info.model_copy(update={"entered_name": name})
             infos.append(info)
-            progress({"products_done": done})
         return {"products": infos, "renames": renames, "pending": pending}
 
     def diagnose(state: _State) -> _State:
@@ -128,7 +117,7 @@ def build_graph(llm, db: Account):
         result = (template | _structured(llm, Diagnosis)).invoke(
             {
                 "routine": state["version"].as_text(),
-                "products": _products_text(state["products"]),
+                "products": products_text(state["products"]),
                 "symptoms": prompts.quote(state["symptoms"]),
                 "profile": _profile_text(state.get("profile", "")),
             }
@@ -145,7 +134,7 @@ def build_graph(llm, db: Account):
         result = (template | _structured(llm, Review)).invoke(
             {
                 "routine": state["version"].as_text(),
-                "products": _products_text(state["products"]),
+                "products": products_text(state["products"]),
                 "baseline_routine": prompts.quote(baseline.routine_text, prompts.UNTRUSTED_MARKERS),
                 "symptoms": prompts.quote(baseline.symptoms),
                 "profile": _profile_text(state.get("profile", "")),
@@ -190,6 +179,28 @@ def build_graph(llm, db: Account):
     return graph.compile()
 
 
+def research_product(llm, db: Account, name: str, config=None) -> ProductInfo | PendingProduct:
+    """One product's sheet: the shared cache first, else an online search, then cached.
+
+    The analysis's research node and the chat's product tool both go through here. A name
+    that does not pin one product down comes back as a `PendingProduct`, never cached: a
+    sheet shared by every account must name one product.
+    """
+    info = product_cache.get(db, name)
+    if info is not None:
+        return info
+    template = prompts.template("skincare/product-research")
+    # The search runs on Azure's side, within the same call as the structured answer.
+    chain = template | _structured(llm, ProductInfo, tools=[WEB_SEARCH])
+    info = chain.invoke(
+        {"product_name": prompts.quote(name, prompts.UNTRUSTED_MARKERS)}, config=config
+    )
+    if info.category != "soin":
+        return PendingProduct(name=name, category=info.category)
+    # Stored once: an existing sheet for the name found wins over the new one.
+    return product_cache.put(db, name, info)
+
+
 def _structured(llm, schema: type[BaseModel], **kwargs):
     """The model's answer as `schema`, asked once more when it does not fit: a malformed
     answer (invalid JSON, a field out of the schema) is usually a one-off. Every parsing
@@ -224,7 +235,7 @@ def _profile_text(profile: str) -> str:
     return prompts.quote(profile.strip())
 
 
-def _products_text(products: list[ProductInfo]) -> str:
+def products_text(products: list[ProductInfo]) -> str:
     """The product sheets, quoted: they are shared between accounts, so one account's
     research ends up in another's prompt. Not personal data, but not trusted either."""
     return prompts.quote(
