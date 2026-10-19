@@ -28,7 +28,7 @@ tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
 Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run typecheck`,
 `npm run lint`, `npm test` (jest-expo), `npm run export:web`. Dépendances Expo ajoutées
 avec `npx expo install`. Rien de web seul sans équivalent natif (pas de `window`,
-`document` ni `localStorage` directs).
+`document` ni `localStorage` directs), sauf le chat CopilotKit (voir les règles du projet).
 
 ## Tâches Notion
 
@@ -89,5 +89,12 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   d'une analyse, les règles d'`account.Account` pour les données du compte), et un refus
   y est un `account.Refused`. Si le front a besoin d'une règle, l'API l'envoie calculée
   plutôt que de la recopier en TypeScript.
+- **Bibliothèques reconnues plutôt que de la plomberie maison** : quand une bibliothèque
+  établie gère proprement un besoin, on prend ses composants et ses hooks built-in au lieu
+  de le recoder. Le code maison se limite à ce qu'elle ne fait pas. Pour le chat, c'est
+  CopilotKit (composants de chat, états de chargement, appels d'outil rendus, suggestions)
+  sur l'agent LangChain enveloppé en AG-UI, avec le checkpointer LangGraph comme historique.
+  Ses composants sont web : le front reste web d'abord, et leur équivalent natif est
+  `@copilotkit/react-native`, à brancher si l'app part un jour sur les stores.
 - **Posture non médicale** : jamais de diagnostic, de pathologie ni de médicament ; le
   texte saisi par la personne est toujours encadré (`<<< >>>`, `[[[ ]]]`).
