@@ -76,8 +76,8 @@ def build_context(
         # accounts and the names typed by her: data, not trusted.
         lines = [f"- {name} : {_active_names(p) if p else 'actifs inconnus'}" for name, p in owned]
         blocks.append(
-            "SES AUTRES PRODUITS (elle les possède mais ne les utilise pas dans cette routine : "
-            "leurs actifs ne s'ajoutent pas aux siens ; candidats à lui proposer)\n"
+            "SES AUTRES PRODUITS (elle les possède mais n'en utilise AUCUN dans cette routine : "
+            "leurs actifs ne s'ajoutent pas à ceux qu'elle applique ; candidats à lui proposer)\n"
             + prompts.quote("\n".join(lines), prompts.UNTRUSTED_MARKERS)
         )
     if analysis is None:

@@ -212,3 +212,16 @@ def test_only_her_products_offered_in_the_context_can_be_proposed_unchecked():
     # Retinol is hers too, but already in the routine: not offered, so no button.
     assert reply.products == ["Baume maison"]
     assert model.prompts == []
+
+
+def test_a_disabled_routine_product_counts_as_unused_and_the_others_never_appear():
+    db = FakeDatabase()
+    week = version()
+    week.days["monday"].evening.append(RoutineItem(name="Masque", active=False))
+    for name in ("Cleanser", "Retinol", "Masque", "Toner"):
+        db.own_product(name)
+
+    names = [name for name, _ in chat.owned_outside(db, week)]
+
+    # Every product listed is one she does not apply this week, as the block title says.
+    assert sorted(names) == ["Masque", "Toner"]
