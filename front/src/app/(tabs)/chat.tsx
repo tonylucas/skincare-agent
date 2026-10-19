@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { Bubble } from "@/components/Bubble";
@@ -109,9 +109,19 @@ export default function Chat() {
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
       >
         {messages.map((message, index) => (
-          <Bubble key={`${message.created_at ?? ""}-${index}`} from={message.role === "user" ? "me" : "ai"}>
-            {message.content}
-          </Bubble>
+          <Fragment key={`${message.created_at ?? ""}-${index}`}>
+            <Bubble from={message.role === "user" ? "me" : "ai"}>{message.content}</Bubble>
+            {/* Products the answer proposes: each opens the usual "add to the routine" sheet. */}
+            {message.products?.map((name) => (
+              <View key={name} className="items-start">
+                <Chip
+                  label={`Ajouter ${name}`}
+                  icon="plus"
+                  onPress={() => router.push({ pathname: "/add-product", params: { name } })}
+                />
+              </View>
+            ))}
+          </Fragment>
         ))}
         {pending ? <Bubble from="me">{pending.question}</Bubble> : null}
         {pending ? <PendingBubble /> : null}

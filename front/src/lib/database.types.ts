@@ -185,6 +185,7 @@ export type Database = {
           content: string
           created_at: string
           id: number
+          products: string[]
           role: string
           routine_version: number
           user_id: string
@@ -193,6 +194,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: never
+          products?: string[]
           role: string
           routine_version: number
           user_id: string
@@ -201,6 +203,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: never
+          products?: string[]
           role?: string
           routine_version?: number
           user_id?: string

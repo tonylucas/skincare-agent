@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from conftest import FakeDatabase
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
@@ -29,15 +31,16 @@ class FakeChatModel:
 
     def invoke(self, messages, config=None, **kwargs):
         self.calls.append(messages)
-        return AIMessage("Espace le rétinol à deux fois par semaine.")
+        return AIMessage('{"reply": "Espace le rétinol à deux fois par semaine."}')
 
 
 class LookupModel(AgentLLM):
     """Asks for the sheet of each name in `lookups`, one round each, then answers."""
 
-    def __init__(self, *lookups: str) -> None:
+    def __init__(self, *lookups: str, proposes: tuple[str, ...] = ()) -> None:
         super().__init__()
         self.lookups = list(lookups)
+        self.proposes = list(proposes)
         self.calls: list[list] = []
 
     def bind_tools(self, tools, **kwargs):
@@ -49,7 +52,7 @@ class LookupModel(AgentLLM):
             name = self.lookups.pop(0)
             call = {"name": "product_sheet", "args": {"name": name}, "id": name}
             return AIMessage("", tool_calls=[call])
-        return AIMessage("Voilà.")
+        return AIMessage(json.dumps({"reply": "Voilà.", "products": self.proposes}))
 
 
 def version() -> RoutineVersion:
@@ -134,7 +137,7 @@ def test_a_mentioned_product_is_researched_once_then_read_from_the_cache():
     db = FakeDatabase()
     model = LookupModel("SVR Sebiaclear gel")
 
-    assert chat.answer("et le SVR ?", [], "CONTEXTE", db=db, llm=model) == "Voilà."
+    assert chat.answer("et le SVR ?", [], "CONTEXTE", db=db, llm=model).reply == "Voilà."
     # The analysis's research: the same prompt, the name quoted as untrusted.
     assert "[[[SVR Sebiaclear gel]]]" in model.prompts[0]
     assert product_cache.get(db, "SVR Sebiaclear gel") is not None
@@ -162,7 +165,63 @@ def test_an_unclear_name_asks_for_the_full_name_and_is_never_cached():
 def test_tool_calls_stop_at_the_cap_and_the_model_still_answers():
     model = LookupModel("Produit A", "Produit B", "Produit C")
 
-    assert chat.answer("compare", [], "CONTEXTE", db=FakeDatabase(), llm=model) == "Voilà."
+    assert chat.answer("compare", [], "CONTEXTE", db=FakeDatabase(), llm=model).reply == "Voilà."
 
     assert len(model.prompts) == chat.MAX_TOOL_CALLS  # searches actually run
     assert "Produit C" not in tool_replies(model)[-1]  # the third one was refused
+
+
+def test_only_products_whose_sheet_was_found_are_proposed():
+    model = LookupModel("SVR Sebiaclear gel", proposes=("renseigne", "Produit inventé"))
+
+    reply = chat.answer("propose", [], "CONTEXTE", db=FakeDatabase(), llm=model)
+
+    # The fake research names every sheet "renseigne"; the other name was never checked.
+    assert reply.products == ["renseigne"]
+
+
+def test_her_products_outside_the_routine_come_first_with_their_actives():
+    db = FakeDatabase()
+    sheet = product_cache.put(
+        db,
+        "SVR gel",
+        ProductInfo(name="SVR Sebiaclear Gel", key_ingredients=["Acide salicylique : exfoliant"]),
+    )
+    db.own_product("SVR gel", sheet.key)
+    db.own_product("Baume maison")  # no sheet
+    db.own_product("Retinol")  # in the routine already
+
+    owned = chat.owned_outside(db, version())
+    context = chat.build_context(version(), analysis(), owned)
+
+    assert sorted(name for name, _ in owned) == ["Baume maison", "SVR gel"]
+    block = context.split("SES AUTRES PRODUITS")[1].split("]]]")[0]
+    # Her own names, the ones a button adds; quoted as untrusted data.
+    assert "- SVR gel : Acide salicylique" in block
+    assert "- Baume maison : actifs inconnus" in block
+    assert "Retinol" not in block
+
+
+def test_only_her_products_offered_in_the_context_can_be_proposed_unchecked():
+    model = LookupModel(proposes=("Baume maison", "Retinol"))
+
+    reply = chat.answer(
+        "propose", [], "CONTEXTE", db=FakeDatabase(), owned=["Baume maison"], llm=model
+    )
+
+    # Retinol is hers too, but already in the routine: not offered, so no button.
+    assert reply.products == ["Baume maison"]
+    assert model.prompts == []
+
+
+def test_a_disabled_routine_product_counts_as_unused_and_the_others_never_appear():
+    db = FakeDatabase()
+    week = version()
+    week.days["monday"].evening.append(RoutineItem(name="Masque", active=False))
+    for name in ("Cleanser", "Retinol", "Masque", "Toner"):
+        db.own_product(name)
+
+    names = [name for name, _ in chat.owned_outside(db, week)]
+
+    # Every product listed is one she does not apply this week, as the block title says.
+    assert sorted(names) == ["Masque", "Toner"]

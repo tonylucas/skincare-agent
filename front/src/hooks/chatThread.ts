@@ -37,7 +37,7 @@ export function useAskChat() {
     onSuccess: (data, { routine_version, question }) => {
       const key = queryKeys.chat(routine_version);
       // Cached before the refetch, so a billed answer shows even if that refetch fails.
-      queryClient.setQueryData<ChatMessage[]>(key, (m) => [...(m ?? []), ...exchange(question, data.reply)]);
+      queryClient.setQueryData<ChatMessage[]>(key, (m) => [...(m ?? []), ...exchange(question, data.reply, data.products)]);
       // Not awaited: the cache already holds the exchange, so the pending bubbles can go.
       void queryClient.invalidateQueries({ queryKey: key });
     },
@@ -45,10 +45,10 @@ export function useAskChat() {
 }
 
 /** A question and its reply, as the API stores them. */
-export function exchange(question: string, reply: string): ChatMessage[] {
+export function exchange(question: string, reply: string, products: string[] = []): ChatMessage[] {
   const at = new Date().toISOString();
   return [
-    { role: "user", content: question, created_at: at },
-    { role: "assistant", content: reply, created_at: at },
+    { role: "user", content: question, products: [], created_at: at },
+    { role: "assistant", content: reply, products, created_at: at },
   ];
 }

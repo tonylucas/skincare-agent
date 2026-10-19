@@ -12,7 +12,9 @@ from typing import TYPE_CHECKING
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import ToolCallLimitMiddleware, wrap_model_call
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain.agents.structured_output import ProviderStrategy
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from pydantic import BaseModel, Field
 
 from skincare import prompts, tracing
 from skincare.llm import get_llm
@@ -27,7 +29,22 @@ if TYPE_CHECKING:
 HISTORY_WINDOW = 10
 # Tool calls per question. A cached product sheet costs nothing, a new one is an online
 # search (~11k input tokens): the chat quota counts questions, not searches.
-MAX_TOOL_CALLS = 2
+MAX_TOOL_CALLS = 3
+# Products of "Mes produits" outside the routine, put in the context: past this, the rest
+# are left out rather than the context growing with the shelf.
+MAX_OWNED = 20
+# Web searches per model call, on Azure's side: each brings pages back into the context.
+MAX_WEB_SEARCHES = 2
+
+
+class ChatReply(BaseModel):
+    reply: str = Field(description="Ta réponse à la personne.")
+    products: list[str] = Field(
+        default_factory=list,
+        description="Les produits que tu lui proposes d'ajouter à sa routine : pour un produit "
+        "de SES AUTRES PRODUITS, son nom tel qu'il y figure ; sinon le nom exact de sa fiche "
+        "product_sheet. Vide si tu n'en proposes aucun.",
+    )
 
 
 def _active_names(product: ProductInfo) -> str:
@@ -36,9 +53,33 @@ def _active_names(product: ProductInfo) -> str:
     return ", ".join(name for name in names if name) or "actifs inconnus"
 
 
-def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
+def owned_outside(db: Account, version: RoutineVersion) -> list[tuple[str, ProductInfo | None]]:
+    """The person's products she does not use in this routine, newest first, under her own
+    names, with their cached sheet when there is one: the first candidates to propose."""
+    used = set(version.products())
+    owned = [(name, info) for name, info in db.owned_sheets() if name not in used]
+    return [
+        (name, ProductInfo.model_validate(info) if info else None)
+        for name, info in owned[:MAX_OWNED]
+    ]
+
+
+def build_context(
+    version: RoutineVersion,
+    analysis: Analysis | None,
+    owned: list[tuple[str, ProductInfo | None]] = (),
+) -> str:
     """The analysis without its product sheets, as plain text for the system prompt."""
     blocks = [f"ROUTINE DE LA SEMAINE (version V{version.version})\n{version.as_text()}"]
+    if owned:
+        # Her own names, as the "Ajouter" buttons need them; the sheets are shared between
+        # accounts and the names typed by her: data, not trusted.
+        lines = [f"- {name} : {_active_names(p) if p else 'actifs inconnus'}" for name, p in owned]
+        blocks.append(
+            "SES AUTRES PRODUITS (elle les possède mais n'en utilise AUCUN dans cette routine : "
+            "leurs actifs ne s'ajoutent pas à ceux qu'elle applique ; candidats à lui proposer)\n"
+            + prompts.quote("\n".join(lines), prompts.UNTRUSTED_MARKERS)
+        )
     if analysis is None:
         return "\n\n".join(blocks + ["Aucune analyse n'a encore été lancée sur cette version."])
 
@@ -95,17 +136,28 @@ def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
 def _responses_api(request, handler):
     """`include` routes the call to the Responses API (Chat Completions refuses function
     tools with reasoning) and, with store=False, sends the reasoning back each round."""
-    settings = request.model_settings | {"include": ["reasoning.encrypted_content"]}
+    settings = request.model_settings | {
+        "include": ["reasoning.encrypted_content"],
+        "max_tool_calls": MAX_WEB_SEARCHES,
+    }
     return handler(request.override(model_settings=settings))
 
 
 def answer(
-    question: str, history: list[ChatMessage], context: str, *, db: Account, llm=None
-) -> str:
+    question: str,
+    history: list[ChatMessage],
+    context: str,
+    *,
+    db: Account,
+    owned: list[str] = (),
+    llm=None,
+) -> ChatReply:
     """Answer one follow-up question. `history` may hold the whole conversation.
 
     A LangChain agent: the model may call the tools of `tools.CHAT_TOOLS`, at most
-    `MAX_TOOL_CALLS` times, then answers with what it has.
+    `MAX_TOOL_CALLS` times, then answers with what it has. It proposes only her `owned`
+    products (those offered in the context) and products whose sheet it fetched in this
+    turn: any other name is dropped, never shown as a button.
     """
     model = llm or get_llm()
     # ponytail: the system text comes from Langfuse but the prompt/trace link is skipped
@@ -126,6 +178,7 @@ def answer(
         CHAT_TOOLS,
         system_prompt=system,
         context_schema=ChatContext,
+        response_format=ProviderStrategy(ChatReply),
         middleware=[ToolCallLimitMiddleware(run_limit=MAX_TOOL_CALLS), _responses_api],
     )
     state = agent.invoke(
@@ -134,6 +187,8 @@ def answer(
         context=ChatContext(db=db, llm=model),
     )
     tracing.flush()
-    reply = state["messages"][-1]
-    # The Responses API answers a list of content blocks: `.text` joins the text ones.
-    return reply.text if hasattr(reply, "text") else str(reply)
+    reply: ChatReply = state["structured_response"]
+    found = {m.artifact for m in state["messages"] if isinstance(m, ToolMessage) and m.artifact}
+    # Her own products need no check: they are already hers.
+    found |= set(owned)
+    return reply.model_copy(update={"products": [p for p in reply.products if p in found]})

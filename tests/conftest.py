@@ -137,6 +137,12 @@ class FakeDatabase(Account):
     def owned_products(self) -> dict[str, str | None]:
         return {name: self.product_keys.get(name) for name in self.owned}
 
+    def owned_sheets(self) -> list[tuple[str, dict | None]]:
+        # ponytail: by name, the fake keeps no creation time; Supabase gives newest first.
+        return [
+            (name, self.product(self.product_keys.get(name, ""))) for name in sorted(self.owned)
+        ]
+
     def delete(self) -> None:
         self.deleted = True
 
@@ -161,10 +167,10 @@ class FakeDatabase(Account):
         found = self.chat.get(version, [])
         return list(found[-limit:] if limit is not None else found)
 
-    def add_messages(self, version: int, messages: list[tuple[str, str]]) -> None:
+    def add_messages(self, version: int, messages: list[ChatMessage]) -> None:
         at = datetime.now(UTC)
         self.chat.setdefault(version, []).extend(
-            ChatMessage(role=role, content=content, created_at=at) for role, content in messages
+            m.model_copy(update={"created_at": at}) for m in messages
         )
 
     def conversations(self) -> list[Conversation]:
