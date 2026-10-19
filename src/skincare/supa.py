@@ -320,6 +320,16 @@ class Database(Account):
         rows = self._mine("user_products", "name, product_key").execute().data
         return {row["name"]: row["product_key"] for row in rows}
 
+    def owned_sheets(self) -> list[tuple[str, dict | None]]:
+        # The sheet embedded through the product_key foreign key: one request, not one each.
+        rows = (
+            self._mine("user_products", "name, products(info)")
+            .order("created_at", desc=True)
+            .execute()
+            .data
+        )
+        return [(row["name"], (row["products"] or {}).get("info")) for row in rows]
+
     def delete(self) -> None:
         # Through the account's own JWT: delete_account only ever removes the caller.
         self.client.rpc("delete_account").execute()

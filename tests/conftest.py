@@ -137,6 +137,12 @@ class FakeDatabase(Account):
     def owned_products(self) -> dict[str, str | None]:
         return {name: self.product_keys.get(name) for name in self.owned}
 
+    def owned_sheets(self) -> list[tuple[str, dict | None]]:
+        # ponytail: by name, the fake keeps no creation time; Supabase gives newest first.
+        return [
+            (name, self.product(self.product_keys.get(name, ""))) for name in sorted(self.owned)
+        ]
+
     def delete(self) -> None:
         self.deleted = True
 

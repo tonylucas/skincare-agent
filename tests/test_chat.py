@@ -178,3 +178,37 @@ def test_only_products_whose_sheet_was_found_are_proposed():
 
     # The fake research names every sheet "renseigne"; the other name was never checked.
     assert reply.products == ["renseigne"]
+
+
+def test_her_products_outside_the_routine_come_first_with_their_actives():
+    db = FakeDatabase()
+    sheet = product_cache.put(
+        db,
+        "SVR gel",
+        ProductInfo(name="SVR Sebiaclear Gel", key_ingredients=["Acide salicylique : exfoliant"]),
+    )
+    db.own_product("SVR gel", sheet.key)
+    db.own_product("Baume maison")  # no sheet
+    db.own_product("Retinol")  # in the routine already
+
+    owned = chat.owned_outside(db, version())
+    context = chat.build_context(version(), analysis(), owned)
+
+    assert sorted(name for name, _ in owned) == ["Baume maison", "SVR gel"]
+    block = context.split("SES AUTRES PRODUITS")[1].split("]]]")[0]
+    # Her own names, the ones a button adds; quoted as untrusted data.
+    assert "- SVR gel : Acide salicylique" in block
+    assert "- Baume maison : actifs inconnus" in block
+    assert "Retinol" not in block
+
+
+def test_only_her_products_offered_in_the_context_can_be_proposed_unchecked():
+    model = LookupModel(proposes=("Baume maison", "Retinol"))
+
+    reply = chat.answer(
+        "propose", [], "CONTEXTE", db=FakeDatabase(), owned=["Baume maison"], llm=model
+    )
+
+    # Retinol is hers too, but already in the routine: not offered, so no button.
+    assert reply.products == ["Baume maison"]
+    assert model.prompts == []

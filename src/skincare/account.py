@@ -142,6 +142,10 @@ class Account(ABC):
         """Mes produits: each name, with the sheet it links to when there is one."""
 
     @abstractmethod
+    def owned_sheets(self) -> list[tuple[str, dict | None]]:
+        """Mes produits, newest first: each name with its sheet's `info`, in one read."""
+
+    @abstractmethod
     def delete(self) -> None:
         """The whole account: its auth user, and all its rows with it."""
 

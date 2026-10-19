@@ -470,12 +470,14 @@ def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
     # Adults only, by the declared birth date (docs/GUARDRAILS.md).
     db.refuse_under_18()
     db.book("chat_messages")
+    owned = chat.owned_outside(db, version)
     try:
         reply = chat.answer(
             body.question,
             db.messages(version.version, limit=chat.HISTORY_WINDOW),
-            chat.build_context(version, latest),
+            chat.build_context(version, latest, owned),
             db=db,
+            owned=[name for name, _ in owned],
             llm=llm,
         )
     except Exception as error:

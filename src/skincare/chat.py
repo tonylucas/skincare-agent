@@ -30,6 +30,9 @@ HISTORY_WINDOW = 10
 # Tool calls per question. A cached product sheet costs nothing, a new one is an online
 # search (~11k input tokens): the chat quota counts questions, not searches.
 MAX_TOOL_CALLS = 3
+# Products of "Mes produits" outside the routine, put in the context: past this, the rest
+# are left out rather than the context growing with the shelf.
+MAX_OWNED = 20
 # Web searches per model call, on Azure's side: each brings pages back into the context.
 MAX_WEB_SEARCHES = 2
 
@@ -38,8 +41,9 @@ class ChatReply(BaseModel):
     reply: str = Field(description="Ta réponse à la personne.")
     products: list[str] = Field(
         default_factory=list,
-        description="Les produits que tu lui proposes d'ajouter à sa routine, chacun sous le "
-        "nom exact de sa fiche product_sheet. Vide si tu n'en proposes aucun.",
+        description="Les produits que tu lui proposes d'ajouter à sa routine : pour un produit "
+        "de SES AUTRES PRODUITS, son nom tel qu'il y figure ; sinon le nom exact de sa fiche "
+        "product_sheet. Vide si tu n'en proposes aucun.",
     )
 
 
@@ -49,9 +53,33 @@ def _active_names(product: ProductInfo) -> str:
     return ", ".join(name for name in names if name) or "actifs inconnus"
 
 
-def build_context(version: RoutineVersion, analysis: Analysis | None) -> str:
+def owned_outside(db: Account, version: RoutineVersion) -> list[tuple[str, ProductInfo | None]]:
+    """The person's products she does not use in this routine, newest first, under her own
+    names, with their cached sheet when there is one: the first candidates to propose."""
+    used = set(version.products())
+    owned = [(name, info) for name, info in db.owned_sheets() if name not in used]
+    return [
+        (name, ProductInfo.model_validate(info) if info else None)
+        for name, info in owned[:MAX_OWNED]
+    ]
+
+
+def build_context(
+    version: RoutineVersion,
+    analysis: Analysis | None,
+    owned: list[tuple[str, ProductInfo | None]] = (),
+) -> str:
     """The analysis without its product sheets, as plain text for the system prompt."""
     blocks = [f"ROUTINE DE LA SEMAINE (version V{version.version})\n{version.as_text()}"]
+    if owned:
+        # Her own names, as the "Ajouter" buttons need them; the sheets are shared between
+        # accounts and the names typed by her: data, not trusted.
+        lines = [f"- {name} : {_active_names(p) if p else 'actifs inconnus'}" for name, p in owned]
+        blocks.append(
+            "SES AUTRES PRODUITS (elle les possède mais ne les utilise pas dans cette routine : "
+            "leurs actifs ne s'ajoutent pas aux siens ; candidats à lui proposer)\n"
+            + prompts.quote("\n".join(lines), prompts.UNTRUSTED_MARKERS)
+        )
     if analysis is None:
         return "\n\n".join(blocks + ["Aucune analyse n'a encore été lancée sur cette version."])
 
@@ -116,13 +144,20 @@ def _responses_api(request, handler):
 
 
 def answer(
-    question: str, history: list[ChatMessage], context: str, *, db: Account, llm=None
+    question: str,
+    history: list[ChatMessage],
+    context: str,
+    *,
+    db: Account,
+    owned: list[str] = (),
+    llm=None,
 ) -> ChatReply:
     """Answer one follow-up question. `history` may hold the whole conversation.
 
     A LangChain agent: the model may call the tools of `tools.CHAT_TOOLS`, at most
-    `MAX_TOOL_CALLS` times, then answers with what it has. It proposes only products whose
-    sheet it fetched in this turn: any other name is dropped, never shown as a button.
+    `MAX_TOOL_CALLS` times, then answers with what it has. It proposes only her `owned`
+    products (those offered in the context) and products whose sheet it fetched in this
+    turn: any other name is dropped, never shown as a button.
     """
     model = llm or get_llm()
     # ponytail: the system text comes from Langfuse but the prompt/trace link is skipped
@@ -154,4 +189,6 @@ def answer(
     tracing.flush()
     reply: ChatReply = state["structured_response"]
     found = {m.artifact for m in state["messages"] if isinstance(m, ToolMessage) and m.artifact}
+    # Her own products need no check: they are already hers.
+    found |= set(owned)
     return reply.model_copy(update={"products": [p for p in reply.products if p in found]})
