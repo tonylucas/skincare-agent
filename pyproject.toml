@@ -27,6 +27,9 @@ module-name = "skincare"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The db tests need the local Supabase stack: `make test-db` runs them, `make test` not.
+markers = ["db: runs against the local Supabase stack (supabase start)"]
+addopts = "-m 'not db'"
 
 [tool.ruff]
 line-length = 100

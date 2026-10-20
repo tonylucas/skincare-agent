@@ -124,6 +124,9 @@ def test_signing_in_keeps_what_the_anonymous_session_entered(client, db, monkeyp
 
 def test_a_taken_over_routine_fills_an_empty_account(db):
     guest = FakeDatabase()
+    guest.products = db.products  # the product cache is shared by every account
+    for key in ("fiche-invité", "fiche-compte"):
+        db.add_product(key, "Sérum", {})
     guest.save_routine(week("Sérum"))
     guest.own_product("Sérum", "fiche-invité")
     db.own_product("Sérum", "fiche-compte")
