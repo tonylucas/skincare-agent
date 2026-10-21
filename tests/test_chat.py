@@ -176,7 +176,7 @@ def test_context_keeps_the_reasoning_and_drops_the_product_sheets():
     assert "https://example.com/fiche" not in context  # nor its sources
 
 
-def test_her_products_outside_the_routine_come_first_with_their_actives():
+def test_her_products_outside_the_routine_with_a_sheet_come_first_with_their_actives():
     db = FakeDatabase()
     sheet = product_cache.put(
         db,
@@ -190,11 +190,12 @@ def test_her_products_outside_the_routine_come_first_with_their_actives():
     owned = chat.owned_outside(db, version())
     context = chat.build_context(version(), analysis(), owned)
 
-    assert sorted(name for name, _ in owned) == ["Baume maison", "SVR gel"]
+    # Without a sheet, its actives are unknown: listed, the model would look it up again.
+    assert [name for name, _ in owned] == ["SVR gel"]
     block = context.split("SES AUTRES PRODUITS")[1].split("]]]")[0]
     # Her own names, the ones a button adds; quoted as untrusted data.
     assert "- SVR gel : Acide salicylique" in block
-    assert "- Baume maison : actifs inconnus" in block
+    assert "Baume maison" not in block
     assert "Retinol" not in block
 
 
@@ -203,7 +204,7 @@ def test_a_disabled_routine_product_counts_as_unused_and_the_others_never_appear
     week = version()
     week.days["monday"].evening.append(RoutineItem(name="Masque", active=False))
     for name in ("Cleanser", "Retinol", "Masque", "Toner"):
-        db.own_product(name)
+        db.own_product(name, product_cache.put(db, name, ProductInfo(name=name)).key)
 
     names = [name for name, _ in chat.owned_outside(db, week)]
 
@@ -312,7 +313,9 @@ def test_product_sheets_stop_at_the_cap_and_the_model_still_answers(db):
 
 
 def test_only_products_whose_sheet_was_read_for_this_question_are_proposed(db):
-    db.own_product("Baume maison")
+    db.own_product(
+        "Baume maison", product_cache.put(db, "Baume maison", ProductInfo(name="Baume")).key
+    )
     db.own_product("Retinol")  # hers, but already in the routine: not offered
     proposals = [
         {"name": name, "reason": "doux"}

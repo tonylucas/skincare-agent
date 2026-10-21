@@ -564,7 +564,9 @@ ce qui suit.
       routine (20 au plus, les plus récents, actifs lus dans leur fiche en une requête) sont
       dans le contexte du chat et proposés en premier (« tu en as déjà un ») ; la recherche
       web ne vient que si aucun ne convient ou si elle demande des produits nouveaux.
-      Plafonds : 3 fiches et 2 recherches web par appel du modèle. Vérifié en réel
+      Ceux sans fiche (introuvables en ligne) sont écartés du contexte (21/10/2026) :
+      listés « actifs inconnus », le modèle relançait leur recherche à chaque demande de
+      produit. Plafonds : 3 fiches et 2 recherches web par appel du modèle. Vérifié en réel
       (≈ 35 s pour une proposition). Remplacé le 20/10/2026 (TAC-188) : outil
       `propose_products`, plus de `ChatReply` ni de `chat_messages`. Reste : pousser la
       migration avant de déployer l'API, `make types` ensuite (types de la base complétés

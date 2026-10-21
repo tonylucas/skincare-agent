@@ -157,28 +157,27 @@ def _active_names(product: ProductInfo) -> str:
     return ", ".join(name for name in names if name) or "actifs inconnus"
 
 
-def owned_outside(db: Account, version: RoutineVersion) -> list[tuple[str, ProductInfo | None]]:
+def owned_outside(db: Account, version: RoutineVersion) -> list[tuple[str, ProductInfo]]:
     """The person's products she does not use in this routine, newest first, under her own
-    names, with their cached sheet when there is one: the first candidates to propose."""
+    names, with their cached sheet: the first candidates to propose. One without a sheet
+    (not found online) is left out: its actives unknown, the model would look it up again
+    on every question about products."""
     used = set(version.products())
-    owned = [(name, info) for name, info in db.owned_sheets() if name not in used]
-    return [
-        (name, ProductInfo.model_validate(info) if info else None)
-        for name, info in owned[:MAX_OWNED]
-    ]
+    owned = [(name, info) for name, info in db.owned_sheets() if info and name not in used]
+    return [(name, ProductInfo.model_validate(info)) for name, info in owned[:MAX_OWNED]]
 
 
 def build_context(
     version: RoutineVersion,
     analysis: Analysis,
-    owned: list[tuple[str, ProductInfo | None]] = (),
+    owned: list[tuple[str, ProductInfo]] = (),
 ) -> str:
     """The analysis without its product sheets, as plain text for the system prompt."""
     blocks = [f"ROUTINE DE LA SEMAINE (version V{version.version})\n{version.as_text()}"]
     if owned:
         # Her own names, as the "Ajouter" buttons need them; the sheets are shared between
         # accounts and the names typed by her: data, not trusted.
-        lines = [f"- {name} : {_active_names(p) if p else 'actifs inconnus'}" for name, p in owned]
+        lines = [f"- {name} : {_active_names(p)}" for name, p in owned]
         blocks.append(
             "SES AUTRES PRODUITS (elle les possède mais n'en utilise AUCUN dans cette routine : "
             "leurs actifs ne s'ajoutent pas à ceux qu'elle applique ; candidats à lui proposer)\n"
