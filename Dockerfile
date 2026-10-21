@@ -22,4 +22,7 @@ RUN useradd --create-home app
 USER app
 
 EXPOSE 8000
-CMD ["/app/.venv/bin/uvicorn", "skincare.api:app", "--host=0.0.0.0", "--port=8000"]
+# An empty host binds every interface, IPv4 and IPv6: the public edge arrives over IPv4,
+# the CopilotKit runtime (copilot/) over Fly's private network, IPv6 only. Not `::`:
+# asyncio sets IPV6_V6ONLY on it, and IPv4 is then refused.
+CMD ["/app/.venv/bin/uvicorn", "skincare.api:app", "--host=", "--port=8000"]
