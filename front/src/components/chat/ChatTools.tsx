@@ -143,7 +143,7 @@ export function useChatTools() {
       parameters: z.object({ query: z.string() }),
       render: ({ parameters }) => (
         <StepLine icon="search" iconClassName="text-high">
-          {parameters.query ? `Recherche sur internet : « ${parameters.query} »` : "Recherche sur internet"}
+          {parameters.query ? `Recherche sur Internet : « ${parameters.query} »` : "Recherche sur Internet"}
         </StepLine>
       ),
     },
