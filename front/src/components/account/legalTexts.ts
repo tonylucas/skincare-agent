@@ -26,7 +26,8 @@ export const PRIVACY: LegalParagraph[] = [
   {
     label: "Qui y a accès",
     body:
-      "toi seule ou toi seul. Les données sont cloisonnées par utilisateur au niveau de la base de données.",
+      "toi seule ou toi seul. Les données sont cloisonnées par utilisateur : par la base de données, et " +
+      "par le serveur pour les conversations du chat.",
   },
   {
     label: "Combien de temps",

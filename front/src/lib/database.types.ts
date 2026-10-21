@@ -180,51 +180,6 @@ export type Database = {
           },
         ]
       }
-      chat_messages: {
-        Row: {
-          content: string
-          created_at: string
-          id: number
-          products: string[]
-          role: string
-          routine_version: number
-          user_id: string
-        }
-        Insert: {
-          content: string
-          created_at?: string
-          id?: never
-          products?: string[]
-          role: string
-          routine_version: number
-          user_id: string
-        }
-        Update: {
-          content?: string
-          created_at?: string
-          id?: never
-          products?: string[]
-          role?: string
-          routine_version?: number
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "chat_messages_user_id_routine_version_fkey"
-            columns: ["user_id", "routine_version"]
-            isOneToOne: false
-            referencedRelation: "routine_versions"
-            referencedColumns: ["user_id", "number"]
-          },
-          {
-            foreignKeyName: "chat_messages_user_id_routine_version_fkey"
-            columns: ["user_id", "routine_version"]
-            isOneToOne: false
-            referencedRelation: "routine_weeks"
-            referencedColumns: ["user_id", "number"]
-          },
-        ]
-      }
       product_aliases: {
         Row: {
           canonical: string
@@ -352,18 +307,21 @@ export type Database = {
         Row: {
           analyses: number
           chat_messages: number
+          chat_refunds: number
           day: string
           user_id: string
         }
         Insert: {
           analyses?: number
           chat_messages?: number
+          chat_refunds?: number
           day?: string
           user_id: string
         }
         Update: {
           analyses?: number
           chat_messages?: number
+          chat_refunds?: number
           day?: string
           user_id?: string
         }
@@ -628,6 +586,7 @@ export type Database = {
     Functions: {
       consume_quota: { Args: { kind: string }; Returns: string }
       delete_account: { Args: never; Returns: undefined }
+      refund_chat_message: { Args: { p_user_id: string }; Returns: boolean }
       refund_quota: { Args: { p_job_id: string }; Returns: boolean }
       remove_product: {
         Args: { p_name: string; p_user_id: string; p_version: number }

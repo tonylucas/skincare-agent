@@ -92,3 +92,115 @@ input:focus,
 textarea:focus {
   outline: none;
 }
+
+/* Web: preflight is off (tailwind.config.js), it used to grey every placeholder. */
+::placeholder {
+  color: var(--ink3);
+}
+
+/* The chat (CopilotChat, web only): its shadcn tokens mapped to ours, light and dark, since
+   ours flip with .dark on <html>. CopilotKit's dark tokens sit unlayered on
+   `.dark [data-copilotkit]`: the doubled attribute outranks that selector. */
+:root [data-copilotkit][data-copilotkit] {
+  /* Keeps the app's --accent (our tool cards use it) instead of CopilotKit's hover grey. */
+  --accent: inherit;
+  --accent-foreground: var(--on-ink);
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--on-ink);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sunken);
+  --muted-foreground: var(--ink2);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--accent);
+  --destructive: var(--low);
+  --radius: 16px;
+  --cpk-default-font-family: BricolageGrotesque_400Regular, system-ui, sans-serif;
+}
+
+[data-copilotkit] .cpk\:prose {
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-links: var(--accent);
+  --tw-prose-bullets: var(--ink3);
+  --tw-prose-counters: var(--ink2);
+  --tw-prose-quotes: var(--ink2);
+  --tw-prose-quote-borders: var(--line);
+  --tw-prose-code: var(--ink);
+  --tw-prose-hr: var(--line);
+  --tw-prose-th-borders: var(--line);
+  --tw-prose-td-borders: var(--line);
+  font-size: 16px;
+  line-height: 23px;
+}
+
+/* The input's own white / #303030 background. */
+[data-copilotkit] .copilotKitInput {
+  background: var(--surface);
+}
+
+/* Closer turns than CopilotKit's 40 px (the mockup's gap is 12 px). */
+[data-copilotkit] .copilotKitUserMessage {
+  padding-top: 16px;
+}
+
+/* .bub.me and .bub.ai of the mockup. */
+[data-copilotkit] .chat-me {
+  max-width: 300px;
+  padding: 12px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+[data-copilotkit] .chat-ai {
+  width: fit-content;
+  max-width: 300px;
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--surface);
+}
+
+/* A message that only carries tool calls has no text: no empty bubble. */
+[data-copilotkit] .chat-ai:empty {
+  display: none;
+}
+
+[data-copilotkit] .chat-ai > :first-child {
+  margin-top: 0;
+}
+
+[data-copilotkit] .chat-ai > :last-child {
+  margin-bottom: 0;
+}
+
+/* The mockup's .chip: 44 px follow-up questions, not CopilotKit's 28-32 px pills. */
+[data-copilotkit] [data-slot="suggestion-pill"] {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sunken);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+/* 44 px touch targets (the mockup's .iconbtn): send/stop, scroll down, the answer's tools.
+   min-* wins over CopilotKit's fixed h-8/h-9 sizes. */
+[data-copilotkit] [data-testid="copilot-send-button"],
+[data-copilotkit] [data-testid="copilot-scroll-to-bottom"],
+[data-copilotkit] [data-testid="copilot-assistant-toolbar"] button,
+[data-copilotkit] [data-testid="copilot-user-toolbar"] button {
+  min-width: 44px;
+  min-height: 44px;
+}

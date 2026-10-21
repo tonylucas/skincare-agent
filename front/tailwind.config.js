@@ -11,6 +11,9 @@ module.exports = {
   presets: [require("nativewind/preset")],
   // "class" lets the Account toggle force a scheme; the dark tokens live under .dark:root.
   darkMode: "class",
+  // Tailwind's preflight is unlayered, so it beat CopilotKit's layered styles (the chat's
+  // send button came out transparent). CopilotKit scopes its own reset to [data-copilotkit].
+  corePlugins: { preflight: false },
   theme: {
     extend: {
       colors: Object.fromEntries(names.map((n) => [n, token(n)])),
