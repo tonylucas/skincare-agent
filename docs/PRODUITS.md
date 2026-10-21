@@ -7,7 +7,7 @@ fiche déjà connue, sans appel au modèle, et sans jamais confondre deux produi
 ## Le problème
 
 `products` est le cache partagé de ce que l'agent a trouvé en ligne : une fiche par produit
-(`normalized`, `name`, `info`), relue par les analyses et, plus tard, par le chat. Une
+(`normalized`, `name`, `info`), relue par les analyses et par le chat (outil `product_sheet`). Une
 recherche coûte ; une fiche en double coûte deux fois, et deux fiches du même produit
 finissent par se contredire.
 

@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(56);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -24,8 +24,15 @@ insert into public.routine_items (user_id, version, day, moment, position, name)
 select id, 1, 'monday', 'morning', 0, 'Sérum' from auth.users where email like '_@example.org';
 insert into public.analyses (user_id, kind, routine_version)
 select id, 'symptoms', 1 from auth.users where email like '_@example.org';
-insert into public.chat_messages (user_id, routine_version, role, content)
-select id, 1, 'user', 'bonjour' from auth.users where email like '_@example.org';
+-- One chat thread each, in the checkpointer's schema. Its tables are the API's
+-- (AsyncPostgresSaver.setup()); a fresh local database has none yet, so a stand-in with
+-- the columns used here.
+create table if not exists chat.checkpoints (
+    thread_id text not null, checkpoint_ns text not null default '',
+    checkpoint_id text not null, checkpoint jsonb not null
+);
+insert into chat.checkpoints (thread_id, checkpoint_id, checkpoint)
+select id || ':1', 'test', '{}' from auth.users where email like '_@example.org';
 insert into public.analysis_jobs (user_id, kind, routine_version)
 select id, 'symptoms', 1 from auth.users where email like '_@example.org';
 insert into public.user_products (user_id, name, product_key)
@@ -119,7 +126,7 @@ select is(
     array(
         select relation
         from unnest(array[
-            'profiles', 'routine_versions', 'routine_items', 'analyses', 'chat_messages',
+            'profiles', 'routine_versions', 'routine_items', 'analyses',
             'analysis_jobs', 'user_products', 'quota_usage', 'quota_credits',
             'routine_weeks', 'analysis_results'
         ]) relation
@@ -143,6 +150,9 @@ select is(
 select isnt_empty('select 1 from public.products', 'the product catalogue is shared');
 select isnt_empty('select 1 from public.product_aliases', 'the product aliases are shared');
 select isnt_empty('select 1 from public.quota_limits', 'the quota ceilings are readable');
+select throws_ok(
+    'select 1 from chat.checkpoints', '42501', null, 'the chat history is not readable by an account'
+);
 
 -- == anonymous sign-in: the authenticated role, but no quota ==========================
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated", "is_anonymous": true}', true);
@@ -150,7 +160,7 @@ select is(
     array(
         select relation
         from unnest(array[
-            'profiles', 'routine_versions', 'routine_items', 'analyses', 'chat_messages',
+            'profiles', 'routine_versions', 'routine_items', 'analyses',
             'analysis_jobs', 'user_products', 'quota_usage', 'quota_credits',
             'routine_weeks', 'analysis_results'
         ]) relation
@@ -227,6 +237,18 @@ select is(
     'a signed-out visitor calls no function'
 );
 
+-- The chat history (TAC-188): server only, read and written as postgres by the API.
+select is(
+    array(
+        select r.rolname::text from pg_roles r
+        where r.rolname in ('anon', 'authenticated')
+          and (has_schema_privilege(r.oid, 'chat', 'usage')
+               or has_schema_privilege(r.oid, 'chat', 'create'))
+    ),
+    '{}'::text[],
+    'no client role uses the chat schema'
+);
+
 -- == the two callable functions stay within the caller's account ======================
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}', true);
@@ -277,6 +299,11 @@ select isnt_empty(
     'with their data'
 );
 select isnt_empty('select 1 from public.products', 'the shared catalogue stays');
+select is(
+    array(select thread_id from chat.checkpoints where thread_id like '00000000-%' order by 1),
+    array['00000000-0000-0000-0000-00000000000b:1'],
+    'A''s chat thread went with the account, B''s stays'
+);
 
 -- The waiting screen follows its job live; RLS filters what each account receives.
 select ok(
@@ -372,6 +399,48 @@ grant select on capped to service_role;
 set local role service_role;
 select is(public.refund_quota((select ids[1] from capped)), true, 'a third refund the same day');
 select is(public.refund_quota((select ids[2] from capped)), false, 'no fourth refund the same day');
+reset role;
+
+-- == the chat: a trial's thread goes with it, a message comes back (TAC-188), on B ====
+insert into public.routine_versions (user_id, number)
+    values ('00000000-0000-0000-0000-00000000000b', 2);
+insert into chat.checkpoints (thread_id, checkpoint_id, checkpoint)
+    values ('00000000-0000-0000-0000-00000000000b:2', 'test', '{}');
+update public.routine_versions set deleted_at = now()
+    where user_id = '00000000-0000-0000-0000-00000000000b' and number = 2;
+select is(
+    array(select thread_id from chat.checkpoints where thread_id like '00000000-%' order by 1),
+    array['00000000-0000-0000-0000-00000000000b:1'],
+    'an abandoned trial''s chat thread is purged, the routine''s stays'
+);
+
+update public.quota_usage set chat_messages = 5
+    where user_id = '00000000-0000-0000-0000-00000000000b' and day = current_date;
+set local role service_role;
+select is(
+    array[
+        public.refund_chat_message('00000000-0000-0000-0000-00000000000b'),
+        public.refund_chat_message('00000000-0000-0000-0000-00000000000b'),
+        public.refund_chat_message('00000000-0000-0000-0000-00000000000b'),
+        public.refund_chat_message('00000000-0000-0000-0000-00000000000b')
+    ],
+    array[true, true, true, false],
+    'three chat messages come back a day, not a fourth'
+);
+reset role;
+select is(
+    (select chat_messages from public.quota_usage
+     where user_id = '00000000-0000-0000-0000-00000000000b' and day = current_date),
+    2,
+    'each one off today''s count'
+);
+update public.quota_usage set chat_messages = 0, chat_refunds = 0
+    where user_id = '00000000-0000-0000-0000-00000000000b' and day = current_date;
+set local role service_role;
+select is(
+    public.refund_chat_message('00000000-0000-0000-0000-00000000000b'), false,
+    'nothing comes back when nothing was booked'
+);
 reset role;
 
 select * from finish();

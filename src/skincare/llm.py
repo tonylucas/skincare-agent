@@ -8,7 +8,8 @@ import os
 from dotenv import load_dotenv
 from langchain_azure_ai.chat_models import AzureAIOpenAIApiChatModel
 
-# Bound by the research node only. Pages come back in the model's context: ~11k input
+# Bound by the research node and by the chat agent (chat._tools, capped by
+# chat.MAX_WEB_SEARCHES). Pages come back in the model's context: ~11k input
 # tokens per product, hence the deployment's quota raised to 200k tokens/min.
 WEB_SEARCH = {
     "type": "web_search",

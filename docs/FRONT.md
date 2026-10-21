@@ -14,12 +14,12 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   la forme des écrans, le front lit une vue qui la lui donne : `routine_weeks` (une version
   et sa semaine assemblée), `analysis_results` (le `result` éclaté en colonnes),
   `quotas_today` (plafond, reste et crédits du jour). Ailleurs, la table : `profiles`,
-  `chat_messages`, `analysis_jobs`, `products`, `user_products`. Les vues sont en
+  `analysis_jobs`, `products`, `user_products`. Les vues sont en
   `security_invoker` : la RLS des tables s'applique. Les comptes connectés n'ont que la
   lecture.
 - **Écritures toujours par l'API**, avec `Authorization: Bearer <access token>` :
   `PUT /routine` (un essai avec `trial`), `POST /routine/{n}/adopt`, `DELETE /routine/{n}`,
-  `PUT /context`, `POST /analyses`, `POST /chat`, `POST /products`, `DELETE /products`,
+  `PUT /context`, `POST /analyses`, `POST /products`, `DELETE /products`,
   `PUT /account/birth-date` (une fois, avec l'e-mail à la création du compte).
   Suppression de compte :
   `rpc('delete_account')`.
@@ -73,10 +73,20 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
   progression (`stage`, `products_done`, `products_total`, écrites par le serveur au fil
   du graphe) : l'écran d'attente coche les étapes et affiche « N fiches sur M ». Le refus
   pour signe médical et les suggestions de produits viendront plus tard.
-- **Réponses du chat en Markdown** (gras, listes, titres ramenés à la taille du texte,
-  liens), aux couleurs des tokens. Seuls les liens `http(s)://` s'ouvrent, les autres
-  restent du texte ; les images ne s'affichent pas, pour qu'une réponse ne fasse charger
-  aucune adresse tierce. Les bulles de la personne restent du texte brut.
+- **Le chat, c'est CopilotKit** (`CopilotChat` de `@copilotkit/react-core/v2`, seul écran
+  web uniquement ; `@copilotkit/react-native` le jour où l'app part sur les stores). Il
+  parle au runtime Node (`copilot/`, `EXPO_PUBLIC_COPILOT_URL`) avec le jeton Supabase en
+  `Authorization`, lu à chaque requête ; le fil d'une version est `<user_id>:<version>`,
+  vérifié par l'API, qui garde l'historique (checkpointer) : seul le dernier message
+  monte (`messageFilter`). Liste, champ, arrêt, Markdown et questions de relance
+  (`useConfigureSuggestions`, agent `suggestions` ; le fil voyage dans la propriété
+  `chatThread`, l'API relit ce fil) sont ceux de CopilotKit, habillés par
+  les jetons `[data-copilotkit]` de `global.css` (clair et sombre). Le code maison se
+  limite aux appels d'outil (`components/chat/ChatTools.tsx` : fiche cherchée, fiche
+  lue, nom trop vague, recherche web, cartes produit avec « Ajouter » ; `fullName.ts` pour
+  le champ « Le nom complet du produit » de RC-6) et aux messages
+  d'erreur (`chatError.ts` : le texte français de l'API, jamais le brut). Le preflight
+  Tailwind est coupé : non rangé dans une couche, il écrasait les styles de CopilotKit.
 - **Bibliothèques de référence plutôt que code maison.**
 
 ## Où, et avec quoi
@@ -94,11 +104,12 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 | Police | `@expo-google-fonts/bricolage-grotesque` |
 | Icônes | `lucide-react-native` |
 | Glisser-déposer des étapes | `react-native-sortables` (sur `react-native-gesture-handler` et `reanimated`) |
-| Réponses du chat en Markdown | `react-native-marked` (`components/chat/MarkdownText.tsx`) |
+| Chat (liste, champ, Markdown, relances) | `@copilotkit/react-core/v2` + `zod` pour les outils |
 | Tests | `jest-expo` |
 
 Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
-`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL`.
+`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL`,
+`EXPO_PUBLIC_COPILOT_URL` (facultative : le runtime local par défaut).
 
 ## Client API typé
 
@@ -113,7 +124,7 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
   `id`) : aucune conversion côté front, et les écrans gardent une seule forme de données.
   Le serveur lit les mêmes vues. Hooks : `useProfile`,
   `useRoutineVersions`, `useAnalyses` (sans les fiches produits), `useAnalysis(id)`
-  (entière, jamais relue : une analyse ne change pas), `useChatMessages(version)`. Cache
+  (entière, jamais relue : une analyse ne change pas). Cache
   par ressource, détail dans [STOCKAGE.md](STOCKAGE.md).
 - Les messages `detail` de l'API sont déjà en français et s'affichent tels quels.
   Les deux 503 se distinguent par `code` : `service_busy` (plafond global du jour

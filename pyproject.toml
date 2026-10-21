@@ -5,11 +5,16 @@ description = "Suivi de routine skincare versionnee, analysee par un agent IA"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "ag-ui-protocol>=1.0.0",
+    "copilotkit>=0.1.96",
     "fastapi>=0.141.1",
     "langchain>=1.4.2",
     "langchain-azure-ai>=1.2.10",
     "langfuse>=4.15.4",
     "langgraph>=1.2.11",
+    "langgraph-checkpoint-postgres>=3.2.0",
+    "psycopg-pool>=3.3.3",
+    "psycopg[binary]>=3.3.6",
     "pydantic>=2.13.5",
     "python-dotenv>=1.2.3",
     "rapidfuzz>=3.14.6",

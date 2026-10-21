@@ -348,16 +348,36 @@ def test_a_product_links_to_a_sheet_that_exists(account):
 # -- chat --------------------------------------------------------------------------------
 
 
-def test_the_latest_messages_come_in_order_and_by_version(account):
-    account.insert_version(week("Nivea"), trial=False)
-    account.insert_version(week("Toner"), trial=True)
-    account.add_messages(1, [("user", "a"), ("assistant", "b")])
-    account.add_messages(1, [("user", "c"), ("assistant", "d")])
-    account.add_messages(2, [("user", "e")])
+def book_chat(account, count: int) -> None:
+    for _ in range(count):
+        account.book("chat_messages")
 
-    assert [m.content for m in account.messages(1, limit=3)] == ["b", "c", "d"]
-    assert [m.content for m in account.messages(2)] == ["e"]
-    assert {c.routine_version: len(c.messages) for c in account.conversations()} == {1: 4, 2: 1}
+
+def chat_used(account) -> int:
+    if isinstance(account, FakeDatabase):
+        return account.used["chat_messages"]
+    today = datetime.now(UTC).date().isoformat()
+    rows = (
+        supa._writer()
+        .table("quota_usage")
+        .select("chat_messages")
+        .eq("user_id", account.user_id)
+        .eq("day", today)
+        .execute()
+        .data
+    )
+    return rows[0]["chat_messages"] if rows else 0
+
+
+def test_an_unfinished_answer_gives_its_message_back_three_times_a_day(account):
+    account.refund_message()  # nothing booked: nothing to give back
+    assert chat_used(account) == 0
+
+    book_chat(account, 5)
+    for _ in range(4):
+        account.refund_message()
+
+    assert chat_used(account) == 2
 
 
 # -- analyses and the shared product cache ---------------------------------------------

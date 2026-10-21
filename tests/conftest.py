@@ -17,8 +17,6 @@ from skincare.account import Account, names_in
 from skincare.models import (
     Analysis,
     AnalysisJob,
-    ChatMessage,
-    Conversation,
     DayRoutine,
     RoutineVersion,
 )
@@ -36,7 +34,6 @@ class FakeDatabase(Account):
         self.born: date | None = date(1990, 5, 17)
         self.stored_versions: list[RoutineVersion] = []
         self.stored_analyses: dict[str, Analysis] = {}  # by id, in insertion order
-        self.chat: dict[int, list[ChatMessage]] = {}
         self.products: dict[str, dict] = {}
         self.owned: set[str] = set()
         self.product_keys: dict[str, str] = {}
@@ -48,6 +45,7 @@ class FakeDatabase(Account):
         self.jobs: list[AnalysisJob] = []
         self.booked: dict[str, str] = {}  # job id -> "used" or "granted": quota_source
         self.refunds = 0
+        self.chat_refunds = 0
         self.health_consent = True
         self.deleted = False
 
@@ -166,22 +164,6 @@ class FakeDatabase(Account):
         found.sort(key=lambda a: a.created_at, reverse=True)
         return found[:limit] if limit is not None else found
 
-    def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:
-        found = self.chat.get(version, [])
-        return list(found[-limit:] if limit is not None else found)
-
-    def add_messages(self, version: int, messages: list[ChatMessage]) -> None:
-        at = datetime.now(UTC)
-        self.chat.setdefault(version, []).extend(
-            m.model_copy(update={"created_at": at}) for m in messages
-        )
-
-    def conversations(self) -> list[Conversation]:
-        return [
-            Conversation(routine_version=version, messages=list(messages))
-            for version, messages in self.chat.items()
-        ]
-
     def start_job(self, kind: str, routine_version: int) -> dict | None:
         """Same refusal as the partial unique index: one running or paused job per account."""
         if any(job.status in ("running", "paused") for job in self.jobs):
@@ -296,6 +278,12 @@ class FakeDatabase(Account):
             else:
                 self.granted["analyses"] += 1
 
+    def refund_message(self) -> None:
+        """Same guards as refund_chat_message: one booked today, 3 a day (one day here)."""
+        if self.used["chat_messages"] > 0 and self.chat_refunds < 3:
+            self.used["chat_messages"] -= 1
+            self.chat_refunds += 1
+
     def limits(self) -> dict[str, int]:
         return dict(self.ceilings)
 
@@ -311,3 +299,13 @@ def tracing_off(monkeypatch):
     keeps a developer's real .env keys from sending test runs to Langfuse."""
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "")
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "")
+
+
+@pytest.fixture(autouse=True)
+def fresh_chat_history(monkeypatch):
+    """The chat's checkpointer in memory, empty for each test, as the API without a database."""
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from skincare import chat
+
+    monkeypatch.setattr(chat, "saver", InMemorySaver())

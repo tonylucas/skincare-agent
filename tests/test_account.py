@@ -3,7 +3,6 @@
 from skincare.models import (
     DAYS,
     Analysis,
-    ChatMessage,
     DayRoutine,
     ProductInfo,
     RoutineItem,
@@ -72,25 +71,13 @@ def test_a_trial_is_compared_with_the_latest_analysis_of_the_routine(db):
     assert db.review_baseline() == lived
 
 
-def test_messages_are_kept_per_version_and_the_export_holds_everything(db):
+def test_the_export_holds_everything_the_account_stores(db):
     db.save_routine(week(morning=["X"]))
     db.save_routine(week(morning=["Y"]))
-    db.add_messages(
-        1,
-        [
-            ChatMessage(role="user", content="Pourquoi ?"),
-            ChatMessage(role="assistant", content="Parce que."),
-        ],
-    )
     db.write_context("rougeurs", "30 ans")
-
-    assert [m.role for m in db.messages(1)] == ["user", "assistant"]
-    assert db.messages(2) == []
-    assert [m.content for m in db.messages(1, limit=1)] == ["Parce que."]
 
     store = db.export()
     assert [v.version for v in store.versions] == [1, 2]
-    assert [c.routine_version for c in store.conversations] == [1]
     assert (store.symptoms, store.profile) == ("rougeurs", "30 ans")
 
 

@@ -20,8 +20,6 @@ from skincare.models import (
     MOMENTS,
     Analysis,
     AnalysisJob,
-    ChatMessage,
-    Conversation,
     DayRoutine,
     PendingProduct,
     RoutineVersion,
@@ -160,19 +158,6 @@ class Account(ABC):
     ) -> list[Analysis]:
         """Newest first."""
 
-    # -- chat ------------------------------------------------------------------------
-    @abstractmethod
-    def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:
-        """Oldest first; with `limit`, the latest ones."""
-
-    @abstractmethod
-    def add_messages(self, version: int, messages: list[ChatMessage]) -> None:
-        """In one write: a question is never stored without its answer."""
-
-    @abstractmethod
-    def conversations(self) -> list[Conversation]:
-        """Every version's messages, oldest first."""
-
     # -- analysis jobs -----------------------------------------------------------------
     @abstractmethod
     def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
@@ -241,6 +226,11 @@ class Account(ABC):
         credits, where it came from. Once per job: a second call is a no-op."""
 
     @abstractmethod
+    def refund_message(self) -> None:
+        """Give back a chat message booked today: an answer that did not finish. 3 a day at
+        most; nothing when none was booked."""
+
+    @abstractmethod
     def limits(self) -> dict[str, int]:
         """Today's per-account ceiling for each kind, for display only."""
 
@@ -260,6 +250,7 @@ class Account(ABC):
             raise Refused(
                 429,
                 f"Limite de {self.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain.",
+                "quota_exhausted",
             )
 
     def set_birth_date(self, born: date) -> None:
@@ -277,9 +268,9 @@ class Account(ABC):
         and health data (symptoms, profile). No date yet counts as a refusal."""
         born = self.birth_date()
         if born is None:
-            raise Refused(422, "Indique d’abord ta date de naissance.")
+            raise Refused(422, "Indique d’abord ta date de naissance.", "birth_date_required")
         if age(born, today()) < ADULT:
-            raise Refused(422, "Réservé aux personnes de 18 ans et plus.")
+            raise Refused(422, "Réservé aux personnes de 18 ans et plus.", "under_18")
 
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
@@ -395,12 +386,12 @@ class Account(ABC):
         guest.delete()
 
     def export(self) -> Store:
-        """Everything the account holds, in one document (GDPR portability)."""
+        """Everything the account holds, in one document (GDPR portability), but the chat:
+        its threads live in the chat's checkpointer (`chat.conversations`)."""
         symptoms, profile, concerns = self.context()
         return Store(
             versions=self.versions(),
             analyses=list(reversed(self.analyses())),
-            conversations=self.conversations(),
             concerns=concerns,
             symptoms=symptoms,
             profile=profile,

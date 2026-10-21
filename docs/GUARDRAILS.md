@@ -49,7 +49,7 @@ Colonne « Détecté par » : le premier niveau capable de l'arrêter. Colonne �
 | Plus de 40 produits | Tronqué en silence, sans dire lesquels | Prévenir à la saisie, refuser au-delà | Front + serveur | Aucun |
 | Texte démesuré (symptômes, profil, nom de produit) | **Aucune limite de longueur** : coût et débit explosent | `max_chars` sur chaque champ, rejet au-delà côté serveur | Front + serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Relance payante pour un résultat quasi identique | Proposer de revoir l'analyse existante | Front | Aucun |
-| Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | ✅ 17/10/2026 (TAC-173) : 422 sur `POST /analyses`, sa reprise et `POST /chat` | — | Serveur | Aucun |
+| Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | ✅ 17/10/2026 (TAC-173) : 422 sur `POST /analyses` et sa reprise ; le chat refuse de même (`RUN_ERROR` `birth_date_required` / `under_18`, 20/10/2026, TAC-188) | — | Serveur | Aucun |
 | Moins de 18 ans d'après la date de naissance | ✅ 17/10/2026 (TAC-173) : 422 sur les mêmes routes, avant tout job et tout quota ; le front affiche un écran plein sans action | — | Serveur | Aucun |
 | Symptômes, profil ou préoccupations envoyés sans date de naissance d'adulte | ✅ 17/10/2026 (TAC-173) : `PUT /context` refuse en 422, rien n'est écrit. Une session sans compte enregistre sans date ; déclarer une date sous 18 ans efface ce qu'elle avait enregistré | — | Serveur | — |
 
@@ -75,9 +75,9 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 
 | Cas | Aujourd'hui | Réponse | Détecté par | Crédit |
 | --- | --- | --- | --- | --- |
-| Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) | — | Service (filtre Azure) | **Perdu** |
+| Contenu inapproprié (insultes, sexuel, haineux) | ✅ Erreur `content_filter` (ou `cyber_policy`) reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » (TAC-172) ; chat : « Cette question ne peut pas être traitée. Reformule-la. », message rendu (3/jour, TAC-188) | — | Service (filtre Azure) | **Perdu** (analyse) / **Rendu** (chat, 3 par jour) |
 | **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | Analyse normale avec **une note sur 10** | **Aucune note, refus poli** qui invite à consulter | Modèle (analyse) | À trancher |
-| **Produits proposés par le chat** (« propose-moi d'autres nettoyants ») | ✅ 18/10/2026 (TAC-186) : 2 ou 3 cosmétiques en vente libre, jamais un médicament ni un produit sur ordonnance, aucun présenté comme un traitement, compatibles avec les actifs de la routine, pas de marque mise en avant sans raison tirée de la routine. D'abord ses produits de « Mes produits » hors de la routine s'ils conviennent (19/10/2026), Internet ensuite. Un nom n'est proposé (bouton « Ajouter ») que si c'est un de ces produits ou si sa fiche a été trouvée dans le même tour : jamais de produit inventé | — | Prompt `analysis-chat` + code (`chat.answer`) | Une question |
+| **Produits proposés par le chat** (« propose-moi d'autres nettoyants ») | ✅ 18/10/2026 (TAC-186) : 2 ou 3 cosmétiques en vente libre, jamais un médicament ni un produit sur ordonnance, aucun présenté comme un traitement, compatibles avec les actifs de la routine, pas de marque mise en avant sans raison tirée de la routine. D'abord ses produits de « Mes produits » hors de la routine s'ils conviennent (19/10/2026), Internet ensuite. Un nom n'est proposé (carte avec « Ajouter ») que si c'est un de ces produits ou si sa fiche a été trouvée pendant la même question : jamais de produit inventé. Depuis le 20/10/2026 (TAC-188), les produits passent par l'outil `propose_products`, qui écarte tout autre nom ; 3 fiches lues au plus par question | — | Prompt `analysis-chat` + code (`chat.verified`, outil `propose_products`) | Une question |
 | Hors sujet (« mon chat a des plaques », une demande de code) | Le modèle improvise | Refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Cadrée par `<<< >>>`, mais le modèle peut produire une réponse incohérente | Même refus poli que le hors sujet | Modèle (analyse) | À trancher |
 
@@ -96,8 +96,14 @@ Classés par le champ `category` de la fiche produit : `soin`, `autre_cosmetique
 | Redémarrage de l'API pendant une analyse | ✅ Tâche close au démarrage, ou par le contrôle d'âge au lancement suivant (« L’analyse a été interrompue »), crédit rendu (TAC-172) ; le front la compte comme échouée après 30 min (10 min avant TAC-172 : une première analyse de 40 produits peut dépasser 10 min) | — | Serveur + front | **Rendu** |
 | Langfuse indisponible | ✅ Sans effet, la trace n'est jamais une dépendance | — | — | — |
 
-« Rendu » vaut pour l'analyse seulement, 3 fois par compte et par jour au plus. Le chat
-garde « La réponse a échoué » pour toute panne, et le message n'est pas rendu.
+« Rendu » vaut pour l'analyse, 3 fois par compte et par jour au plus. Depuis le 20/10/2026
+(TAC-188), une réponse du chat qui n'aboutit pas (panne : « La réponse a échoué. Réessaie
+dans un instant. » ; refus du fournisseur : « Cette question ne peut pas être traitée.
+Reformule-la. » ; bouton stop) ne laisse rien dans le fil et son message est rendu,
+3 fois par compte et par jour aussi (`refund_chat_message`) : un refus peut venir de la
+saisie, et un stop juste avant la fin rendrait sinon chaque réponse gratuite. Le chat
+signale ses refus et ses pannes par un événement `RUN_ERROR` (message en français et
+code), jamais par un statut HTTP.
 
 ## Questions ouvertes
 
@@ -122,8 +128,8 @@ garde « La réponse a échoué » pour toute panne, et le message n'est pas ren
    global n'est pas rendu : il borne la facture, et l'appel au modèle a pu être payé.
    D'où un plafond de 3 remboursements par compte et par jour (`refunded_at`) : un refus
    du modèle ou une sortie deux fois invalide peuvent venir de la saisie, et sans plafond
-   un seul compte épuiserait le plafond global en boucle. Le chat n'est pas couvert :
-   ses pannes donnent toujours « La réponse a échoué » et le message est perdu.
+   un seul compte épuiserait le plafond global en boucle. Le chat est couvert depuis le
+   20/10/2026 (TAC-188) : le fil est rembobiné et le message rendu, même plafond.
 3. **Champ `category` dans la recherche produit** (partie 2) : un changement de schéma
    et de prompt, sans appel supplémentaire. `ambigu` et `introuvable` faits (TAC-181,
    la description du champ suffit, vérifiée par un appel réel) ; le reste avec TAC-174.
