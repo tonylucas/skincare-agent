@@ -560,8 +560,13 @@ def test_a_failure_outside_the_model_ends_the_stream_with_an_error(client, db, m
     assert db.used["chat_messages"] == 0  # given back
 
 
-def test_the_chat_needs_a_token_and_says_so_in_the_stream(db):
-    events = ask(TestClient(api.app))
+def test_the_chat_needs_a_token_and_says_so_in_the_stream(db, llm):
+    # The model dependency only: no Azure configuration on the CI.
+    api.app.dependency_overrides = {get_llm: lambda: llm}
+    try:
+        events = ask(TestClient(api.app))
+    finally:
+        api.app.dependency_overrides = {}
     assert refusal(events) == "unauthenticated"
     assert events[-1]["message"] == "Connexion requise."
 
