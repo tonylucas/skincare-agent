@@ -4,6 +4,7 @@ The front reads straight from Supabase, but every write comes through here: logg
 users only read, so the API's length limits and quotas cannot be bypassed.
 """
 
+import asyncio
 import logging
 import os
 import threading
@@ -14,23 +15,34 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 import sentry_sdk
+from ag_ui.core import (
+    EventType,
+    MessagesSnapshotEvent,
+    RunAgentInput,
+    RunErrorEvent,
+    RunFinishedEvent,
+    RunStartedEvent,
+    UserMessage,
+)
+from ag_ui.encoder import EventEncoder
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from skincare import account, chat, supa
+from skincare import account, chat, prompts, supa
 from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare import jobs
-from skincare.llm import REFUSAL_CODES, get_llm, paused
-from skincare.models import DAYS, AnalysisJob, ChatMessage, Concern, Day, DayRoutine, Store
+from skincare.llm import get_llm, paused
+from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +74,10 @@ MAX_VERSIONS_PER_DAY = 10  # trials included, deleted ones too
 # A full week at the field limits stays under 100 KB; anything bigger is not from the app,
 # and is refused before it is read whole into the 512 MB machine.
 MAX_BODY = 256 * 1024
+# The suggestion engine sends the whole conversation, sheets read included, which the
+# route ignores (it reads the stored thread): a long thread must not turn it into a 413.
+# ponytail: a fixed larger cap; a streaming parser that skips `messages` if threads grow past it.
+MAX_SUGGESTIONS_BODY = 4 * 1024 * 1024
 # Requests per minute: far above a person tapping through the app, far below a script.
 # The daily quotas bound the model; this bounds the writes and the Supabase calls.
 PER_ACCOUNT = 30
@@ -81,7 +97,8 @@ async def lifespan(app: FastAPI):
         except Exception:
             # Never block the startup on it: the stale check in jobs.start is the fallback.
             logger.exception("Impossible de clore les analyses interrompues.")
-    yield
+    async with chat.history_store():
+        yield
 
 
 app = FastAPI(title="Skincare API", lifespan=lifespan)
@@ -145,13 +162,14 @@ class BodyLimit:
 
     async def __call__(self, scope, receive, send):
         received = 0
+        limit = MAX_SUGGESTIONS_BODY if scope.get("path") == "/copilotkit/suggestions" else MAX_BODY
 
         async def bounded():
             nonlocal received
             message = await receive()
             received += len(message.get("body", b""))
-            if received > MAX_BODY:
-                logger.warning("Corps refusé : plus de %d octets sur %s.", MAX_BODY, scope["path"])
+            if received > limit:
+                logger.warning("Corps refusé : plus de %d octets sur %s.", limit, scope["path"])
                 raise HTTPException(413, "Requête trop volumineuse.")
             return message
 
@@ -319,20 +337,10 @@ class GuestIn(BaseModel):
     guest_token: str = Field(min_length=1, max_length=4096)
 
 
-class ChatIn(BaseModel):
-    routine_version: int
-    question: str = Field(min_length=1, max_length=MAX_TEXT)
-
-
 # Response models: they put every shape the front reads into the OpenAPI schema, from
 # which its TypeScript types are generated (`make types`).
 class RoutineOut(BaseModel):
     version: int | None
-
-
-class ChatOut(BaseModel):
-    reply: str
-    products: list[str]
 
 
 @app.get("/health")
@@ -341,9 +349,12 @@ def health() -> dict:
 
 
 @app.get("/export")
-def export(db: DB) -> Store:
+async def export(db: DB) -> Store:
     """The whole account in one document (GDPR portability); the screens read Supabase."""
-    return db.export()
+    store = await run_in_threadpool(db.export)
+    live = [v.version for v in store.versions if v.deleted_at is None]
+    store.conversations = await chat.conversations(db.user_id, live)
+    return store
 
 
 @app.put("/routine")
@@ -455,46 +466,194 @@ def abandon(job_id: str, db: DB) -> None:
     db.abandon_jobs(job_id)
 
 
-@app.post("/chat")
-def ask(body: ChatIn, db: Member, llm: LLM) -> ChatOut:
-    if paused():
-        raise HTTPException(503, "Le chat est momentanément suspendu.")
-    version = db.version(body.routine_version)
-    if version is None:
-        raise HTTPException(404, "Version introuvable.")
-    latest = db.latest_analysis(version.version)
-    if latest is None:
-        raise HTTPException(
-            422, "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions."
+# -- the chat, over AG-UI ----------------------------------------------------------------
+# Called by the CopilotKit runtime (copilot/), which forwards the person's JWT; never by
+# the browser itself, hence out of the OpenAPI schema. A refusal is a RUN_ERROR event with
+# a French message and a code, not an HTTP error: through the runtime, an HTTP status only
+# reaches the front as an unreadable "HTTP 4xx" error.
+
+
+def _refusal(input: RunAgentInput, error: HTTPException | Refused):
+    if isinstance(error, Refused):
+        message, code = error.message, error.code or "failed"
+    else:
+        message = error.detail
+        code = getattr(error, "code", None) or (
+            "unauthenticated" if error.status_code == 401 else "failed"
         )
-    # Adults only, by the declared birth date (docs/GUARDRAILS.md).
-    db.refuse_under_18()
-    db.book("chat_messages")
-    owned = chat.owned_outside(db, version)
+
+    async def events():
+        yield RunStartedEvent(
+            type=EventType.RUN_STARTED, thread_id=input.thread_id, run_id=input.run_id
+        )
+        yield RunErrorEvent(type=EventType.RUN_ERROR, message=message, code=code)
+
+    return events()
+
+
+def _stream(request: Request, input: RunAgentInput, events) -> StreamingResponse:
+    """Server-sent events, the run in a task of its own: when the person stops it (the
+    runtime closes the request), the task is cancelled, the model call with it. Closing
+    the response alone would leave LangGraph running in the background. A failure ends the
+    run with a RUN_ERROR, never a silent close."""
+    encoder = EventEncoder(accept=request.headers.get("accept"))
+
+    async def body():
+        queue: asyncio.Queue = asyncio.Queue()
+
+        async def produce():
+            started = False
+            try:
+                async for event in events:
+                    started = started or event.type == EventType.RUN_STARTED
+                    await queue.put(event)
+            except Exception:
+                logger.exception("Le flux du chat a échoué.")
+                if not started:
+                    await queue.put(
+                        RunStartedEvent(
+                            type=EventType.RUN_STARTED,
+                            thread_id=input.thread_id,
+                            run_id=input.run_id,
+                        )
+                    )
+                await queue.put(
+                    RunErrorEvent(type=EventType.RUN_ERROR, message=chat.FAILED, code="failed")
+                )
+            finally:
+                queue.put_nowait(None)
+
+        task = asyncio.create_task(produce())
+        try:
+            while (event := await queue.get()) is not None:
+                yield encoder.encode(event)
+        finally:
+            task.cancel()
+
+    return StreamingResponse(body(), media_type=encoder.get_content_type())
+
+
+def _chat_member(request: Request, authorization: str) -> Account:
+    """The caller, as the routes' dependencies check it, plus a real account and an age."""
+    db = get_account(get_db(request, authorization))
+    if db.anonymous:
+        raise CodedError(403, "Crée ton compte pour poser une question.", "signup_required")
+    return db
+
+
+def _question(input: RunAgentInput) -> UserMessage:
+    """The last message only, her question: the thread's history is the server's, and
+    anything else sent (an invented answer, a tool result) is not to be trusted."""
+    last = input.messages[-1] if input.messages else None
+    text = last.content if last is not None and last.role == "user" else None
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
+        raise CodedError(422, f"Écris ta question ({MAX_TEXT} caractères au plus).", "invalid")
+    # Framed like every other text she types: data for the model, masked in Langfuse.
+    return UserMessage(id=last.id, role="user", content=prompts.quote(text.strip()))
+
+
+@app.post("/copilotkit/chat", include_in_schema=False)
+async def chat_run(
+    input: RunAgentInput,
+    request: Request,
+    llm: LLM,
+    authorization: Annotated[str, Header()] = "",
+) -> StreamingResponse:
+    def check():
+        db = _chat_member(request, authorization)
+        if paused():
+            raise CodedError(503, "Le chat est momentanément suspendu.", "paused")
+        version, latest = chat.thread(db, input.thread_id)
+        # Adults only, by the declared birth date (docs/GUARDRAILS.md).
+        db.refuse_under_18()
+        question = _question(input)
+        db.book("chat_messages")
+        return db, version, latest, question
+
     try:
-        reply = chat.answer(
-            body.question,
-            db.messages(version.version, limit=chat.HISTORY_WINDOW),
-            chat.build_context(version, latest, owned),
-            db=db,
-            owned=[name for name, _ in owned],
-            llm=llm,
-        )
-    except Exception as error:
-        # The provider's safety filters answer a 400 with one of these codes: asking
-        # again fails the same way, so the person must rephrase, not retry.
-        if getattr(error, "code", None) in REFUSAL_CODES:
-            logger.warning("Question refusée par le fournisseur du modèle (%s).", error.code)
-            raise HTTPException(
-                422, "Cette question ne peut pas être traitée. Reformule-la."
-            ) from None
-        logger.exception("La réponse du chat a échoué.")
-        raise HTTPException(502, "La réponse a échoué. Réessaie dans un instant.") from None
-    db.add_messages(
-        version.version,
-        [
-            ChatMessage(role="user", content=body.question),
-            ChatMessage(role="assistant", content=reply.reply, products=reply.products),
-        ],
+        db, version, latest, question = await run_in_threadpool(check)
+    except (HTTPException, Refused) as error:
+        return _stream(request, input, _refusal(input, error))
+    # Her question only: no tools, state, context or props of the browser's. The bridge
+    # would put the context in the system prompt and the props in the graph's input.
+    run = input.model_copy(
+        update={
+            "messages": [question],
+            "tools": [],
+            "state": {},
+            "context": [],
+            "forwarded_props": {},
+            "resume": None,
+        }
     )
-    return ChatOut(reply=reply.reply, products=reply.products)
+    return _stream(request, input, chat.answer(db, llm, version, latest, run))
+
+
+@app.post("/copilotkit/chat/history", include_in_schema=False)
+async def chat_history(
+    input: RunAgentInput, request: Request, authorization: Annotated[str, Header()] = ""
+) -> StreamingResponse:
+    """A thread's messages, read when the chat opens (the runtime's `connect`): free, so
+    neither the quota nor the kill switch applies."""
+
+    def check():
+        db = _chat_member(request, authorization)
+        chat.thread(db, input.thread_id)
+        db.refuse_under_18()
+
+    try:
+        await run_in_threadpool(check)
+    except (HTTPException, Refused) as error:
+        return _stream(request, input, _refusal(input, error))
+    messages = await chat.history(input.thread_id)
+
+    async def events():
+        ids = {"thread_id": input.thread_id, "run_id": input.run_id}
+        yield RunStartedEvent(type=EventType.RUN_STARTED, **ids)
+        yield MessagesSnapshotEvent(type=EventType.MESSAGES_SNAPSHOT, messages=messages)
+        yield RunFinishedEvent(type=EventType.RUN_FINISHED, **ids)
+
+    return _stream(request, input, events())
+
+
+class ThreadIn(BaseModel):
+    thread_id: str = Field(alias="threadId", max_length=200)
+
+
+@app.post("/copilotkit/thread", status_code=204, include_in_schema=False)
+def chat_thread_owner(
+    body: ThreadIn, request: Request, authorization: Annotated[str, Header()] = ""
+) -> None:
+    """204 when the thread is the caller's. The runtime asks before it lets a run, a
+    reconnection or a stop through: its runner finds a run by thread id alone, so a stop
+    would otherwise reach another person's answer without the API ever seeing it."""
+    chat.own(_chat_member(request, authorization), body.thread_id)
+
+
+@app.post("/copilotkit/suggestions", include_in_schema=False)
+async def chat_suggestions(
+    input: RunAgentInput,
+    request: Request,
+    llm: LLM,
+    authorization: Annotated[str, Header()] = "",
+) -> StreamingResponse:
+    """The follow-up questions under the last answer: out of the quota (one short call
+    per answer), on a throwaway thread, but never while the chat is paused. They read the
+    conversation's own thread (the front's `chatThread` property), checked like the chat's."""
+
+    def check():
+        db = _chat_member(request, authorization)
+        db.refuse_under_18()
+        if paused():
+            raise CodedError(503, "Le chat est momentanément suspendu.", "paused")
+        props = input.forwarded_props if isinstance(input.forwarded_props, dict) else {}
+        thread_id = props.get("chatThread")
+        thread_id = thread_id if isinstance(thread_id, str) else ""
+        chat.thread(db, thread_id)
+        return db, thread_id
+
+    try:
+        db, thread_id = await run_in_threadpool(check)
+    except (HTTPException, Refused) as error:
+        return _stream(request, input, _refusal(input, error))
+    return _stream(request, input, chat.suggest(db, llm, input, thread_id, MAX_TEXT))

@@ -4,9 +4,9 @@
 hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en le faisant :
 
 - **Les versions ont pour clé `(user_id, number)`**, le numéro affiché (« V7 »), plutôt
-  qu'un identifiant technique : analyses, messages et tâches y pointent par des clés
-  étrangères composées, sans recherche intermédiaire, et une analyse ne peut pas pointer
-  vers la version d'un autre compte.
+  qu'un identifiant technique : analyses et tâches y pointent par des clés étrangères
+  composées (le chat, depuis TAC-188, par un trigger : voir plus bas), sans recherche
+  intermédiaire, et une analyse ne peut pas pointer vers la version d'un autre compte.
 - **« Semaine identique à la précédente » se vérifie en Python** avant l'appel à
   `save_routine_version`, qui ne fait que numéroter et insérer en une transaction.
 - **Le front lit toutes les versions en une requête** (Routine et historique) et les
@@ -33,6 +33,19 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
   `quota_usage` et `quota_usage_global`, `profiles.profile` devient `profiles.about`
   (`analyses.profile` garde son nom, champ du modèle `Analysis`). Chaque colonne porte un
   `comment` en base.
+
+- **Chat** (20/10/2026, migration `chat_checkpointer`, TAC-188) : la table `chat_messages`
+  est supprimée, sans reprise des messages. L'historique est celui du checkpointer
+  LangGraph (`AsyncPostgresSaver`) dans le schéma `chat`, un fil par version
+  (`<user_id>:<numéro>`) ; ses tables sont créées par l'API au démarrage
+  (`SUPABASE_DB_URL`), et `anon`/`authenticated` n'ont aucun droit sur le schéma : le front
+  ne lit plus le chat dans Supabase mais par CopilotKit, et l'API vérifie le propriétaire du
+  fil. Pas de clé étrangère possible vers les checkpoints : un trigger sur
+  `routine_versions` (`private.purge_chat_thread`) purge le fil d'un essai abandonné ou
+  d'une version supprimée (la suppression du compte passe par la cascade). `GET /export`
+  relit les fils (`chat.conversations`). `quota_usage.chat_messages` reste le compteur du
+  quota ; `chat_refunds` compte les messages rendus (`refund_chat_message`, 3 par jour).
+  Les mentions de `chat_messages` et de `POST /chat` plus bas datent du plan.
 
 Le reste du document est le plan tel qu'il a été choisi.
 

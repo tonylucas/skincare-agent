@@ -243,23 +243,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ask */
-        post: operations["ask_chat_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -471,33 +454,12 @@ export interface components {
             /** Status Label */
             readonly status_label: string;
         };
-        /** ChatIn */
-        ChatIn: {
-            /** Routine Version */
-            routine_version: number;
-            /** Question */
-            question: string;
-        };
         /** ChatMessage */
         ChatMessage: {
             /** Role */
             role: string;
             /** Content */
             content: string;
-            /** Products */
-            products?: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at?: string;
-        };
-        /** ChatOut */
-        ChatOut: {
-            /** Reply */
-            reply: string;
-            /** Products */
-            products: string[];
         };
         /** ContextIn */
         ContextIn: {
@@ -516,7 +478,7 @@ export interface components {
         };
         /**
          * Conversation
-         * @description Questions asked about one routine version, kept across sessions.
+         * @description Questions asked about one routine version, and the answers' text.
          */
         Conversation: {
             /** Routine Version */
@@ -1094,41 +1056,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ask_chat_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChatIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatOut"];
-                };
             };
             /** @description Validation Error */
             422: {

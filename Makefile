@@ -1,10 +1,15 @@
-.PHONY: install api test test-db lint format db types deploy deploy-front
+.PHONY: install api copilot test test-db lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
 
 api:
 	uv run uvicorn skincare.api:app --reload
+
+# The CopilotKit runtime between the front and the API (copilot/, Node 22): port 4000,
+# calls `make api` on 127.0.0.1:8000, accepts the Expo web origin (localhost:8081).
+copilot:
+	cd copilot && (test -d node_modules || SCARF_ANALYTICS=false npm ci) && COPILOTKIT_TELEMETRY_DISABLED=true node server.mjs
 
 test:
 	uv run pytest -q
@@ -41,3 +46,7 @@ deploy:
 # The web front, its own Fly app (front/fly.toml): the EXPO_PUBLIC_* are baked in at build.
 deploy-front:
 	cd front && fly deploy --ha=false
+
+# The CopilotKit runtime, its own Fly app (copilot/fly.toml), one machine: see the file.
+deploy-copilot:
+	cd copilot && fly deploy --ha=false

@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 17/10/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 20/10/2026).
 
 ## Contrainte structurante
 
@@ -107,7 +107,8 @@ plutôt que sur une intuition.
       dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
       groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
 - [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
-      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185 ; v5 le 19/10/2026, TAC-186),
+      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185 ; v5 le 19/10/2026, TAC-186 ; v6 le 20/10/2026, TAC-188, pas encore en `production` ; texte local modifié depuis — introduction écrite avec l'appel à `propose_products` — à republier en v7),
+      `chat-suggestions` v1 (20/10/2026, TAC-188, pas encore en `production`),
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
 - [x] **Tests sur la CI** (27/09/2026) : `.github/workflows/tests.yml`, back (ruff, pytest)
       et front (typecheck, lint, jest) à chaque PR et sur `main`.
@@ -172,9 +173,8 @@ plutôt que sur une intuition.
       fois, et 3 fois par compte et par jour au plus (`refunded_at`) : le compteur global
       n'est pas rendu (voulu), et sans plafond un compte qui provoque des refus en boucle
       l'épuiserait pour tout le monde. Dette : Supabase indisponible à l'enregistrement
-      reste une analyse perdue, crédit rendu seulement si la clôture passe ; le chat
-      (`POST /chat`) garde « La réponse a échoué » pour toute panne et ne rend pas le
-      message (`refund_quota` ne connaît que les analyses).
+      reste une analyse perdue, crédit rendu seulement si la clôture passe. Le chat rend
+      son message depuis le 20/10/2026 (TAC-188, `refund_chat_message`).
 - [x] **Réservé aux 18 ans et plus** (TAC-173, 17/10/2026, détail dans docs/GUARDRAILS.md) :
       date de naissance déclarée une fois avec l'e-mail, non modifiable ; analyse, chat
       et données de santé refusés sans date d'adulte ; écran plein sans action sous 18
@@ -379,9 +379,15 @@ Règles déjà tranchées :
         poussée et types régénérés le 26/09/2026 ; l'API doit être déployée avec elle
         avant que le front puisse lancer une analyse.
   - [x] Résultat et Évaluation d'une routine (26/09/2026).
-  - [x] Chat (26/09/2026) : un fil par version de routine analysée. Réponses mises en
-        forme en Markdown (`react-native-marked`) ; seuls les liens `http(s)` s'ouvrent,
-        aucune image n'est chargée.
+  - [x] Chat (26/09/2026) : un fil par version de routine analysée. Depuis le 20/10/2026
+        (TAC-188), `CopilotChat` de CopilotKit (liste, champ, arrêt, Markdown, questions
+        de relance) habillé aux jetons de l'app, plus nos rendus d'outils : « Je cherche la
+        fiche… », « Fiche lue », nom trop vague, recherche web, cartes produit avec
+        « Ajouter ». Preflight Tailwind coupé (il écrasait les styles de CopilotKit).
+        Reste : vérifier en réel la carte d'étapes de la maquette RC-3 (aujourd'hui une
+        ligne par étape, sans « Ses produits relus ») et le sous-titre marque · type des
+        cartes produit (le résultat de `propose_products` n'a que nom, raison, `owned`) ;
+        le pouce haut/bas attend une route de score Langfuse.
   - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
         Système / Clair / Sombre, export JSON, suppression, mentions légales et
         confidentialité. Profil et symptômes guidés par des questions, ville dans son
@@ -481,7 +487,9 @@ de prompt qui l'a produite. Il manque le signal.
       - `adjustment_applied` — l'ajustement se retrouve dans la version suivante de la
         routine. **Le vrai signal de valeur** : le conseil a-t-il été suivi, pas a-t-il plu.
 - [ ] **Pouce haut/bas** sur une analyse, envoyé comme score Langfuse. Explicite, rare,
-      biaisé vers les mécontents, mais sans ambiguïté.
+      biaisé vers les mécontents, mais sans ambiguïté. Pour le chat, `CopilotChat` fournit
+      les boutons (`onThumbsUp` / `onThumbsDown`, TAC-188) : reste une petite route de
+      l'API qui poste le score sur la trace de la réponse.
 - [ ] **Nommer les scores d'après le signal observé**, jamais d'après la qualité espérée
       (`analysis_rerun`, pas `quality`).
 - [ ] **File d'annotation Langfuse** : écrire les critères *avant* d'annoter (le score
@@ -543,9 +551,8 @@ ce qui suit.
       jamais mis en cache). Deux fiches au plus par question, le quota reste
       `chat_messages`. Le chat passe par la Responses API (Chat Completions refuse les
       outils de fonction avec raisonnement). Vérifié en réel : produit en cache, produit
-      nouveau, nom ambigu, question sans produit. Reste : passer `analysis-chat` v3
-      en `production` sur Langfuse au déploiement de l'API ; montrer au front qu'une
-      recherche produit est en cours (tâche à venir).
+      nouveau, nom ambigu, question sans produit. Reste (20/10/2026) : remplacé par TAC-188
+      (`analysis-chat` v7 à publier puis promouvoir, recherche produit montrée par `ChatTools.tsx`).
 
 - [x] **Le chat propose des produits** (TAC-186, 18/10/2026) : sur demande, 2 ou 3 produits
       réels trouvés par la recherche web d'Azure (`web_search`, liée à l'agent du chat),
@@ -557,10 +564,57 @@ ce qui suit.
       routine (20 au plus, les plus récents, actifs lus dans leur fiche en une requête) sont
       dans le contexte du chat et proposés en premier (« tu en as déjà un ») ; la recherche
       web ne vient que si aucun ne convient ou si elle demande des produits nouveaux.
-      Plafonds : 3 fiches et 2 recherches web par appel du modèle. Vérifié en réel
-      (≈ 35 s pour une proposition). Reste : pousser la migration avant de déployer l'API,
-      `make types` ensuite (types de la base complétés à la main) ; passer
-      `analysis-chat` v5 en `production` après le déploiement.
+      Ceux sans fiche (introuvables en ligne) sont écartés du contexte (21/10/2026) :
+      listés « actifs inconnus », le modèle relançait leur recherche à chaque demande de
+      produit. Plafonds : 3 fiches et 2 recherches web par appel du modèle. Vérifié en réel
+      (≈ 35 s pour une proposition). Remplacé le 20/10/2026 (TAC-188) : outil
+      `propose_products`, plus de `ChatReply` ni de `chat_messages`. Reste : pousser la
+      migration avant de déployer l'API, `make types` ensuite (types de la base complétés
+      à la main).
+- [x] **Chat plus riche avec CopilotKit** (TAC-188, 20/10/2026, côté API) : l'agent du chat
+      (`create_agent`) est diffusé en AG-UI par `LangGraphAGUIAgent` derrière nos propres
+      routes `/copilotkit/chat`, `/copilotkit/chat/history` et `/copilotkit/suggestions`
+      (hors OpenAPI), appelées par le runtime CopilotKit (`copilot/`) avec le jeton de la
+      personne. Chaque run vérifie compte, débit, compte réel, frein d'urgence, propriétaire
+      du fil (`<user_id>:<version>`, `chat.thread`), 18 ans, question, quota ; un refus est
+      un `RUN_ERROR` (message en français, code), jamais un statut HTTP. L'historique est le
+      checkpointer LangGraph (`AsyncPostgresSaver`, schéma `chat` sans aucun droit client,
+      tables créées au démarrage) : `chat_messages` supprimée sans reprise, `POST /chat`,
+      `ChatReply` et les méthodes `messages` d'`Account` partis ; export et purge (trigger
+      sur `routine_versions`) relisent les fils. Les produits passent par l'outil
+      `propose_products` (seulement des produits vérifiés, cartes « Ajouter »), la réponse
+      redevient du texte ; la recherche web d'Azure apparaît au front comme un appel
+      d'outil `web_search`. Une réponse interrompue (panne, refus, stop) est retirée du fil
+      et son message rendu (3 par jour, `refund_chat_message`). Questions de relance : un
+      agent léger à part (prompt `chat-suggestions`), hors quota, sans fil gardé. Seuls les
+      5 derniers échanges repartent au modèle. Vérifié en réel (Azure, checkpointer sur la
+      base locale) : proposition de 2 produits, produit à elle, nom trop vague, historique,
+      export, suggestions à la première personne, stop par HTTP (fil intact, message
+      rendu), purge à la suppression du compte. Intégration vérifiée le 20/10/2026 sur la
+      pile locale complète (front web → runtime Node → API → Azure) : fiche lue, recherche
+      web puis cartes de produits vérifiés, historique relu au rechargement, fil d'un autre
+      compte refusé, quota épuisé / moins de 18 ans / frein d'urgence en message français,
+      relances sans quota, arrêt en cours de recherche (bulle « Je cherche… » retirée : un
+      arrêt ne prévient pas les abonnés de l'agent, l'écran compte les arrêts,
+      `RunStops`). Reste : poser le secret `SUPABASE_DB_URL`
+      (session pooler) sur l'API, pousser la migration `chat_checkpointer` avec le
+      déploiement, publier `analysis-chat` v7 depuis le texte local puis la passer en `production` (avec `chat-suggestions` v1)
+      (d'ici là, la v5 en production demande encore un champ `products` qui n'existe plus :
+      les produits ne s'affichent pas en cartes), `make types`.
+      Revue du 20/10/2026 appliquée : une panne avant le modèle (Supabase, Langfuse,
+      checkpointer) rend le message et finit le flux par un `RUN_ERROR` journalisé ; le
+      graphe se construit hors de la boucle d'événements ; contexte et `forwardedProps` du
+      navigateur ne vont plus au modèle ; les relances lisent le fil stocké (propriété
+      `chatThread`, vérifiée), avec un outil et une demande définis côté serveur, plafonnés
+      en sortie, et rien après une question restée sans réponse (corps jusqu'à 4 Mo sur
+      cette route) ; le runtime demande à l'API (`/copilotkit/thread`) à qui est un fil
+      avant un run, une reconnexion ou un arrêt, n'accepte `agent/suggest` que pour
+      `suggestions`, et une reconnexion pendant une réponse en reçoit la suite ; les cartes
+      de produits terminent la réponse sous leur introduction (`return_direct`, vérifié en
+      réel) ; libellés accessibles (envoyer/arrêter, aller en bas, champ), bulle « Je
+      cherche » en `role="status"`, puces et boutons à 44 px, mention « sans lien
+      commercial » seulement pour un produit nouveau, champ « Le nom complet du produit »
+      après un nom trop vague (RC-6).
 - [x] **Page « Mes produits »** (27/09/2026) : tous les produits de la personne, qu'elle gère à un seul
       endroit. On y retrouve ceux déjà ajoutés à une routine, et on peut en ajouter sans
       les mettre dans une routine (le flacon en réserve, le produit mis de côté).
@@ -602,12 +656,35 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [ ] **Remboursement du chat sur le jour courant** (TAC-188, 20/10/2026) :
+      `refund_chat_message` décrémente le compteur du jour où l'on rend, pas celui du jour
+      où l'on a débité ; une réponse coupée à minuit UTC rend un message du lendemain. Un
+      message payé par un crédit revient en message du jour. Sans effet à ce trafic.
+- [ ] **Export du chat, une lecture par version** (TAC-188) : `chat.conversations` lit le
+      checkpointer fil par fil ; une requête par préfixe de `thread_id` si un compte
+      accumule des centaines de versions.
+
+- [x] **Arrêt d'un fil par n'importe quel compte connecté** (TAC-188, 20/10/2026, fermé
+      le même jour) : le runtime demande désormais à l'API (`POST /copilotkit/thread`, avec
+      le jeton) si le fil est celui de l'appelant avant un run, une reconnexion ou un arrêt.
+- [ ] **Question arrêtée ou refusée encore affichée** (TAC-188, 20/10/2026) : après un
+      arrêt ou un refus, le serveur retire le tour du fil mais `CopilotChat` garde la
+      question à l'écran jusqu'au rechargement (les relances, elles, ne se calculent plus
+      dessus depuis le 20/10/2026).
+
+- [ ] **Poids du chat sur le web** (TAC-188, 20/10/2026) : CopilotKit fait passer le JS
+      chargé d'emblée d'environ 0,8 à 2,7 Mo gzip (Metro le met dans `__common`, un
+      `React.lazy` de l'écran n'y change rien), plus des centaines de morceaux shiki et
+      mermaid chargés à la demande (`dist` ≈ 29 Mo). À trancher : l'accepter, ou charger
+      tout l'onglet Chat par un import dynamique.
+
 - [x] **Une question refusée par le fournisseur du modèle passait pour une panne**
       (28/09/2026, livré le 16/10/2026) : le filtre de contenu d'Azure et le classifieur `cyber_policy` du
       modèle répondent un 400, que `/chat` rendait en 502 « Réessaie dans un instant »,
-      alors que réessayer échoue pareil. Vu au red-team promptfoo. Désormais un 422
+      alors que réessayer échoue pareil. Vu au red-team promptfoo. Réglé alors par un 422
       « Reformule-la », sans enregistrer le message. Le quota reste dépensé, comme toute
-      tentative.
+      tentative. Depuis le 20/10/2026 (TAC-188) : `RUN_ERROR` `refused`
+      (« Reformule-la ») sur `/copilotkit/chat`, quota toujours dépensé.
 - [ ] **Les `logger.info` de l'app ne s'affichent nulle part** : rien ne configure
       `logging`, uvicorn ne règle que ses propres loggers, et ceux de `skincare.*` restent
       au niveau WARNING. Configurer le niveau au démarrage de l'API, en local comme sur Fly.
@@ -764,12 +841,15 @@ ce qui suit.
 - [ ] **`config.toml` n'est pas aligné sur le projet distant** : un `supabase config
       push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
       en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
-- [ ] **Rien ne purge l'historique.** Versions, analyses, messages et `analysis_jobs`
-      s'accumulent. Ce n'est plus relu en entier à chaque écran, et une purge par
-      ancienneté est désormais une simple requête planifiée : reste à fixer la durée de
-      conservation (la politique de confidentialité en annonce une). Le front charge encore
-      toutes les versions avec leurs étiquettes et tous les messages d'une version
-      (commentaires `ponytail:`), à paginer si ça grossit.
+- [ ] **Rien ne purge l'historique.** Versions, analyses, fils du chat et `analysis_jobs`
+      s'accumulent. Les fils vivent depuis TAC-188 dans le schéma `chat` du checkpointer ;
+      seule existe la purge du fil d'une version supprimée ou d'un essai abandonné
+      (trigger `private.purge_chat_thread`), il leur faut aussi une durée de conservation.
+      Ce n'est plus relu en entier à chaque écran, et une purge par ancienneté est
+      désormais une simple requête planifiée : reste à fixer la durée de conservation (la
+      politique de confidentialité en annonce une). Le front charge encore toutes les
+      versions avec leurs étiquettes (`useRoutineVersions`, commentaire `ponytail:`), à
+      paginer si ça grossit.
 - [ ] **Le cache produits est global** en multi-utilisateur — c'est le meilleur levier
       de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
       partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À

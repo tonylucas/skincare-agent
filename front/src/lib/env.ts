@@ -11,6 +11,8 @@ export const env = {
     process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   ),
   apiUrl: required("EXPO_PUBLIC_API_URL", process.env.EXPO_PUBLIC_API_URL),
+  // The CopilotKit runtime (copilot/) the chat talks to; unset, the local one.
+  copilotUrl: process.env.EXPO_PUBLIC_COPILOT_URL || "http://localhost:4000/api/copilotkit",
   // Optional: unset, the app asks Supabase Auth for no captcha (the local stack has none).
   turnstileSiteKey: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || undefined,
 };

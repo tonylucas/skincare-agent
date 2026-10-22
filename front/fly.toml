@@ -5,6 +5,7 @@ primary_region = "cdg"
   EXPO_PUBLIC_SUPABASE_URL = "https://rftqhehmullhudxnofyw.supabase.co"
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Jj-rswr2BBKgmU_lgPpkTA_4ynPoAYX"
   EXPO_PUBLIC_API_URL = "https://skincare-agent.fly.dev"
+  EXPO_PUBLIC_COPILOT_URL = "https://skincare-copilot.fly.dev/api/copilotkit"
   EXPO_PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAFJgtstK3nYPd1g5"
 
 [http_service]

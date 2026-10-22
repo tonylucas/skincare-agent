@@ -1,0 +1,4 @@
+# Installed in the image by `npm ci`, never copied from the host.
+node_modules
+.env
+.env.*

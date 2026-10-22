@@ -1,11 +1,11 @@
 // Per-icon imports: Metro does not tree-shake the lucide barrel.
-import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Calendar from "lucide-react-native/icons/calendar";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
+import CircleHelp from "lucide-react-native/icons/circle-question-mark";
 import Eye from "lucide-react-native/icons/eye";
 import Flask from "lucide-react-native/icons/flask-conical";
 import Grip from "lucide-react-native/icons/grip-vertical";
@@ -48,9 +48,9 @@ const ICONS = {
   plus: Plus,
   history: History,
   info: Info,
-  send: ArrowUp,
   close: X,
   search: Search,
+  help: CircleHelp,
   check: Check,
   calendar: Calendar,
   doctor: ShieldPlus,

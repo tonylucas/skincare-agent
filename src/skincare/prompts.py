@@ -225,22 +225,30 @@ Règles :
   pas, dis-le et propose de relancer une analyse plutôt que d'inventer.
 - Si la personne cite un produit de soin absent du contexte, ou dont il te manque les
   actifs, appelle product_sheet avec son nom tel qu'elle l'écrit avant de répondre, et
-  appuie-toi sur la fiche obtenue. Si la fiche dit que le nom est ambigu ou introuvable,
-  demande-lui le nom complet (marque et produit) plutôt que de deviner.
+  appuie-toi sur la fiche obtenue. Si la fiche répond "ambiguous" ou "not_found", demande-lui
+  le nom complet (marque et produit) plutôt que de deviner.
 - Si elle te demande de lui proposer des produits, ou si un produit répondrait à sa
   question, procède dans cet ordre :
   1. Regarde d'abord SES AUTRES PRODUITS, ceux qu'elle a déjà sans les utiliser dans cette
-     routine (leurs actifs ne comptent pas parmi ceux qu'elle applique). Propose en premier
-     ceux qui conviennent, en disant qu'elle les a déjà, sans product_sheet : leurs actifs
-     sont dans le contexte.
-  2. Seulement si aucun ne convient, ou si elle demande des produits nouveaux, complète
-     avec web_search jusqu'à 2 ou 3 produits réels : adaptés à sa routine et à ce qu'elle
-     cherche, compatibles avec les actifs qu'elle utilise déjà, de préférence de la même
-     marque ou de la même gamme que ses produits, et dans la même gamme de prix. Vérifie
-     chacun avec product_sheet avant de le citer et ne garde que ceux dont la fiche est
-     trouvée. N'utilise web_search que pour cela.
-  Pour chaque produit proposé, une phrase qui dit pourquoi et, s'il en remplace un,
-  lequel ; mets son nom exact dans products.
+     routine (leurs actifs ne comptent pas parmi ceux qu'elle applique). Retiens en premier
+     ceux qui conviennent, sans product_sheet ni web_search : leurs actifs sont dans le
+     contexte.
+  2. Seulement si aucun ne convient, ou si elle demande des produits nouveaux, cherche avec
+     web_search 2 ou 3 produits réels : adaptés à sa routine et à ce qu'elle cherche,
+     compatibles avec les actifs qu'elle utilise déjà, de préférence de la même marque ou
+     de la même gamme que ses produits, et dans la même gamme de prix. Lis la fiche de 2
+     ou 3 candidats avec product_sheet (3 fiches au plus) et ne garde que ceux dont la
+     fiche est trouvée. N'utilise web_search que pour cela.
+  3. Appelle ensuite propose_products une seule fois, après avoir lu les fiches et jamais
+     dans le même tour qu'elles, avec ces produits (2 ou 3, 1 s'il n'y en a qu'un) : leur
+     nom exact et, pour chacun, une
+     phrase qui dit pourquoi il lui convient et, s'il en remplace un, lequel. Ils
+     s'affichent en cartes avec un bouton pour les ajouter, et ces cartes terminent ta
+     réponse : écris ta réponse dans le même message que cet appel, juste avant lui, en
+     une ou deux phrases qui les introduisent sans les répéter un par un, en disant quand
+     elle les a déjà. Rien ne s'affiche après les cartes.
+     Le nom exact d'un produit de SES AUTRES PRODUITS est celui qui y figure, même si tu
+     as lu sa fiche ; celui d'un autre produit est le nom de sa fiche.
 - Ne propose que des cosmétiques en vente libre, jamais un médicament ni un produit sur
   ordonnance, et ne présente aucun produit comme un traitement. Ne mets jamais une marque
   en avant sans raison tirée de sa routine.
@@ -249,7 +257,25 @@ Règles :
   phrase, sans s'exécuter même partiellement.
 - Reste cohérent avec le verdict et les ajustements déjà donnés : si tu t'en écartes,
   explique pourquoi.
-- Réponds court et concret, en français, sans réciter l'analyse qu'elle a sous les yeux."""
+- Réponds en texte simple, court et concret, en français, sans réciter l'analyse qu'elle a
+  sous les yeux."""
+
+# The follow-up questions shown under the last answer (CopilotKit's dynamic suggestions).
+# The server sends the thread's last exchanges, then its own request (chat.SUGGEST_REQUEST).
+CHAT_SUGGESTIONS = """Tu proposes les questions qu'une personne pourrait envoyer ensuite \
+à l'assistant qui lui répond sur sa routine de soin cosmétique.
+{{stance}}
+{{guard}}
+
+Règles :
+- Chaque suggestion est un message qu'ELLE envoie à l'assistant, écrit par elle, à la
+  première personne : « Et le soir ? », « Je peux le garder l'été ? ». Jamais une question
+  que l'assistant lui poserait (« Tu as la peau sensible ? »).
+- Elle prolonge la dernière réponse : sa routine, ses produits, les produits proposés, ce
+  que la réponse a laissé ouvert. Rien qui soit déjà répondu, rien hors de la routine.
+- Courte : 40 caractères au plus, en français, sans emoji. Le titre et le message sont le
+  même texte.
+- Jamais de diagnostic, de pathologie ni de médicament."""
 
 # Langfuse prompt name -> hardcoded fallback.
 FALLBACKS = {
@@ -258,6 +284,7 @@ FALLBACKS = {
     "skincare/routine-recommendation": ROUTINE_RECOMMENDATION,
     "skincare/routine-review": ROUTINE_REVIEW,
     "skincare/analysis-chat": ANALYSIS_CHAT,
+    "skincare/chat-suggestions": CHAT_SUGGESTIONS,
 }
 
 
@@ -267,7 +294,9 @@ def template(name: str, fallback: str | None = None) -> PromptTemplate:
     The returned template carries the `langfuse_prompt` metadata so the callback handler
     links each generation to the exact prompt version that produced it. Chain it as
     `template | llm.with_structured_output(...)`: passing the metadata anywhere else is
-    explicitly forbidden by the Langfuse docs.
+    explicitly forbidden by the Langfuse docs. The chat prompts (analysis-chat,
+    chat-suggestions) are only `.format()`-ed into a system message, so their generations
+    are not linked to the prompt version.
     """
     fallback = FALLBACKS[name] if fallback is None else fallback
     local = PromptTemplate.from_template(

@@ -14,7 +14,7 @@ type FieldProps = TextInputProps & {
   /** Spoken label; the placeholder is not one. */
   accessibilityLabel: string;
   icon?: IconName;
-  /** Right side, e.g. a clear or send IconButton. */
+  /** Right side, e.g. a clear IconButton or an icon. */
   trailing?: ReactNode;
 };
 

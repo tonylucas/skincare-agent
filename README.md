@@ -15,8 +15,9 @@ des versions et des analyses reste consultable.
 
 - **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
   voir [docs/FRONT.md](docs/FRONT.md) et la section Front ci-dessous) lit directement dans Supabase, mais **toute
-  écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`,
-  `POST /chat`), avec le jeton d'accès de la personne en `Authorization: Bearer`. L'API
+  écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`, et le
+  chat par ses routes AG-UI `/copilotkit/*`, que relaie le runtime CopilotKit), avec le
+  jeton d'accès de la personne en `Authorization: Bearer`. L'API
   borne la taille des textes, qui partent tous dans les prompts, et débite les quotas.
   `GET /export` rassemble tout le compte en un document (portabilité RGPD). Chaque route a un modèle de
   réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
@@ -42,7 +43,8 @@ des versions et des analyses reste consultable.
   [docs/STOCKAGE.md](docs/STOCKAGE.md)) : `profiles` (symptômes et profil),
   `routine_versions` et `routine_items` (une ligne par étiquette), `analyses` (colonnes
   pour ce qu'on filtre ou trie, le reste du résultat en `jsonb`, validé par Pydantic),
-  `chat_messages`. Chaque ajout est une insertion : plus d'écriture perdue entre deux
+  et, hors de ces tables, l'historique du chat dans le checkpointer LangGraph (schéma
+  `chat`). Chaque ajout est une insertion : plus d'écriture perdue entre deux
   onglets ou pendant une analyse. Une version se numérote par compte (`V7`) ; la fonction
   SQL `save_routine_version` l'enregistre avec ses étiquettes en une transaction.
 - **Quotas quotidiens** vérifiés et incrémentés dans une seule instruction SQL
@@ -72,15 +74,31 @@ des versions et des analyses reste consultable.
   routine). Sortie typée via les modèles Pydantic de `models/`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement).
-- **Chat sur une analyse** (`chat.py`) : une conversation par version de routine, persistée
-  comme le reste. Le contexte envoyé au modèle est volontairement taillé — mesuré sur une
-  semaine de 9 produits, l'analyse brute pèse 6 594 tokens dont 65 % de fiches produits
-  verbeuses ; le contexte du chat en envoie 2 880 (routine, symptômes, profil, verdict,
-  causes, ajustements, noms et actifs des produits). Seuls les 10 derniers messages sont
-  renvoyés, donc le coût d'un tour ne croît pas avec la longueur de la conversation.
-- **Prompts pilotés depuis Langfuse** (`prompts.py`) : les trois prompts de l'agent sont
-  gérés dans Langfuse (label `production`) et liés à la trace, donc chaque génération dit
-  quelle version de prompt l'a produite. Le texte reste en dur dans `prompts.py` : Langfuse
+- **Chat sur une analyse** (`chat.py`) : un agent LangChain (`create_agent`) diffusé au
+  front en AG-UI (`LangGraphAGUIAgent` de CopilotKit), une conversation par version de
+  routine (fil `<user_id>:<version>`, vérifié par l'API contre le jeton). Outils :
+  `product_sheet` (la recherche produit de l'analyse, cache d'abord), la recherche web
+  d'Azure, et `propose_products`, qui ne laisse passer que des produits vérifiés (fiche lue
+  pour cette question, ou dans Mes produits hors routine) et que le front affiche en cartes
+  « Ajouter ». L'historique est celui du checkpointer LangGraph (`AsyncPostgresSaver`, schéma
+  `chat` de la base, illisible par les comptes) : `POST /copilotkit/chat/history` le relit à
+  l'ouverture, `GET /export` l'inclut, la suppression d'un essai ou du compte le purge (trigger
+  SQL). Une réponse qui n'aboutit pas (échec, refus du fournisseur, bouton stop) ne laisse
+  rien dans le fil et rend son message (3 fois par jour). Les questions de relance sous la
+  dernière réponse viennent d'un petit agent à part (`POST /copilotkit/suggestions`), hors
+  quota, qui lit le fil stocké plutôt que ce qu'envoie le navigateur. Le runtime demande à
+  l'API (`POST /copilotkit/thread`) si un fil est bien celui de l'appelant avant de lancer,
+  reprendre ou arrêter une réponse. Le contexte envoyé au modèle est volontairement taillé — mesuré sur une semaine de
+  9 produits, l'analyse brute pèse 6 594 tokens dont 65 % de fiches produits verbeuses ; le
+  contexte du chat en envoie 2 880 (routine, symptômes, profil, verdict, causes, ajustements,
+  noms et actifs des produits). Seuls les 5 derniers échanges sont renvoyés, donc le coût
+  d'un tour ne croît pas avec la longueur de la conversation.
+- **Prompts pilotés depuis Langfuse** (`prompts.py`) : les six prompts sont gérés dans
+  Langfuse (label `production`). Les quatre de l'analyse (`product-research`,
+  `routine-diagnosis`, `routine-review`, `routine-recommendation`) sont liés à la trace,
+  donc chaque génération dit quelle version de prompt l'a produite ; ceux du chat
+  (`analysis-chat`, `chat-suggestions`) sont lus dans Langfuse mais pas liés à la
+  génération. Le texte reste en dur dans `prompts.py` : Langfuse
   ne fait que le surcharger. Variables incohérentes, accolade orpheline, API injoignable ou
   clés absentes → repli silencieux sur le texte local.
 - **Positionnement non médical et garde-fous d'injection** (`prompts.py`) : le cadrage
@@ -111,6 +129,7 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` remplace la clé `anon`, dépréciée fin 2026 : c'est la seule qu'un front puisse détenir |
 | `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (l'API). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
+| `SUPABASE_DB_URL` | URL Postgres de la base (en production le *session pooler* de Supabase, port 5432), pour l'historique du chat : le checkpointer y crée ses tables dans le schéma `chat`. Absente : l'historique reste en mémoire et se perd au redémarrage. En local : `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SKINCARE_CORS_ORIGINS` | Origines autorisées à appeler l'API, séparées par des virgules (défaut : `http://localhost:8081`, Expo web) |
 | `SKINCARE_PAUSED` | `1` suspend analyses et chat sans redéploiement |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Clés du projet Langfuse. Vides : pas de trace |
@@ -165,10 +184,44 @@ Le front web est une deuxième application, `skincare-ai`
 figées au build (`[build.args]` de `front/fly.toml`) ; l'API accepte son origine par
 le secret `SKINCARE_CORS_ORIGINS`. Déploiement : `make deploy-front`.
 
+Le chat passe par une troisième application, `skincare-copilot`
+(**https://skincare-copilot.fly.dev/api/copilotkit**) : le runtime CopilotKit (Node 22,
+`copilot/server.mjs`, `copilot/Dockerfile`, `copilot/fly.toml`). Il relaie le chat du
+front aux routes `/copilotkit/*` de l'API par le réseau privé de Fly
+(`http://skincare-agent.internal:8000`), en ne transmettant que le jeton de la personne
+(`Authorization`) et son IP (`fly-client-ip`) : c'est l'API qui vérifie tout (compte, âge,
+frein d'urgence, quota, propriétaire de la conversation). Il ne détient **aucun secret**
+(ni clé de modèle, ni clé Supabase) et sa télémétrie CopilotKit est coupée. Ses seules
+routes servies sont `info`, `agent/:id/run|connect|stop|suggest` ; sans `Authorization`,
+il répond 401. Une seule machine, toujours allumée : le verrou « une question à la fois »
+et le bouton stop vivent dans sa mémoire. Déploiement : `make deploy-copilot`.
+
+| Variable (runtime, `[env]` de `copilot/fly.toml`) | Production | En local (défaut) |
+| --- | --- | --- |
+| `SKINCARE_API_URL` | `http://skincare-agent.internal:8000` | `http://127.0.0.1:8000` |
+| `SKINCARE_CORS_ORIGINS` | `https://skincare-ai.fly.dev` (plusieurs : séparées par des virgules) | `http://localhost:8081` |
+| `PORT` | `4000` | `4000` |
+| `COPILOTKIT_TELEMETRY_DISABLED` | `true` | `true` (posée par `make copilot`) |
+
+En local : `make api` puis `make copilot` (installe `copilot/node_modules` au premier
+lancement), et le front pointe sur `EXPO_PUBLIC_COPILOT_URL=http://localhost:4000/api/copilotkit`.
+`curl localhost:4000/health` répond `{"status":"ok"}`.
+
+Première mise en production (à faire une fois, à la main) :
+
+1. `fly apps create skincare-copilot` ;
+2. `make deploy` : l'API écoute désormais aussi en IPv6 (`--host=` vide dans le
+   `Dockerfile` : IPv4 et IPv6), seul protocole du réseau privé ;
+3. `make deploy-copilot` ;
+4. `EXPO_PUBLIC_COPILOT_URL` dans les `[build.args]` de `front/fly.toml`, puis
+   `make deploy-front`.
+
 | Commande | Effet |
 | --- | --- |
 | `make deploy` | Construit l'image de l'API et la déploie (`fly deploy --ha=false`) |
 | `make deploy-front` | Idem pour le front web (`skincare-ai`, depuis `front/`) |
+| `make deploy-copilot` | Idem pour le runtime CopilotKit (`skincare-copilot`, depuis `copilot/`) |
+| `fly logs -a skincare-copilot` | Logs du runtime (erreurs de relais vers l'API) |
 | `fly secrets set SKINCARE_PAUSED=1 -a skincare-agent` | **Frein d'urgence** : suspend analyses et chat, redémarrage en quelques secondes, sans rebuild. `=0` pour reprendre |
 | `fly logs -a skincare-agent` | Logs, où partent les détails des erreurs masquées à l'écran |
 | `fly secrets list -a skincare-agent` | Noms des secrets (jamais leurs valeurs) |
@@ -195,11 +248,14 @@ La suite est dans [docs/ROADMAP.md](docs/ROADMAP.md).
 Le schéma vit dans `supabase/migrations/`. `make db` l'applique au projet lié
 (`supabase link` au préalable). Les politiques RLS sont la frontière de sécurité :
 
-- `profiles`, `routine_versions`, `routine_items`, `analyses`, `chat_messages`, `quota_usage` :
+- `profiles`, `routine_versions`, `routine_items`, `analyses`, `quota_usage` :
   lisibles par leur seul propriétaire, **jamais modifiables par un compte connecté**. Un front détient le jeton de la personne : s'il pouvait écrire, il
   écrirait n'importe quelle taille de texte, que chaque analyse enverrait au modèle.
   Le serveur écrit donc avec la clé secrète, en filtrant sur l'identifiant renvoyé par
   Supabase Auth, jamais sur une valeur envoyée par l'appelant ;
+- schéma `chat` (checkpoints LangGraph du chat) : **aucun droit** pour `anon` ni
+  `authenticated`, pas même l'usage du schéma ; l'API le lit et l'écrit seule, et vérifie
+  le propriétaire du fil. Ses tables sont créées par le checkpointer lui-même au démarrage ;
 - `products`, `product_aliases` : lisibles par tout compte connecté, écrits par le
   serveur seul (une fiche plantée par un compte serait lue par tous) ;
 - `analysis_jobs` : une ligne par analyse lancée (`running`, `done`, `failed`), lisible
@@ -276,9 +332,10 @@ L'analyse et le chat appellent toujours Azure.
 - **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
   le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
   être incomplètes ou datées.
-- **Rien ne purge l'historique.** Versions, analyses et conversations s'accumulent
-  indéfiniment, et tout est relu et réécrit à chaque changement. `analysis_jobs` grandit
-  de même, d'une ligne par analyse lancée.
+- **Rien ne purge l'historique.** Versions, analyses et fils du chat (schéma `chat`)
+  s'accumulent sans durée de conservation ; seul le fil d'une version supprimée ou d'un
+  essai abandonné est purgé (et tout part avec le compte). `analysis_jobs` grandit de
+  même, d'une ligne par analyse lancée.
 - **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
   modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
 - **Ce n'est pas un avis médical.** Les analyses sont indicatives ; un problème de peau

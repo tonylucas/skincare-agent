@@ -1,0 +1,16 @@
+{
+  "name": "skincare-copilot-runtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.2",
+    "@copilotkit/runtime": "1.79.1",
+    "rxjs": "7.8.1"
+  }
+}

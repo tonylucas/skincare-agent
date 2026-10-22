@@ -9,7 +9,7 @@ than a raw client passed around, which keeps the SQL surface small enough to aud
 
 Writes are the exception: users only read. The product research cache is shared by every
 account, so no user may write it; and the account's data (profile, routine versions,
-analyses, chat, jobs) is written by the server only, because a front holding the user's
+analyses, jobs) is written by the server only, because a front holding the user's
 JWT could otherwise write any size of text into it and bypass the API's limits (the bill
 follows). Both go through the secret key (`SUPABASE_SECRET_KEY`), which bypasses RLS:
 every such write sets or filters on the `user_id` that Supabase auth returned, never on a
@@ -36,8 +36,6 @@ from skincare.models import (
     MOMENTS,
     Analysis,
     AnalysisJob,
-    ChatMessage,
-    Conversation,
     DayRoutine,
     PendingProduct,
     RoutineVersion,
@@ -352,42 +350,6 @@ class Database(Account):
         # `analysis_results` has already split `result` into columns.
         return [Analysis.model_validate(row) for row in query.execute().data]
 
-    # -- chat, one row per message -----------------------------------------------
-    def messages(self, version: int, limit: int | None = None) -> list[ChatMessage]:
-        query = (
-            self._mine("chat_messages", "role, content, products, created_at")
-            .eq("routine_version", version)
-            .order("created_at", desc=True)
-            .order("id", desc=True)
-        )
-        if limit is not None:
-            query = query.limit(limit)
-        return [ChatMessage.model_validate(row) for row in reversed(query.execute().data)]
-
-    def add_messages(self, version: int, messages: list[ChatMessage]) -> None:
-        _writer().table("chat_messages").insert(
-            [
-                {"user_id": self.user_id, "routine_version": version}
-                | m.model_dump(include={"role", "content", "products"})
-                for m in messages
-            ]
-        ).execute()
-
-    def conversations(self) -> list[Conversation]:
-        rows = (
-            self._mine("chat_messages", "routine_version, role, content, products, created_at")
-            .order("created_at")
-            .order("id")
-            .execute()
-            .data
-        )
-        conversations: dict[int, Conversation] = {}
-        for row in rows:
-            version = row["routine_version"]
-            conversations.setdefault(version, Conversation(routine_version=version))
-            conversations[version].messages.append(ChatMessage.model_validate(row))
-        return list(conversations.values())
-
     # -- analysis jobs, written with the secret key like the store ----------------
     def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
         try:
@@ -521,6 +483,10 @@ class Database(Account):
     def refund(self, job_id: str) -> None:
         # The job id alone: the function reads the account and the source from its row.
         _refund(job_id)
+
+    def refund_message(self) -> None:
+        # Once per unfinished answer, 3 a day: see the SQL function.
+        _writer().rpc("refund_chat_message", {"p_user_id": self.user_id}).execute()
 
     def limits(self) -> dict[str, int]:
         # Display only: the ceiling is enforced by consume_quota, which reads the same row.

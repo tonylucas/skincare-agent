@@ -47,7 +47,8 @@ def test_a_prompt_that_places_them_itself_keeps_them_where_it_put_them():
 
 @pytest.mark.parametrize("name", sorted(prompts.FALLBACKS))
 def test_every_fallback_is_a_valid_template(name: str):
-    assert prompts.template(name).input_variables
+    template = prompts.template(name)
+    assert prompts.GUARD in template.format(**dict.fromkeys(template.input_variables, "x"))
 
 
 def test_every_reasoning_prompt_frames_the_user_text_and_stays_out_of_the_medical():

@@ -1,0 +1,35 @@
+app = "skincare-copilot"
+# Same region as the API it calls over the private network.
+primary_region = "cdg"
+
+[env]
+  PORT = "4000"
+  # The API over Fly's private network: no public edge, no TLS hop. uvicorn listens on
+  # IPv6 too (empty `--host=` in the API Dockerfile) for it.
+  SKINCARE_API_URL = "http://skincare-agent.internal:8000"
+  SKINCARE_CORS_ORIGINS = "https://skincare-ai.fly.dev"
+  COPILOTKIT_TELEMETRY_DISABLED = "true"
+  # No secrets: no model key, no Supabase key. The person's JWT comes with each request.
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  # Always on: a chat answer is a long SSE stream, and a cold start would show on the
+  # first question.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/health"
+
+# ponytail: one machine only. The runner's per-thread lock and the stop button live in
+# this process's memory: a second machine would need a shared runner (Intelligence or a
+# custom AgentRunner on a shared store).
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
