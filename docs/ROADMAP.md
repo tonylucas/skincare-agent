@@ -656,6 +656,14 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [ ] **Route `openai` (DeepSeek) à fiabiliser avant la production** (26/10/2026) :
+      `LLM_PROVIDER=openai` marche de bout en bout (analyse, essai, fiches, chat), 3 fois
+      plus rapide et moins coûteuse en tokens que gpt-6-luna sur un même parcours. Reste :
+      le mode « thinking » est coupé (il refuse la sortie structurée forcée) ; la recherche
+      est une seule requête par produit, avant l'appel, et la search API est propre à
+      DeepSeek ; deux glissements vus sur la routine (niacinamide dite « matin et soir »),
+      à mesurer sur plus de parcours avant de toucher aux prompts.
+
 - [ ] **Remboursement du chat sur le jour courant** (TAC-188, 20/10/2026) :
       `refund_chat_message` décrémente le compteur du jour où l'on rend, pas celui du jour
       où l'on a débité ; une réponse coupée à minuit UTC rend un message du lendemain. Un

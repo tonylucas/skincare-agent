@@ -10,7 +10,7 @@ from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
-from skincare.llm import WEB_SEARCH, get_llm
+from skincare.llm import WEB_SEARCH, get_llm, openai_format, web_search
 from skincare.models import (
     Adjustment,
     Analysis,
@@ -190,11 +190,18 @@ def research_product(llm, db: Account, name: str, config=None) -> ProductInfo | 
     if info is not None:
         return info
     template = prompts.template("skincare/product-research")
-    # The search runs on Azure's side, within the same call as the structured answer.
-    chain = template | _structured(llm, ProductInfo, tools=[WEB_SEARCH])
-    info = chain.invoke(
-        {"product_name": prompts.quote(name, prompts.UNTRUSTED_MARKERS)}, config=config
-    )
+    product_name = prompts.quote(name, prompts.UNTRUSTED_MARKERS)
+    if openai_format(llm):
+        # No search on the provider's side: one search first, its pages in the prompt.
+        pages = web_search(f"{name} INCI ingrédients")
+        product_name += "\n\nPages trouvées en ligne :\n" + prompts.quote(
+            pages, prompts.UNTRUSTED_MARKERS
+        )
+        chain = template | _structured(llm, ProductInfo)
+    else:
+        # The search runs on Azure's side, within the same call as the structured answer.
+        chain = template | _structured(llm, ProductInfo, tools=[WEB_SEARCH])
+    info = chain.invoke({"product_name": product_name}, config=config)
     if info.category != "soin":
         return PendingProduct(name=name, category=info.category)
     # Stored once: an existing sheet for the name found wins over the new one.
@@ -205,6 +212,9 @@ def _structured(llm, schema: type[BaseModel], **kwargs):
     """The model's answer as `schema`, asked once more when it does not fit: a malformed
     answer (invalid JSON, a field out of the schema) is usually a one-off. Every parsing
     failure is a ValueError (pydantic's ValidationError included); API errors are not."""
+    if openai_format(llm):
+        # A tool call rather than a JSON schema: DeepSeek has no `json_schema` format.
+        kwargs["method"] = "function_calling"
     return llm.with_structured_output(schema, **kwargs).with_retry(
         retry_if_exception_type=(ValueError,),
         stop_after_attempt=2,

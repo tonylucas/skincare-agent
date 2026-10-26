@@ -73,7 +73,9 @@ des versions et des analyses reste consultable.
   symptômes pour proposer des causes) → `adjust` (propose les modifications de
   routine). Sortie typée via les modèles Pydantic de `models/`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
-  (`llm.py`, configuration lue dans l'environnement).
+  (`llm.py`, configuration lue dans l'environnement). `LLM_PROVIDER=openai` bascule sur
+  une API au format OpenAI (DeepSeek aujourd'hui) : Chat Completions, sortie structurée
+  par appel d'outil, recherche web par la search API de DeepSeek.
 - **Chat sur une analyse** (`chat.py`) : un agent LangChain (`create_agent`) diffusé au
   front en AG-UI (`LangGraphAGUIAgent` de CopilotKit), une conversation par version de
   routine (fil `<user_id>:<version>`, vérifié par l'API contre le jeton). Outils :
@@ -127,6 +129,8 @@ Copier `.env.example` en `.env` et renseigner :
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/openai/v1`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
 | `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
+| `LLM_PROVIDER` | `azure` (défaut) ou `openai` : la route au format OpenAI ci-dessous |
+| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | API au format OpenAI de `LLM_PROVIDER=openai` (`https://api.deepseek.com/v1`, `deepseek-flash`). La recherche web passe par `OPENAI_BASE_URL/tools/search`, propre à DeepSeek |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` remplace la clé `anon`, dépréciée fin 2026 : c'est la seule qu'un front puisse détenir |
 | `SUPABASE_SECRET_KEY` | Clé `sb_secret_…`, **côté serveur uniquement** (l'API). Les comptes connectés ne font que lire : c'est le serveur qui écrit leurs données et le cache des produits, avec cette clé. Sans elle, rien ne s'enregistre |
 | `SUPABASE_DB_URL` | URL Postgres de la base (en production le *session pooler* de Supabase, port 5432), pour l'historique du chat : le checkpointer y crée ses tables dans le schéma `chat`. Absente : l'historique reste en mémoire et se perd au redémarrage. En local : `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |

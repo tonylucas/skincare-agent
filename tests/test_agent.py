@@ -255,3 +255,35 @@ def test_causes_and_adjustments_are_capped_to_what_the_screen_can_show(db):
 
     assert [c.label for c in analysis.causes] == [f"cause {i}" for i in range(4)]
     assert [a.change for a in analysis.adjustments] == [f"change {i}" for i in range(5)]
+
+
+def test_the_openai_route_searches_first_and_answers_through_a_tool_call(db, monkeypatch):
+    """No provider-side search on that route: the pages are fetched, then quoted in."""
+    from skincare import agent
+
+    llm, calls = FakeLLM(), []
+    answer = llm.with_structured_output
+
+    def with_structured_output(schema, **kwargs):
+        calls.append(kwargs)
+        return answer(schema, **kwargs)
+
+    llm.with_structured_output = with_structured_output
+    monkeypatch.setattr(agent, "openai_format", lambda _: True)
+    monkeypatch.setattr(agent, "web_search", lambda query: f"page sur {query}")
+
+    agent.research_product(llm, db, "Sérum B")
+
+    assert calls == [{"method": "function_calling"}]
+    assert "[[[page sur Sérum B INCI ingrédients]]]" in llm.prompts[0]
+
+
+def test_llm_provider_switches_to_an_openai_format_api(monkeypatch):
+    from skincare.llm import get_llm, openai_format
+
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.example.com/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("OPENAI_MODEL", "some-model")
+
+    assert openai_format(get_llm())
