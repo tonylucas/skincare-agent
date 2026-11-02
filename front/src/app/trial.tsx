@@ -1,6 +1,6 @@
 import { router, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, Text as NativeText, View } from "react-native";
 
 import { BackLink } from "@/components/BackLink";
@@ -36,6 +36,8 @@ export default function Trial() {
   const [quitting, setQuitting] = useState<(() => void) | null>(null);
   // Set once saved: the screen is leaving, the draft must not start again behind it.
   const [left, setLeft] = useState(false);
+  // The routine version the trial started from, sent with it: `current` may move on.
+  const basedOn = useRef<number | null>(null);
   const saveTrial = useSaveTrial();
   const { launch, starting } = useLaunchAnalysis(router.replace);
 
@@ -46,6 +48,7 @@ export default function Trial() {
   useEffect(() => {
     if (left || !versions.data || trial) return;
     setTrial(toWeek(current?.days));
+    basedOn.current = current?.version ?? null;
   }, [left, versions.data, current, trial, setTrial]);
   // Leaving drops the unsaved draft, by the BackLink as by a back gesture or button.
   useEffect(() => () => setTrial(null), [setTrial]);
@@ -72,7 +75,7 @@ export default function Trial() {
   const day = choice === "all" ? null : DAYS.find((d) => d.day === choice)!;
 
   const evaluate = () =>
-    saveTrial.mutate(week, {
+    saveTrial.mutate({ days: week, basedOn: basedOn.current }, {
       onSuccess: ({ version }) => {
         if (version === null) return;
         setLeft(true);

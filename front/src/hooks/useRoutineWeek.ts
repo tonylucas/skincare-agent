@@ -19,7 +19,11 @@ export function useRoutineWeek() {
   const week = dirty ? draft!.week : stored;
 
   const mutation = useMutation({
-    mutationFn: (days: Week) => unwrap(api.PUT("/routine", { body: { days, trial: false } })),
+    // `based_on`: the routine this tab shows; a newer one saved elsewhere refuses the save.
+    mutationFn: (days: Week) =>
+      unwrap(api.PUT("/routine", { body: { days, trial: false, based_on: current?.version ?? null } })),
+    // Refused as stale: the reread shows the newer routine, and the draft settles onto it.
+    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.versions }),
     onSuccess: async (res, days) => {
       // Written into the cache first: if the refetch fails, the saved week still shows.
       if (res.version !== null) {

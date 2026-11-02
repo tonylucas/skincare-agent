@@ -36,7 +36,7 @@ def test_the_kill_switch_stops_a_start_and_a_resume(db, monkeypatch):
     job_id = paused_on(db, "symptoms", "Nivea")
     monkeypatch.setenv("SKINCARE_PAUSED", "1")
 
-    assert refusal(lambda: jobs.start(db, "symptoms", None, None, never)).status == 503
+    assert refusal(lambda: jobs.start(db, "symptoms", None, None, None, never)).status == 503
     resume = lambda: jobs.resume(db, job_id, {"Nivea": "Nivea Creme"}, None, never)
     assert refusal(resume).status == 503
     assert db.used["analyses"] == 0
@@ -44,7 +44,9 @@ def test_the_kill_switch_stops_a_start_and_a_resume(db, monkeypatch):
 
 def test_a_routine_left_empty_is_refused_before_any_job_or_credit(db):
     seed(db)
-    assert refusal(lambda: jobs.start(db, "symptoms", None, None, never)).message == jobs.EMPTY
+    assert (
+        refusal(lambda: jobs.start(db, "symptoms", None, None, None, never)).message == jobs.EMPTY
+    )
     assert db.jobs == [] and db.used["analyses"] == 0
 
     seed(db, "Nivea")
@@ -62,4 +64,4 @@ def test_a_review_needs_a_symptoms_analysis_to_start_or_resume(db):
     assert refusal(resume).status == 422
     assert db.job(job_id).status == "paused"
     db.abandon_jobs()
-    assert refusal(lambda: jobs.start(db, "review", None, None, never)).status == 422
+    assert refusal(lambda: jobs.start(db, "review", None, None, None, never)).status == 422

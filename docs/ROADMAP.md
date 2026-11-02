@@ -804,6 +804,14 @@ ce qui suit.
 - [x] **Deux onglets ouverts, une écriture perdue** (26/09/2026) : réglé par les tables,
       chaque ajout est une insertion. Reste un cas bénin : deux enregistrements identiques
       simultanés de la routine font deux versions identiques.
+- [x] **Un onglet resté ouvert agit sur un état périmé** (02/11/2026) : il relançait une
+      analyse déjà faite ailleurs, enregistrait par-dessus une routine plus récente, ou
+      comparait un essai à une routine qu'il ne prenait plus pour point de départ.
+      Contrôle de version : `PUT /routine` (essai compris) envoie `based_on`, la version
+      de routine affichée, et `POST /analyses` envoie `after`, la dernière analyse
+      affichée ; `null` avant la première. Sinon 409 `stale_routine` / `stale_analysis`,
+      et le front relit. Plafond connu : contrôle hors de la transaction d'écriture, deux
+      onglets à la même seconde passent tous les deux.
 - [x] **Une analyse échouée ou interrompue consommait son crédit** (réglé le 17/10/2026,
       TAC-172). Côté serveur, c'est désormais une tâche (26/09/2026, table
       `analysis_jobs`) :
