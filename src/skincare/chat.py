@@ -260,12 +260,13 @@ def verified(proposals: list[Proposal], messages: list, owned: set[str]) -> list
 
 def _tools(db: Account, llm, owned: set[str]) -> list:
     """The agent's tools, bound to this request's account and model: kept out of the
-    graph's config, which the traces record."""
+    graph's config, which the traces record. `ToolRuntime[dict]`: ag-ui hands the graph a
+    dict as runtime context, which the bare `ToolRuntime` declares as None."""
 
     # The artifact is the sheet's name, out of the model's view: what propose_products
     # accepts. The content is JSON, read by the model and by the front's tool card.
     @tool(parse_docstring=True, response_format="content_and_artifact")
-    async def product_sheet(name: str, runtime: ToolRuntime) -> tuple[str, str | None]:
+    async def product_sheet(name: str, runtime: ToolRuntime[dict]) -> tuple[str, str | None]:
         """Fiche d'un produit de soin que la personne cite et qui n'est pas dans le contexte,
         ou d'un produit que tu envisages de lui proposer : actifs principaux et points de
         vigilance.
@@ -290,7 +291,7 @@ def _tools(db: Account, llm, owned: set[str]) -> list:
     # The cards end the answer: the text that introduces them is written with the call,
     # so it shows above them, and no model turn follows.
     @tool(parse_docstring=True, return_direct=True)
-    def propose_products(products: list[Proposal], runtime: ToolRuntime) -> str:
+    def propose_products(products: list[Proposal], runtime: ToolRuntime[dict]) -> str:
         """Montre à la personne les produits que tu lui proposes, chacun avec un bouton pour
         l'ajouter à sa routine. Seulement des produits de SES AUTRES PRODUITS ou dont tu as
         lu la fiche avec product_sheet pour cette question : tout autre nom est écarté.
