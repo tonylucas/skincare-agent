@@ -164,6 +164,10 @@ class FakeDatabase(Account):
         found.sort(key=lambda a: a.created_at, reverse=True)
         return found[:limit] if limit is not None else found
 
+    def latest_analysis_id(self) -> str | None:
+        found = max(self.stored_analyses.items(), key=lambda item: item[1].created_at, default=None)
+        return found and found[0]
+
     def start_job(self, kind: str, routine_version: int) -> dict | None:
         """Same refusal as the partial unique index: one running or paused job per account."""
         if any(job.status in ("running", "paused") for job in self.jobs):

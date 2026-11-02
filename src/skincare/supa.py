@@ -350,6 +350,11 @@ class Database(Account):
         # `analysis_results` has already split `result` into columns.
         return [Analysis.model_validate(row) for row in query.execute().data]
 
+    def latest_analysis_id(self) -> str | None:
+        query = self._mine("analysis_results", "id").order("created_at", desc=True).limit(1)
+        rows = query.execute().data
+        return rows[0]["id"] if rows else None
+
     # -- analysis jobs, written with the secret key like the store ----------------
     def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
         try:

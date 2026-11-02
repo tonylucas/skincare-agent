@@ -262,6 +262,9 @@ class RoutineIn(BaseModel):
     days: dict[Day, DayRoutine]
     # A trial is evaluated apart, then adopted or abandoned.
     trial: bool = False
+    # The routine version the week was edited from, None before the first save: a tab
+    # left behind is refused rather than overwriting a newer routine.
+    based_on: int | None
 
     @field_validator("days")
     @classmethod
@@ -303,6 +306,8 @@ class AnalysisIn(BaseModel):
     # The version a review evaluates (a trial, say); the routine when absent. Symptoms are
     # always analysed on the routine: it is what the person lives with.
     routine_version: int | None = None
+    # The newest analysis the person has seen, None before the first one.
+    after: str | None
 
 
 class ResumeIn(BaseModel):
@@ -362,6 +367,7 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     """A new version, or `version: null` when the week is identical to the routine."""
     # All seven days, in order: a partial week would never compare equal to the routine.
     days = {day: body.days.get(day, DayRoutine()) for day in DAYS}
+    db.refuse_stale_routine(body.based_on)
     # Every name of the week enters Mes produits, disabled ones too.
     check_room(db, names_in(days))
     # UTC, like the quotas' day. Deleted trials count: else create, delete, repeat.
@@ -448,7 +454,7 @@ def take_over(body: GuestIn, db: Member) -> None:
 @app.post("/analyses", status_code=202)
 def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
     """Start an analysis: the job is returned at once, its row tracks the run."""
-    return jobs.start(db, body.kind, body.routine_version, llm, background.add_task)
+    return jobs.start(db, body.kind, body.routine_version, body.after, llm, background.add_task)
 
 
 @app.post("/analyses/{job_id}/resume", status_code=202)

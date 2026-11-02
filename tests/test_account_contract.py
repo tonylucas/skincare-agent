@@ -391,8 +391,12 @@ def test_an_analysis_needs_its_version(account):
 def test_analyses_come_newest_first_and_filtered(account):
     account.insert_version(week("Nivea"), trial=False)
     account.insert_version(week("Toner"), trial=True)
+    assert account.latest_analysis_id() is None
     for version, kind in ((1, "symptoms"), (2, "review"), (1, "review")):
-        account.insert_analysis(Analysis(kind=kind, routine_version=version, symptoms=kind))
+        newest = account.insert_analysis(
+            Analysis(kind=kind, routine_version=version, symptoms=kind)
+        )
+    assert account.latest_analysis_id() == newest
 
     assert [(a.routine_version, a.kind) for a in account.analyses()] == [
         (1, "review"),

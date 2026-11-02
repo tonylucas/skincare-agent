@@ -32,17 +32,23 @@ FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
 STALE_AFTER = timedelta(minutes=30)
 SUSPENDED = "Les analyses sont momentanément suspendues. Réessaie plus tard."
 EMPTY = "Ajoute au moins un produit actif à ta routine."
+STALE = "Une analyse plus récente a été faite entre-temps."
 
 # Runs a function after the response: FastAPI's `BackgroundTasks.add_task` in the API.
 Later = Callable[..., None]
 
 
-def start(db: Account, kind: str, routine_version: int | None, llm, later: Later) -> AnalysisJob:
+def start(
+    db: Account, kind: str, routine_version: int | None, after: str | None, llm, later: Later
+) -> AnalysisJob:
     """Start an analysis of `routine_version`, the routine when None: the job is returned
-    at once, its row tracks the run."""
+    at once, its row tracks the run. `after` is the newest analysis the person has seen
+    (None: none yet), so a tab left open does not redo one made elsewhere."""
     if paused():
         raise Refused(503, SUSPENDED)
     db.refuse_under_18()
+    if after != db.latest_analysis_id():
+        raise Refused(409, STALE, "stale_analysis")
     version = db.routine()
     if routine_version is not None and routine_version != version.version:
         if kind == "symptoms":

@@ -158,6 +158,10 @@ class Account(ABC):
     ) -> list[Analysis]:
         """Newest first."""
 
+    @abstractmethod
+    def latest_analysis_id(self) -> str | None:
+        """The id of the newest analysis, any kind and version; None before the first."""
+
     # -- analysis jobs -----------------------------------------------------------------
     @abstractmethod
     def start_job(self, kind: str, routine_version: int) -> AnalysisJob | None:
@@ -275,6 +279,22 @@ class Account(ABC):
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
         return self.current_version() or RoutineVersion(version=1)
+
+    def refuse_stale_routine(self, based_on: int | None) -> None:
+        """Refuse a save built on another routine than the current one (None: none yet).
+
+        A tab left open shows an older routine: its edits, a trial among them, would
+        overwrite a newer one or be compared with what it no longer starts from.
+        """
+        # ponytail: checked apart from the insert, so two tabs saving at the same instant
+        # both pass. Move it into the SQL function if that race ever matters.
+        current = self.current_version()
+        if based_on != (current.version if current else None):
+            raise Refused(
+                409,
+                "Ta routine a changé entre-temps : vérifie-la avant de continuer.",
+                "stale_routine",
+            )
 
     def save_routine(self, days: dict[str, DayRoutine], trial: bool = False) -> int | None:
         """A new version, or None when the week is identical to the routine.

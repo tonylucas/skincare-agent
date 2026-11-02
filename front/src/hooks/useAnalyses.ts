@@ -14,18 +14,20 @@ const SUMMARY =
 const WHOLE = `${SUMMARY}, routine_text, products`;
 
 /** The account's analyses without their product sheets, newest first. */
+export const analysesQuery = {
+  queryKey: queryKeys.analyses,
+  queryFn: async (): Promise<StoredAnalysis[]> => {
+    const { data, error } = await supabase
+      .from("analysis_results")
+      .select(SUMMARY)
+      .order("created_at", { ascending: false });
+    if (error) throw readError();
+    return data as unknown as StoredAnalysis[];
+  },
+};
+
 export function useAnalyses() {
-  return useQuery({
-    queryKey: queryKeys.analyses,
-    queryFn: async (): Promise<StoredAnalysis[]> => {
-      const { data, error } = await supabase
-        .from("analysis_results")
-        .select(SUMMARY)
-        .order("created_at", { ascending: false });
-      if (error) throw readError();
-      return data as unknown as StoredAnalysis[];
-    },
-  });
+  return useQuery(analysesQuery);
 }
 
 /** One whole analysis. It never changes once stored, so it is never refetched. */

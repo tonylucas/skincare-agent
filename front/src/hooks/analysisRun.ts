@@ -8,6 +8,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { useSession } from "@/lib/session";
 
 import { fetchLatestJob } from "./analysisJob";
+import { analysesQuery } from "./useAnalyses";
 
 export type AnalysisKind = AnalysisJob["kind"];
 
@@ -21,9 +22,11 @@ export const jobHref = (job: AnalysisJob) =>
   ({ pathname: "/analysis", params: { job: job.id } }) as const;
 
 /**
- * POST /analyses: answers 202 with the job at once, the run goes on server-side. A 409
- * (one already running) resolves to that job, so the caller just opens it; it may have
- * finished meanwhile, and its screen then shows the result.
+ * POST /analyses: answers 202 with the job at once, the run goes on server-side. `after`
+ * is the newest analysis this tab shows, so a tab left behind is refused rather than
+ * redoing one made elsewhere. A 409 (one already running, or a newer one) resolves to
+ * the latest job, so the caller just opens it; it may have finished meanwhile, and its
+ * screen then shows the result.
  */
 export function useStartAnalysis() {
   const queryClient = useQueryClient();
@@ -31,9 +34,12 @@ export function useStartAnalysis() {
     mutationKey: START_KEY,
     mutationFn: async ({ kind, version }: StartVariables): Promise<AnalysisJob> => {
       try {
-        return await unwrap(api.POST("/analyses", { body: { kind, routine_version: version } }));
+        // The cached list as shown; read once if this tab never loaded it.
+        const after = (await queryClient.ensureQueryData(analysesQuery))[0]?.id ?? null;
+        return await unwrap(api.POST("/analyses", { body: { kind, routine_version: version, after } }));
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 409) throw error;
+        if (error.code === "stale_analysis") void queryClient.invalidateQueries({ queryKey: queryKeys.analyses });
         const latest = await fetchLatestJob(queryClient);
         if (latest?.status === "running" || latest?.status === "done") return latest;
         throw error;

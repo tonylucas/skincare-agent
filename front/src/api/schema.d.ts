@@ -360,6 +360,8 @@ export interface components {
             kind: "symptoms" | "review";
             /** Routine Version */
             routine_version?: number | null;
+            /** After */
+            after: string | null;
         };
         /** AnalysisJob */
         AnalysisJob: {
@@ -566,6 +568,8 @@ export interface components {
              * @default false
              */
             trial: boolean;
+            /** Based On */
+            based_on: number | null;
         };
         /**
          * RoutineItem
