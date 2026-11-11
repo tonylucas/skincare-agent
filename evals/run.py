@@ -209,7 +209,9 @@ def prompt_versions() -> dict[str, str]:
 
 
 def main() -> None:
-    model = os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6-luna")
+    # From the model the agent will build, not from one variable: names the run whichever
+    # provider and variable chose it.
+    model = get_llm().model_name
     result = (
         langfuse()
         .get_dataset(DATASET)
