@@ -36,10 +36,10 @@ def paused() -> bool:
     return os.environ.get("SKINCARE_PAUSED", "").lower() in ("1", "true", "yes")
 
 
-# What each task's model is chosen by. Unset, a task takes the provider's default model
-# (AZURE_AI_INFERENCE_MODEL, or OPENAI_MODEL on the `openai` route).
-TASKS = {
-    "analysis": "ANALYSIS_MODEL",  # diagnosis, recommendation, review
+# The analysis takes the provider's model (AZURE_AI_INFERENCE_MODEL, or OPENAI_MODEL on
+# the `openai` route); these variables give another task a model of its own, unset = the
+# same one.
+TASK_MODELS = {
     "research": "RESEARCH_MODEL",  # product sheets, with a web search
     "chat": "CHAT_MODEL",  # the chat about an analysis, and its suggestions
 }
@@ -50,7 +50,7 @@ class Models:
     """One chat model per task. The provider (LLM_PROVIDER) is shared: only the model
     changes from one task to the next."""
 
-    analysis: ChatOpenAI
+    analysis: ChatOpenAI  # diagnosis, recommendation, review
     research: ChatOpenAI
     chat: ChatOpenAI
 
@@ -60,9 +60,10 @@ class Models:
 
 
 def get_models() -> Models:
-    """Each task's model, from its own variable (see TASKS)."""
+    """The provider's model for the analysis, each other task's from its variable."""
     load_dotenv()
-    return Models(**{task: get_llm(os.getenv(var) or None) for task, var in TASKS.items()})
+    tasks = {task: get_llm(os.getenv(var) or None) for task, var in TASK_MODELS.items()}
+    return Models(analysis=get_llm(), **tasks)
 
 
 def get_llm(model: str | None = None, *, provider: str | None = None) -> ChatOpenAI:

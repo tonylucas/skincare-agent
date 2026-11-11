@@ -528,9 +528,10 @@ de prompt qui l'a produite. Il manque le signal.
             deepseek lit 7 fois moins de jetons (4 résumés de pages contre les pages
             entières d'Azure), mais rédige une fiche pour « crème nivea » au lieu de
             demander laquelle.
-      - [x] Un modèle par tâche (11/11/2026) : `ANALYSIS_MODEL`, `RESEARCH_MODEL`,
-            `CHAT_MODEL`, vides = modèle par défaut du fournisseur (`LLM_PROVIDER` reste
-            commun). À ajouter à `.env.example`.
+      - [x] Un modèle par tâche (11/11/2026) : l'analyse prend le modèle du fournisseur
+            (`AZURE_AI_INFERENCE_MODEL` ou `OPENAI_MODEL`), `RESEARCH_MODEL` et `CHAT_MODEL`
+            en donnent un autre à la recherche et au chat, vides = le même (`LLM_PROVIDER`
+            reste commun). À ajouter à `.env.example`.
       - [ ] Recherche produit sur un modèle moins cher ou une base INCI (Open Beauty Facts),
             quand le volume le justifiera, validée par `make eval-produits`.
       - [ ] Le chat n'a pas de jeu de test : `CHAT_MODEL` se change sans mesure.

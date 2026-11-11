@@ -304,9 +304,8 @@ def test_each_task_takes_its_own_model_or_the_default(monkeypatch):
     monkeypatch.setenv("OPENAI_BASE_URL", "https://api.example.com/v1")
     monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setenv("OPENAI_MODEL", "default-model")
-    monkeypatch.setenv("ANALYSIS_MODEL", "")  # empty is unset, whatever .env says
     monkeypatch.setenv("RESEARCH_MODEL", "small-model")
-    monkeypatch.setenv("CHAT_MODEL", "")
+    monkeypatch.setenv("CHAT_MODEL", "")  # empty is unset, whatever .env says
 
     models = get_models()
 
