@@ -41,7 +41,7 @@ from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
 # environment on first import, and one built without keys stays disabled for the process.
 load_dotenv()
 from skincare import jobs
-from skincare.llm import get_llm, paused
+from skincare.llm import Models, get_models, paused
 from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store
 
 logger = logging.getLogger(__name__)
@@ -243,7 +243,7 @@ def get_member(db: DB) -> Account:
 
 
 Member = Annotated[Account, Depends(get_member)]
-LLM = Annotated[object, Depends(get_llm)]
+AIModels = Annotated[Models, Depends(get_models)]
 
 
 def check_room(db: Account, names: set[str]) -> None:
@@ -452,18 +452,20 @@ def take_over(body: GuestIn, db: Member) -> None:
 
 
 @app.post("/analyses", status_code=202)
-def analyse(body: AnalysisIn, db: Member, llm: LLM, background: BackgroundTasks) -> AnalysisJob:
+def analyse(
+    body: AnalysisIn, db: Member, models: AIModels, background: BackgroundTasks
+) -> AnalysisJob:
     """Start an analysis: the job is returned at once, its row tracks the run."""
-    return jobs.start(db, body.kind, body.routine_version, body.after, llm, background.add_task)
+    return jobs.start(db, body.kind, body.routine_version, body.after, models, background.add_task)
 
 
 @app.post("/analyses/{job_id}/resume", status_code=202)
 def resume(
-    job_id: str, body: ResumeIn, db: Member, llm: LLM, background: BackgroundTasks
+    job_id: str, body: ResumeIn, db: Member, models: AIModels, background: BackgroundTasks
 ) -> AnalysisJob:
     """Resume a paused analysis once its unclear products are named or removed: no new
     credit, the one booked at the start covers it. It may pause again."""
-    return jobs.resume(db, job_id, body.products, llm, background.add_task)
+    return jobs.resume(db, job_id, body.products, models, background.add_task)
 
 
 @app.post("/analyses/{job_id}/abandon", status_code=204)
@@ -562,7 +564,7 @@ def _question(input: RunAgentInput) -> UserMessage:
 async def chat_run(
     input: RunAgentInput,
     request: Request,
-    llm: LLM,
+    models: AIModels,
     authorization: Annotated[str, Header()] = "",
 ) -> StreamingResponse:
     def check():
@@ -592,7 +594,9 @@ async def chat_run(
             "resume": None,
         }
     )
-    return _stream(request, input, chat.answer(db, llm, version, latest, run))
+    return _stream(
+        request, input, chat.answer(db, models.chat, version, latest, run, models.research)
+    )
 
 
 @app.post("/copilotkit/chat/history", include_in_schema=False)
@@ -640,7 +644,7 @@ def chat_thread_owner(
 async def chat_suggestions(
     input: RunAgentInput,
     request: Request,
-    llm: LLM,
+    models: AIModels,
     authorization: Annotated[str, Header()] = "",
 ) -> StreamingResponse:
     """The follow-up questions under the last answer: out of the quota (one short call
@@ -662,4 +666,4 @@ async def chat_suggestions(
         db, thread_id = await run_in_threadpool(check)
     except (HTTPException, Refused) as error:
         return _stream(request, input, _refusal(input, error))
-    return _stream(request, input, chat.suggest(db, llm, input, thread_id, MAX_TEXT))
+    return _stream(request, input, chat.suggest(db, models.chat, input, thread_id, MAX_TEXT))

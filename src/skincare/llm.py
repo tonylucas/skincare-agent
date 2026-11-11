@@ -4,6 +4,7 @@ the environment (.env)."""
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 
 import httpx
 from dotenv import load_dotenv
@@ -35,15 +36,44 @@ def paused() -> bool:
     return os.environ.get("SKINCARE_PAUSED", "").lower() in ("1", "true", "yes")
 
 
-def get_llm(model: str | None = None) -> ChatOpenAI:
-    """The chat model LLM_PROVIDER names: Azure AI Foundry (`azure`, the default) or any
+# What each task's model is chosen by. Unset, a task takes the provider's default model
+# (AZURE_AI_INFERENCE_MODEL, or OPENAI_MODEL on the `openai` route).
+TASKS = {
+    "analysis": "ANALYSIS_MODEL",  # diagnosis, recommendation, review
+    "research": "RESEARCH_MODEL",  # product sheets, with a web search
+    "chat": "CHAT_MODEL",  # the chat about an analysis, and its suggestions
+}
+
+
+@dataclass(frozen=True)
+class Models:
+    """One chat model per task. The provider (LLM_PROVIDER) is shared: only the model
+    changes from one task to the next."""
+
+    analysis: ChatOpenAI
+    research: ChatOpenAI
+    chat: ChatOpenAI
+
+    @classmethod
+    def same(cls, llm) -> Models:
+        return cls(llm, llm, llm)
+
+
+def get_models() -> Models:
+    """Each task's model, from its own variable (see TASKS)."""
+    load_dotenv()
+    return Models(**{task: get_llm(os.getenv(var) or None) for task, var in TASKS.items()})
+
+
+def get_llm(model: str | None = None, *, provider: str | None = None) -> ChatOpenAI:
+    """A chat model on LLM_PROVIDER: Azure AI Foundry (`azure`, the default) or any
     OpenAI-format API (`openai`, today DeepSeek).
 
-    `model` names another deployment of the Azure endpoint (the eval's judge): always
-    Azure, whatever LLM_PROVIDER says of the agent."""
+    `model` names another model than the provider's default. `provider` overrides
+    LLM_PROVIDER: the eval's judge stays on Azure, whatever the agent runs on."""
     load_dotenv()
-    if model is None and os.getenv("LLM_PROVIDER", "azure") == "openai":
-        return _openai()
+    if (provider or os.getenv("LLM_PROVIDER", "azure")) == "openai":
+        return _openai(model)
     endpoint = os.getenv("AZURE_AI_INFERENCE_ENDPOINT")
     api_key = os.getenv("AZURE_AI_INFERENCE_API_KEY")
     if not endpoint or not api_key:
@@ -64,11 +94,11 @@ def get_llm(model: str | None = None) -> ChatOpenAI:
     )
 
 
-def _openai() -> ChatOpenAI:
+def _openai(model: str | None = None) -> ChatOpenAI:
     """Chat Completions on OPENAI_BASE_URL, without Azure's Responses API nor its search."""
     base_url = os.getenv("OPENAI_BASE_URL")
     api_key = os.getenv("OPENAI_API_KEY")
-    model = os.getenv("OPENAI_MODEL")
+    model = model or os.getenv("OPENAI_MODEL")
     if not base_url or not api_key or not model:
         raise RuntimeError(
             "Configuration manquante : renseigne OPENAI_BASE_URL, OPENAI_API_KEY et "

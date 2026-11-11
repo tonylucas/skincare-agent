@@ -287,3 +287,31 @@ def test_llm_provider_switches_to_an_openai_format_api(monkeypatch):
     monkeypatch.setenv("OPENAI_MODEL", "some-model")
 
     assert openai_format(get_llm())
+
+
+def test_the_product_sheets_come_from_the_research_model(db):
+    llm, research = FakeLLM(), FakeLLM()
+    run_analysis(db, routine(), "rougeurs", llm=llm, research_llm=research)
+
+    assert len(research.prompts) == 2  # one sheet per product
+    assert "rougeurs" in llm.prompts[0] and len(llm.prompts) == 2  # diagnosis, recommendation
+
+
+def test_each_task_takes_its_own_model_or_the_default(monkeypatch):
+    from skincare.llm import get_models
+
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.example.com/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("OPENAI_MODEL", "default-model")
+    monkeypatch.setenv("ANALYSIS_MODEL", "")  # empty is unset, whatever .env says
+    monkeypatch.setenv("RESEARCH_MODEL", "small-model")
+    monkeypatch.setenv("CHAT_MODEL", "")
+
+    models = get_models()
+
+    assert [models.analysis.model_name, models.research.model_name, models.chat.model_name] == [
+        "default-model",
+        "small-model",
+        "default-model",
+    ]

@@ -16,7 +16,7 @@ from langchain_openai.chat_models.base import OpenAIRefusalError
 
 from skincare.account import Account, Refused
 from skincare.agent import ProductsUnclear, run_analysis
-from skincare.llm import REFUSAL_CODES, paused
+from skincare.llm import REFUSAL_CODES, Models, paused
 from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,12 @@ Later = Callable[..., None]
 
 
 def start(
-    db: Account, kind: str, routine_version: int | None, after: str | None, llm, later: Later
+    db: Account,
+    kind: str,
+    routine_version: int | None,
+    after: str | None,
+    models: Models,
+    later: Later,
 ) -> AnalysisJob:
     """Start an analysis of `routine_version`, the routine when None: the job is returned
     at once, its row tracks the run. `after` is the newest analysis the person has seen
@@ -74,12 +79,12 @@ def start(
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")
         raise
-    _run_later(db, job, version, baseline, llm, later)
+    _run_later(db, job, version, baseline, models, later)
     return job
 
 
 def resume(
-    db: Account, job_id: str, products: dict[str, str | None], llm, later: Later
+    db: Account, job_id: str, products: dict[str, str | None], models: Models, later: Later
 ) -> AnalysisJob:
     """Resume a paused analysis once its unclear products are named (a new name) or
     removed (None): no new credit, the one booked at the start covers it. It may pause
@@ -115,7 +120,7 @@ def resume(
     except Exception:
         fail(db, job_id, FAILED)
         raise
-    _run_later(db, job, version, baseline, llm, later)
+    _run_later(db, job, version, baseline, models, later)
     return job
 
 
@@ -138,11 +143,11 @@ def _checked(db: Account, kind: str, products: set[str]) -> Analysis | None:
 
 
 def _run_later(
-    db: Account, job: AnalysisJob, version: RoutineVersion, baseline, llm, later: Later
+    db: Account, job: AnalysisJob, version: RoutineVersion, baseline, models: Models, later: Later
 ) -> None:
     note, profile, concerns = db.context()
     symptoms = describe_symptoms(concerns, note)
-    later(run, db, job.id, version, symptoms, profile, baseline, llm)
+    later(run, db, job.id, version, symptoms, profile, baseline, models)
 
 
 def _claim(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
@@ -208,7 +213,7 @@ def run(
     symptoms: str,
     profile: str,
     baseline: Analysis | None,
-    llm,
+    models: Models,
 ) -> None:
     """The analysis itself, after the response: saves it and closes the job either way."""
     saved = None
@@ -221,7 +226,8 @@ def run(
             symptoms,
             profile,
             baseline=baseline,
-            llm=llm,
+            llm=models.analysis,
+            research_llm=models.research,
             on_progress=lambda progress: _progress(db, job_id, progress),
         )
         # Inserts and targeted updates only: whatever was written during the run stays.

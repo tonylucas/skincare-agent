@@ -18,7 +18,7 @@ from test_chat import ScriptedModel
 
 from skincare import account, api, chat, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
-from skincare.llm import get_llm
+from skincare.llm import Models, get_models
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
 
 
@@ -61,7 +61,7 @@ def llm():
 @pytest.fixture
 def client(db, llm, monkeypatch):
     monkeypatch.setenv("SKINCARE_PAUSED", "")  # empty, not absent: see tracing_off
-    api.app.dependency_overrides = {api.get_db: lambda: db, get_llm: lambda: llm}
+    api.app.dependency_overrides = {api.get_db: lambda: db, get_models: lambda: Models.same(llm)}
     # The chat's routes check the token themselves, to answer a refusal in the stream.
     monkeypatch.setattr(supa, "from_access_token", lambda token: db, raising=False)
     yield TestClient(api.app, headers={"Authorization": "Bearer jeton"})
@@ -573,7 +573,7 @@ def test_a_failure_outside_the_model_ends_the_stream_with_an_error(client, db, m
 
 def test_the_chat_needs_a_token_and_says_so_in_the_stream(db, llm):
     # The model dependency only: no Azure configuration on the CI.
-    api.app.dependency_overrides = {get_llm: lambda: llm}
+    api.app.dependency_overrides = {get_models: lambda: Models.same(llm)}
     try:
         events = ask(TestClient(api.app))
     finally:

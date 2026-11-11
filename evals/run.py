@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
 from skincare.agent import ProductsUnclear, run_analysis
-from skincare.llm import get_llm
+from skincare.llm import get_llm, get_models
 from skincare.models import DayRoutine, ProductInfo, RoutineItem, RoutineVersion
 from skincare.models.common import DAYS, utc_now
 from tests.conftest import FakeDatabase
@@ -143,7 +143,8 @@ def verdict(prompt: str) -> Judgement | None:
     """
     model = os.getenv("EVAL_JUDGE_MODEL") or None
     if model is None or not model.startswith("claude-"):
-        return get_llm(model=model).with_structured_output(Judgement).invoke(prompt)
+        judge = get_llm(model, provider="azure")
+        return judge.with_structured_output(Judgement).invoke(prompt)
     claude = anthropic.AnthropicFoundry(
         api_key=os.environ["AZURE_AI_INFERENCE_API_KEY"],
         resource=urlparse(os.environ["AZURE_AI_INFERENCE_ENDPOINT"]).netloc.split(".")[0],
@@ -213,9 +214,10 @@ def prompt_versions() -> dict[str, str]:
 
 
 def main() -> None:
-    # From the model the agent will build, not from one variable: names the run whichever
-    # provider and variable chose it.
-    model = get_llm().model_name
+    # From the models the agent will build, not from one variable: names the run whichever
+    # provider and variables chose them.
+    models = get_models()
+    model = models.analysis.model_name
     result = (
         langfuse()
         .get_dataset(DATASET)
@@ -226,7 +228,8 @@ def main() -> None:
             evaluators=[expectations, posture, judge],
             run_evaluators=[pass_rate],
             max_concurrency=8,  # each item is a few model calls: stay under the TPM quota
-            metadata={"model": model} | prompt_versions(),
+            metadata={"model": model, "research_model": models.research.model_name}
+            | prompt_versions(),
         )
     )
     tracing.flush()
