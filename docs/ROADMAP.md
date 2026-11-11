@@ -110,6 +110,14 @@ plutôt que sur une intuition.
       `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185 ; v5 le 19/10/2026, TAC-186 ; v6 le 20/10/2026, TAC-188, pas encore en `production` ; texte local modifié depuis — introduction écrite avec l'appel à `propose_products` — à republier en v7),
       `chat-suggestions` v1 (20/10/2026, TAC-188, pas encore en `production`),
       `routine-review` v1. Posture et garde-fou présents une fois chacun.
+- [x] **Langfuse v4** (11/11/2026, avant la bascule du Cloud le 16/11/2026) : SDK Python
+      `langfuse` 4.15.4 → 5.2.0. Aucun appel retiré en v5 dans le code ; `user_id` passe par
+      la métadonnée `langfuse_user_id`, que le `CallbackHandler` propage à chaque
+      observation. Vérifié par une trace réelle (racine et enfants avec `user_id`, texte
+      masqué), supprimée ensuite. Projet : aucune règle d'évaluation, aucun évaluateur.
+      - [ ] Vérifier dans l'UI qu'aucune ligne **Legacy** n'apparaît dans les évaluateurs
+            et qu'aucun export (Blob Storage, PostHog, Mixpanel) n'est configuré : l'API ne
+            liste pas tout avec une clé de projet.
 - [x] **Tests sur la CI** (27/09/2026) : `.github/workflows/tests.yml`, back (ruff, pytest)
       et front (typecheck, lint, jest) à chaque PR et sur `main`.
 - [x] **Recherche web réelle des produits** (27/09/2026) : le modèle passe de Chat
