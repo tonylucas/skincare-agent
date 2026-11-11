@@ -35,11 +35,14 @@ def paused() -> bool:
     return os.environ.get("SKINCARE_PAUSED", "").lower() in ("1", "true", "yes")
 
 
-def get_llm() -> ChatOpenAI:
+def get_llm(model: str | None = None) -> ChatOpenAI:
     """The chat model LLM_PROVIDER names: Azure AI Foundry (`azure`, the default) or any
-    OpenAI-format API (`openai`, today DeepSeek)."""
+    OpenAI-format API (`openai`, today DeepSeek).
+
+    `model` names another deployment of the Azure endpoint (the eval's judge): always
+    Azure, whatever LLM_PROVIDER says of the agent."""
     load_dotenv()
-    if os.getenv("LLM_PROVIDER", "azure") == "openai":
+    if model is None and os.getenv("LLM_PROVIDER", "azure") == "openai":
         return _openai()
     endpoint = os.getenv("AZURE_AI_INFERENCE_ENDPOINT")
     api_key = os.getenv("AZURE_AI_INFERENCE_API_KEY")
@@ -51,7 +54,7 @@ def get_llm() -> ChatOpenAI:
     return AzureAIOpenAIApiChatModel(
         endpoint=endpoint,
         credential=api_key,
-        model=os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6-luna"),
+        model=model or os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6-luna"),
         # The Responses API keeps every answer on Azure by default: prompts carry
         # symptoms and profiles, nothing is to be kept outside our own database.
         store=False,
