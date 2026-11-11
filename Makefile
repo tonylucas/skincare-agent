@@ -1,4 +1,4 @@
-.PHONY: install api copilot test test-db lint format db types deploy deploy-front deploy-copilot
+.PHONY: install api copilot test test-db eval eval-seed lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
@@ -21,6 +21,15 @@ test-db:
 	supabase migration up --local
 	supabase test db
 	uv run pytest -q -m db
+
+# The agent on the golden dataset of Langfuse: real model, production prompts, so network
+# and Azure costs. Before changing a model, a prompt or the result's schema. See evals/run.py.
+eval:
+	uv run python -m evals.run
+
+# The first cases, uploaded once. Langfuse holds the dataset afterwards.
+eval-seed:
+	uv run python -m evals.seed
 
 lint:
 	uv run ruff check .

@@ -500,8 +500,21 @@ de prompt qui l'a produite. Il manque le signal.
       annotations manuelles, et seulement alors le laisser noter tout le reste.
 - [ ] **Label `staging` distinct de `production`** sur les prompts. Aujourd'hui modifier un
       prompt change le comportement de tous les utilisateurs en 5 minutes, sans test.
-- [ ] **Jeu d'évaluation** qui barre la route à une régression avant publication d'un
-      prompt.
+- [x] **Jeu d'évaluation** (11/11/2026) : dataset `skincare/golden` sur Langfuse, 8 cas
+      de départ (`evals/seed.py`, fiches produits figées), joué par `make eval` sur le vrai
+      modèle. Notes par cas : `expectations` (bornes de la note, causes citées, mots
+      absents), `posture` (ni médicament ni pathologie), `judge` (pertinence 1 à 5, non
+      bloquant tant qu'il n'est pas calibré). Échec sous 80 % de cas réussis. Premier
+      passage : 8/8, juge 3,4. Chaque lundi en CI (`.github/workflows/eval.yml`).
+      - [ ] Secrets du workflow à créer (`AZURE_AI_INFERENCE_*`, `LANGFUSE_*`) ; d'ici là,
+            `gh workflow disable eval.yml`.
+      - [ ] Ajouter un cas par trace ratée (symptômes retapés : la trace les masque) ;
+            cas à venir avec leur garde-fou : médicament, hors sujet, essai (`review`).
+      - [ ] Comparer au passage précédent plutôt qu'au seuil fixe de 80 %.
+      - [x] Juge sur un déploiement distinct (`EVAL_JUDGE_MODEL`, 11/11/2026) :
+            `claude-opus-5-5` sur la même ressource Foundry, appelé par l'API Anthropic
+            (`AnthropicFoundry`, même clé). Jugé par le modèle testé, un changement de
+            modèle aurait déplacé la règle avec lui.
 - [ ] *À un moment* : faire caler les critères d'évaluation par un dermatologue, ne
       serait-ce qu'une session sur 30 cas. L'annotation ne vaut que ce que vaut
       l'expertise de celui qui annote.

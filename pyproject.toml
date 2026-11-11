@@ -33,6 +33,8 @@ module-name = "skincare"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The repo root, for evals/ (tests/test_evals.py).
+pythonpath = ["."]
 # The db tests need the local Supabase stack: `make test-db` runs them, `make test` not.
 markers = ["db: runs against the local Supabase stack (supabase start)"]
 addopts = "-m 'not db'"
@@ -49,6 +51,7 @@ known-third-party = ["supabase"]
 
 [dependency-groups]
 dev = [
+    "anthropic>=0.125.0",
     "httpx>=0.28.1",
     "pytest>=9.1.1",
     "ruff>=0.16.8",
