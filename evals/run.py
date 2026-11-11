@@ -11,6 +11,7 @@ A product without a sheet is researched online, on purpose.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 import unicodedata
@@ -57,7 +58,7 @@ def routine(spec: dict) -> RoutineVersion:
     return RoutineVersion(version=1, days=days)
 
 
-def task(*, item, **_) -> dict:
+def analyse(item) -> dict:
     db = FakeDatabase()
     db.user_id = "eval"
     for name, sheet in item.input.get("sheets", {}).items():
@@ -151,7 +152,7 @@ def verdict(prompt: str) -> Judgement | None:
     ).parsed_output
 
 
-def judge(*, input, output, **_) -> Evaluation:
+def judgement(input, output) -> Evaluation:
     """Relevance by a model. Not calibrated against human annotations yet (ROADMAP, lot 2):
     recorded to follow the trend, never gating."""
     if "pending" in output:
@@ -167,6 +168,17 @@ def judge(*, input, output, **_) -> Evaluation:
     if result is None:
         return Evaluation(name="judge", value=0, comment="Le juge n'a pas répondu.")
     return Evaluation(name="judge", value=result.score, comment=result.reason)
+
+
+# The SDK awaits an async task or evaluator but calls a sync one inline, on its event loop:
+# the items would then run one after the other. The work runs in threads (the contextvars
+# follow, so each trace still nests under its item).
+async def task(*, item, **_) -> dict:
+    return await asyncio.to_thread(analyse, item)
+
+
+async def judge(*, input, output, **_) -> Evaluation:
+    return await asyncio.to_thread(judgement, input, output)
 
 
 def pass_rate(*, item_results, **_) -> Evaluation:
@@ -207,7 +219,7 @@ def main() -> None:
             task=task,
             evaluators=[expectations, posture, judge],
             run_evaluators=[pass_rate],
-            max_concurrency=4,  # each item is a few model calls: stay under the TPM quota
+            max_concurrency=8,  # each item is a few model calls: stay under the TPM quota
             metadata={"model": model} | prompt_versions(),
         )
     )
