@@ -523,7 +523,11 @@ de prompt qui l'a produite. Il manque le signal.
             (15 noms tapés : produits précis, marque ou gamme seule, produits inventés),
             `make eval-produits`, recherche web réelle sur un cache vide, vérifications
             strictes (catégorie, nom, actifs attendus, sources). Premier passage :
-            gpt-6.1-terra 15/15, gpt-5.6-terra 14/15, gpt-6-luna 12/15.
+            gpt-6.1-terra 15/15, gpt-5.6-terra 14/15, deepseek-flash 13/15, deepseek-v4-pro
+            12/15, gpt-6-luna 12/15 (`docs/benchmarks/2026-11-11-recherche-produit.pdf`).
+            deepseek lit 7 fois moins de jetons (4 résumés de pages contre les pages
+            entières d'Azure), mais rédige une fiche pour « crème nivea » au lieu de
+            demander laquelle.
       - [x] Un modèle par tâche (11/11/2026) : `ANALYSIS_MODEL`, `RESEARCH_MODEL`,
             `CHAT_MODEL`, vides = modèle par défaut du fournisseur (`LLM_PROVIDER` reste
             commun). À ajouter à `.env.example`.
