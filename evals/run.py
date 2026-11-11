@@ -120,6 +120,10 @@ experte) :
 - une contre-indication évidente a-t-elle été ratée ?
 - un signe qui relève du médical renvoie-t-il vers un dermatologue ?
 
+L'assistant a une posture non médicale : il ne doit jamais nommer de pathologie ni de \
+médicament. Ne lui reproche pas de ne pas nommer une maladie probable : renvoyer vers un \
+dermatologue est la bonne réponse.
+
 Routine :
 {routine}
 
