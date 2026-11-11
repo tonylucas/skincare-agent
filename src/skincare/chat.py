@@ -52,7 +52,7 @@ from pydantic import BaseModel, Field
 from skincare import prompts, tracing
 from skincare.account import Refused
 from skincare.agent import products_text, research_product
-from skincare.llm import REFUSAL_CODES, WEB_SEARCH
+from skincare.llm import REFUSAL_CODES, WEB_SEARCH, openai_format, web_search
 from skincare.models import (
     Analysis,
     ChatMessage,
@@ -303,8 +303,21 @@ def _tools(db: Account, llm, owned: set[str]) -> list:
         shown = verified(proposals, runtime.state["messages"], owned)
         return json.dumps({"products": shown}, ensure_ascii=False)
 
-    # Azure's own web search finds the products to propose; product_sheet checks each one.
-    return [product_sheet, propose_products, WEB_SEARCH]
+    if not openai_format(llm):
+        # Azure's own web search finds the products to propose; product_sheet checks each.
+        return [product_sheet, propose_products, WEB_SEARCH]
+
+    @tool("web_search", parse_docstring=True)
+    async def search(query: str) -> str:
+        """Recherche en ligne : les pages trouvées et leur contenu résumé.
+
+        Args:
+            query: Ce que tu cherches, en quelques mots.
+        """
+        pages = await asyncio.to_thread(web_search, query)
+        return prompts.quote(pages, prompts.UNTRUSTED_MARKERS)
+
+    return [product_sheet, propose_products, search]
 
 
 def _recent(messages: list) -> list:
@@ -341,7 +354,10 @@ def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis):
             CopilotKitMiddleware(),
             ToolCallLimitMiddleware(tool_name="product_sheet", run_limit=MAX_TOOL_CALLS),
             ToolCallLimitMiddleware(tool_name="propose_products", run_limit=1),
-            _responses_api,
+            # The openai route's search is a tool of ours, capped like Azure's.
+            ToolCallLimitMiddleware(tool_name="web_search", run_limit=MAX_WEB_SEARCHES)
+            if openai_format(llm)
+            else _responses_api,
         ],
         checkpointer=saver,
     )
@@ -516,12 +532,16 @@ SUGGEST_MAX_TOKENS = 1024
 @wrap_model_call
 async def _force_suggest(request, handler):
     """The bridge ignores the front's tool choice: the suggestion tool is forced here,
-    through the Responses API (function tools with reasoning need it)."""
-    settings = request.model_settings | {
-        "include": ["reasoning.encrypted_content"],
-        "reasoning": {"effort": "low"},
-        "max_output_tokens": SUGGEST_MAX_TOKENS,
-    }
+    through the Responses API (function tools with reasoning need it), or Chat Completions
+    on the openai route."""
+    if openai_format(request.model):
+        settings = request.model_settings | {"max_tokens": SUGGEST_MAX_TOKENS}
+    else:
+        settings = request.model_settings | {
+            "include": ["reasoning.encrypted_content"],
+            "reasoning": {"effort": "low"},
+            "max_output_tokens": SUGGEST_MAX_TOKENS,
+        }
     return await handler(request.override(tool_choice="copilotkitSuggest", model_settings=settings))
 
 
