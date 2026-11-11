@@ -511,6 +511,15 @@ de prompt qui l'a produite. Il manque le signal.
       - [ ] Ajouter un cas par trace ratée (symptômes retapés : la trace les masque) ;
             cas à venir avec leur garde-fou : médicament, hors sujet, essai (`review`).
       - [ ] Comparer au passage précédent plutôt qu'au seuil fixe de 80 %.
+      - [ ] Benchmark du 11/11/2026 (`docs/benchmarks/2026-11-11-modeles.pdf`, 7 modèles,
+            juge Opus) : gpt-6.1-terra fait aussi bien que sol et astra en 10 s par cas,
+            luna (en production) est le GPT le moins bien noté et le plus lent. À confirmer
+            par 2 ou 3 runs de terra et gpt-5.6-terra avant de changer
+            `AZURE_AI_INFERENCE_MODEL`. deepseek reste un point derrière, format de routine
+            compact essayé sans gain.
+      - [ ] Recherche produit sur un modèle moins cher ou une base INCI (Open Beauty Facts),
+            quand le volume le justifiera : d'abord un jeu de test de la recherche, que
+            l'éval actuelle ne mesure pas (fiches figées).
       - [x] Juge sur un déploiement distinct (`EVAL_JUDGE_MODEL`, 11/11/2026) :
             `claude-opus-5-5` sur la même ressource Foundry, appelé par l'API Anthropic
             (`AnthropicFoundry`, même clé). Jugé par le modèle testé, un changement de
