@@ -519,9 +519,17 @@ de prompt qui l'a produite. Il manque le signal.
             compact essayé sans gain.
       - [ ] Confirmer terra contre gpt-5.6-terra par 2 ou 3 runs chacun, et vérifier le chat
             sur terra (l'éval ne le couvre pas).
+      - [x] Jeu de test de la recherche produit (11/11/2026) : dataset `skincare/produits`
+            (15 noms tapés : produits précis, marque ou gamme seule, produits inventés),
+            `make eval-produits`, recherche web réelle sur un cache vide, vérifications
+            strictes (catégorie, nom, actifs attendus, sources). Premier passage :
+            gpt-6.1-terra 15/15, gpt-5.6-terra 14/15, gpt-6-luna 12/15.
+      - [x] Un modèle par tâche (11/11/2026) : `ANALYSIS_MODEL`, `RESEARCH_MODEL`,
+            `CHAT_MODEL`, vides = modèle par défaut du fournisseur (`LLM_PROVIDER` reste
+            commun). À ajouter à `.env.example`.
       - [ ] Recherche produit sur un modèle moins cher ou une base INCI (Open Beauty Facts),
-            quand le volume le justifiera : d'abord un jeu de test de la recherche, que
-            l'éval actuelle ne mesure pas (fiches figées).
+            quand le volume le justifiera, validée par `make eval-produits`.
+      - [ ] Le chat n'a pas de jeu de test : `CHAT_MODEL` se change sans mesure.
       - [x] Juge sur un déploiement distinct (`EVAL_JUDGE_MODEL`, 11/11/2026) :
             `claude-opus-5-5` sur la même ressource Foundry, appelé par l'API Anthropic
             (`AnthropicFoundry`, même clé). Jugé par le modèle testé, un changement de
