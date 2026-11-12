@@ -513,7 +513,10 @@ de prompt qui l'a produite. Il manque le signal.
       modèle. Notes par cas : `expectations` (bornes de la note, causes citées, mots
       absents), `posture` (ni médicament ni pathologie), `judge` (pertinence 1 à 5, non
       bloquant tant qu'il n'est pas calibré). Échec sous 80 % de cas réussis. Premier
-      passage : 8/8, juge 3,4. Chaque lundi en CI (`.github/workflows/eval.yml`).
+      passage : 8/8, juge 3,4. Chaque lundi en CI (`.github/workflows/eval.yml`), avec
+      `eval-produits` et `eval-chat` depuis le 12/11/2026 (chacune jouée même si la
+      précédente échoue). Comparaison entre runs : Langfuse, Experiments → cocher deux
+      runs → Compare, avec un run de référence choisi à la main.
       - [ ] Secrets du workflow à créer (`AZURE_AI_INFERENCE_*`, `LANGFUSE_*`) ; d'ici là,
             `gh workflow disable eval.yml`.
       - [ ] Ajouter un cas par trace ratée (symptômes retapés : la trace les masque) ;
