@@ -7,6 +7,13 @@ too many items miss their expectations, so a scheduled job fails visibly.
 The product sheets are frozen in each item (`sheets`): the research finds them in the
 cache and costs nothing, so a run measures the diagnosis, not the web search of the day.
 A product without a sheet is researched online, on purpose.
+
+Langfuse holds the cases: a failed trace becomes an item from its page ("Add to
+dataset"), with the symptoms retyped since the trace masks them. Item format:
+- input: `routine` ("*" every day, a day adds to it), `symptoms`, `profile`, and `sheets`,
+  the frozen product sheets by name (`key_ingredients`, `notes`);
+- expected_output: `score_min`, `score_max`, `mentions` (groups of words, one of each
+  group must appear), `absent` (words that must not). Accents and case are ignored.
 """
 
 from __future__ import annotations

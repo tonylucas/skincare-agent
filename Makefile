@@ -1,4 +1,4 @@
-.PHONY: install api copilot test test-db eval eval-produits eval-seed lint format db types deploy deploy-front deploy-copilot
+.PHONY: install api copilot test test-db eval eval-produits lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
@@ -31,10 +31,6 @@ eval:
 eval-produits:
 	uv run python -m evals.products
 
-# The first cases of both datasets, uploaded once. Langfuse holds them afterwards.
-eval-seed:
-	uv run python -m evals.seed
-	uv run python -m evals.products seed
 
 lint:
 	uv run ruff check .

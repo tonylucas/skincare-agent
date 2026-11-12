@@ -31,7 +31,7 @@ def test_a_day_adds_to_every_day():
 
 
 def test_a_sheet_needs_its_category_name_actives_and_a_source():
-    from evals.products import UNCLEAR, sheet
+    from evals.products import sheet
 
     expected = {"category": ["soin"], "name": ["cicaplast"], "ingredients": [["panthenol"]]}
     good = {
@@ -44,5 +44,5 @@ def test_a_sheet_needs_its_category_name_actives_and_a_source():
     wrong = good | {"name": "Effaclar Duo+", "key_ingredients": ["niacinamide"], "sources": []}
     assert sheet(output=wrong, expected_output=expected).comment.count(";") == 2
     unclear = {"category": "ambigu", "name": "la roche posay"}
-    assert sheet(output=unclear, expected_output={"category": UNCLEAR}).value
+    assert sheet(output=unclear, expected_output={"category": ["ambigu", "introuvable"]}).value
     assert not sheet(output=unclear, expected_output=expected).value

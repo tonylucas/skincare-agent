@@ -5,7 +5,7 @@
 (`evals/run.py`) freezes the sheets, so this is the only measure of the research. A wrong
 sheet lands in the cache every account shares: the checks here are strict, no judge.
 
-`make eval-seed` uploads the cases below. Item format:
+Langfuse holds the cases: add one from a trace or the dataset page. Item format:
 - input: `name`, as typed;
 - expected_output: `category`, the accepted ones (`soin`, `ambigu`, `introuvable`); for a
   `soin`, `name` (words the sheet's name must hold) and `ingredients` (groups of words,
@@ -15,7 +15,6 @@ sheet lands in the cache every account shares: the checks here are strict, no ju
 from __future__ import annotations
 
 import asyncio
-import sys
 
 from langfuse import Evaluation, RegressionError
 
@@ -28,65 +27,6 @@ from skincare.models.common import utc_now
 from tests.conftest import FakeDatabase
 
 DATASET = "skincare/produits"
-SOIN = ["soin"]
-UNCLEAR = ["ambigu", "introuvable"]
-
-CASES = {
-    # La Roche-Posay sells the Baume B5 and the reformulated B5+ side by side: naming one,
-    # or asking which, are both right.
-    "cicaplast": ("cicaplast baume b5", ["soin", "ambigu"], ["cicaplast"], [["panthenol", "b5"]]),
-    "niacinamide-ordinary": (
-        "the ordinary niacinamide 10% zinc",
-        SOIN,
-        ["niacinamide"],
-        [["niacinamide"], ["zinc"]],
-    ),
-    "bha-paulas-choice": (
-        "paula's choice skin perfecting 2% bha liquid exfoliant",
-        SOIN,
-        ["paula"],
-        [["salicyl"]],
-    ),
-    # CeraVe sells several "crèmes hydratantes": naming one, or asking which, are both right.
-    "cerave-creme": (
-        "cerave crème hydratante",
-        ["soin", "ambigu"],
-        ["cerave"],
-        [["ceramide"], ["hyaluron"]],
-    ),
-    "retinol-ordinary": (
-        "the ordinary retinol 0.5 squalane",
-        SOIN,
-        ["retinol"],
-        [["retinol"], ["squalane"]],
-    ),
-    "sensibio": ("bioderma sensibio h2o", SOIN, ["sensibio"], [["micell"]]),
-    "ce-ferulic": (
-        "skinceuticals ce ferulic",
-        SOIN,
-        ["ferulic"],
-        [["ascorbi", "vitamine c", "vitamin c"], ["ferul"]],
-    ),
-    # Reformulated around C+-Restore: the older sucralfate and copper-zinc both count.
-    "cicalfate": (
-        "avene cicalfate+ creme",
-        SOIN,
-        ["cicalfate"],
-        [["sucralfate", "cuivre", "zinc", "restore", "aquaphilus"]],
-    ),
-    "glycolic-ordinary": ("ordinary glycolic acid 7", SOIN, ["glycol"], [["glycoli"]]),
-    "effaclar-duo": (
-        "effaclar duo+ la roche posay",
-        SOIN,
-        ["effaclar"],
-        [["niacinamide", "salicyl", "lha", "zinc", "procerad"]],
-    ),
-    "marque-seule": ("la roche posay", UNCLEAR, [], []),
-    "gamme-seule": ("sérum the ordinary", UNCLEAR, [], []),
-    "creme-nivea": ("crème nivea", UNCLEAR, [], []),
-    "invente": ("sérum zorblax hydra-quantum 3000", UNCLEAR, [], []),
-    "vague": ("la crème de mamie", UNCLEAR, [], []),
-}
 
 
 def research(item) -> dict:
@@ -108,7 +48,7 @@ def sheet(*, output, expected_output, **_) -> Evaluation:
     """Right category; for a sheet, the right product, its key ingredients and sources."""
     expected = expected_output or {}
     misses = []
-    if output["category"] not in expected.get("category", SOIN):
+    if output["category"] not in expected.get("category", ["soin"]):
         misses.append(f"catégorie « {output['category']} »")
     if output["category"] == "soin":
         name = fold(output["name"])
@@ -129,22 +69,6 @@ def sheet(*, output, expected_output, **_) -> Evaluation:
 def pass_rate(*, item_results, **_) -> Evaluation:
     passed = [all(e.value for e in r.evaluations if e.name == "sheet") for r in item_results]
     return Evaluation(name="pass_rate", value=sum(passed) / max(len(passed), 1))
-
-
-def seed() -> None:
-    client = langfuse()
-    client.create_dataset(
-        name=DATASET, description="Noms de produits tapés, joués par make eval-produits."
-    )
-    for case, (name, category, words, ingredients) in CASES.items():
-        client.create_dataset_item(
-            dataset_name=DATASET,
-            id=f"produits-{case}",
-            input={"name": name},
-            expected_output={"category": category, "name": words, "ingredients": ingredients},
-        )
-    client.flush()
-    print(f"{len(CASES)} cas envoyés dans {DATASET}.")
 
 
 def main() -> None:
@@ -172,4 +96,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    seed() if sys.argv[1:] == ["seed"] else main()
+    main()

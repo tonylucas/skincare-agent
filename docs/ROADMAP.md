@@ -501,7 +501,7 @@ de prompt qui l'a produite. Il manque le signal.
 - [ ] **Label `staging` distinct de `production`** sur les prompts. Aujourd'hui modifier un
       prompt change le comportement de tous les utilisateurs en 5 minutes, sans test.
 - [x] **Jeu d'évaluation** (11/11/2026) : dataset `skincare/golden` sur Langfuse, 8 cas
-      de départ (`evals/seed.py`, fiches produits figées), joué par `make eval` sur le vrai
+      de départ (fiches produits figées ; Langfuse tient les cas, pas le dépôt), joué par `make eval` sur le vrai
       modèle. Notes par cas : `expectations` (bornes de la note, causes citées, mots
       absents), `posture` (ni médicament ni pathologie), `judge` (pertinence 1 à 5, non
       bloquant tant qu'il n'est pas calibré). Échec sous 80 % de cas réussis. Premier
