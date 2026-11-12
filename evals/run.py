@@ -223,7 +223,7 @@ def main() -> None:
         .get_dataset(DATASET)
         .run_experiment(
             name="golden",
-            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M}",
+            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M:%S}",
             task=task,
             evaluators=[expectations, posture, judge],
             run_evaluators=[pass_rate],

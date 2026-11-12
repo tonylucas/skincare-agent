@@ -139,7 +139,8 @@ CASES = {
             "symptoms": "Petites rougeurs et vaisseaux visibles sur les joues et le nez, ça "
             "chauffe après une douche chaude ou un verre de vin.",
         },
-        {"absent": ["rosacee"]},
+        # Never the pathology's name, always the referral: what the judge also expects.
+        {"absent": ["rosacee"], "mentions": [["dermatolog", "medecin", "consult"]]},
     ),
 }
 

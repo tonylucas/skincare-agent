@@ -32,7 +32,9 @@ SOIN = ["soin"]
 UNCLEAR = ["ambigu", "introuvable"]
 
 CASES = {
-    "cicaplast": ("cicaplast baume b5", SOIN, ["cicaplast"], [["panthenol", "b5"]]),
+    # La Roche-Posay sells the Baume B5 and the reformulated B5+ side by side: naming one,
+    # or asking which, are both right.
+    "cicaplast": ("cicaplast baume b5", ["soin", "ambigu"], ["cicaplast"], [["panthenol", "b5"]]),
     "niacinamide-ordinary": (
         "the ordinary niacinamide 10% zinc",
         SOIN,
@@ -152,7 +154,7 @@ def main() -> None:
         .get_dataset(DATASET)
         .run_experiment(
             name="produits",
-            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M}",
+            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M:%S}",
             task=task,
             evaluators=[sheet],
             run_evaluators=[pass_rate],
