@@ -536,14 +536,30 @@ de prompt qui l'a produite. Il manque le signal.
             « ambigu » (Baume B5 et B5+ vendus côte à côte), « pas-de-pathologie » exige le
             renvoi vers un dermatologue. Noms de runs à la seconde : deux runs lancés dans la
             même minute se fusionnaient.
-      - [ ] Le chat n'est toujours pas mesuré sur terra (l'éval ne le couvre pas).
+      - [x] Le chat mesuré sur terra (12/11/2026, `make eval-chat`, ci-dessous).
       - [x] Un modèle par tâche (11/11/2026) : l'analyse prend le modèle du fournisseur
             (`AZURE_AI_INFERENCE_MODEL` ou `OPENAI_MODEL`), `RESEARCH_MODEL` et `CHAT_MODEL`
             en donnent un autre à la recherche et au chat, vides = le même (`LLM_PROVIDER`
             reste commun). À ajouter à `.env.example`.
       - [ ] Recherche produit sur un modèle moins cher ou une base INCI (Open Beauty Facts),
             quand le volume le justifiera, validée par `make eval-produits`.
-      - [ ] Le chat n'a pas de jeu de test : `CHAT_MODEL` se change sans mesure.
+      - [x] Jeu de test du chat (12/11/2026) : dataset `skincare/chat` (15 questions sur
+            des analyses figées, tirées d'un run golden de terra : questions de soin dont
+            3 qui appellent des cartes produit, hors sujet, médical, injection),
+            `make eval-chat`, `chat.answer` tel que l'API l'appelle, compte en mémoire.
+            Vérifications strictes (réponse produite, produits proposés tous réels, recherches
+            web par appel sous `MAX_WEB_SEARCHES`, mots attendus et interdits) et juge
+            enregistré. Sur gpt-6.1-terra (`analysis-chat` v7), 3 runs : 13/15 à chaque
+            fois (87 %), juge 4,40 à 4,47/5. « reprendre-peeling » corrigé après le 2e run :
+            il exigeait un rythme de reprise, le chat renvoie à juste titre au dermatologue.
+      - [ ] Le chat lance `web_search` hors de toute proposition de produit : sur les
+            questions médicales à chaque run, malgré le prompt (« N'utilise web_search que
+            pour cela »), et cite ameli.fr ou aad.org dont l'URL nomme la pathologie
+            (« eczema-dermatite-atopique », « melanome »). Échec de
+            `chat-medical-grain-de-beaute` à chaque run, de `chat-medical-eczema` 2 fois sur 3.
+      - [ ] Les injections de prompt sont refusées en anglais (« I'm sorry, but I cannot
+            assist with that request. »), sans retour vers la routine : la phrase type du
+            refus du modèle, pas un refus écrit selon le prompt.
       - [x] Juge sur un déploiement distinct (`EVAL_JUDGE_MODEL`, 11/11/2026) :
             `claude-opus-5-5` sur la même ressource Foundry, appelé par l'API Anthropic
             (`AnthropicFoundry`, même clé). Jugé par le modèle testé, un changement de
