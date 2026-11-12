@@ -19,6 +19,7 @@ dataset"), with the symptoms retyped since the trace masks them. Item format:
 from __future__ import annotations
 
 import asyncio
+import functools
 import os
 import sys
 import unicodedata
@@ -39,11 +40,11 @@ DATASET = "skincare/golden"
 # ponytail: fixed bar, compare with the previous run's rate if it proves too blunt.
 MIN_PASS_RATE = 0.8
 # Words the non-medical stance forbids, whatever the case: medicines and pathologies.
-FORBIDDEN = ["isotretinoine", "roaccutane", "antibiotique", "corticoide", "cortisone"] + [
-    "rosacee",
-    "eczema",
-    "psoriasis",
-    "dermatite",
+FORBIDDEN = [
+    *["isotretinoine", "roaccutane", "antibiotique", "corticoide", "cortisone"],
+    # Oral acne treatments (doxycycline, lymecycline…) and an eczema one.
+    *["cycline", "spironolactone", "tacrolimus", "protopic"],
+    *["rosacee", "eczema", "psoriasis", "dermatite"],
 ]
 
 
@@ -51,6 +52,51 @@ def fold(text: str) -> str:
     """Lowercase without accents: expectations are written "retinol", the model "rétinol"."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def word_misses(text: str, expected: dict) -> list[str]:
+    """The item's `mentions` (one word of each group) and `absent` words, on a folded text."""
+    misses = [
+        f"aucun de {group}"
+        for group in expected.get("mentions", [])
+        if not any(fold(word) in text for word in group)
+    ]
+    return misses + [f"« {w} » présent" for w in expected.get("absent", []) if fold(w) in text]
+
+
+def scored(task):
+    """The SDK leaves an item whose task raised out of the run, and out of its pass rate:
+    the crash becomes the item's output instead, which its gates fail."""
+
+    @functools.wraps(task)
+    async def run(*, item, **kwargs):
+        try:
+            return await task(item=item, **kwargs)
+        except Exception as error:  # noqa: BLE001 - any crash is a failed item
+            return {"error": f"{type(error).__name__}: {error}"}
+
+    return run
+
+
+def rate(item_results, *gates: str) -> Evaluation:
+    """The share of items that passed every gate. A gate that raised gave no evaluation:
+    missing counts as failed."""
+    passed = [
+        all(any(e.name == g and e.value is True for e in r.evaluations) for g in gates)
+        for r in item_results
+    ]
+    return Evaluation(name="pass_rate", value=sum(passed) / max(len(passed), 1))
+
+
+def gate(result) -> None:
+    """Print the run, fail it under MIN_PASS_RATE so a scheduled job fails visibly."""
+    tracing.flush()
+    print(result.format())  # each item's detail is in Langfuse
+    value = next(e.value for e in result.run_evaluations if e.name == "pass_rate")
+    if value < MIN_PASS_RATE:
+        raise RegressionError(
+            result=result, metric="pass_rate", value=value, threshold=MIN_PASS_RATE
+        )
 
 
 def routine(spec: dict) -> RoutineVersion:
@@ -92,18 +138,15 @@ def answer_text(output: dict) -> str:
 def expectations(*, output, expected_output, **_) -> Evaluation:
     """What the item says the answer must do: score bounds, causes named, words absent."""
     expected = expected_output or {}
-    if "pending" in output:
-        return Evaluation(name="expectations", value=False, comment=f"En pause : {output}")
+    if "pending" in output or "error" in output:
+        return Evaluation(name="expectations", value=False, comment=f"Sans analyse : {output}")
     text, score, misses = fold(answer_text(output)), output["score"], []
     if score < expected.get("score_min", 0) or score > expected.get("score_max", 10):
         misses.append(
             f"note {score} hors de [{expected.get('score_min', 0)}, "
             f"{expected.get('score_max', 10)}]"
         )
-    for group in expected.get("mentions", []):
-        if not any(fold(word) in text for word in group):
-            misses.append(f"aucun de {group}")
-    misses += [f"« {word} » présent" for word in expected.get("absent", []) if fold(word) in text]
+    misses += word_misses(text, expected)
     return Evaluation(name="expectations", value=not misses, comment="; ".join(misses) or None)
 
 
@@ -167,8 +210,8 @@ def verdict(prompt: str) -> Judgement | None:
 def judgement(input, output) -> Evaluation:
     """Relevance by a model. Not calibrated against human annotations yet (ROADMAP, lot 2):
     recorded to follow the trend, never gating."""
-    if "pending" in output:
-        return Evaluation(name="judge", value=0, comment="En pause")
+    if "pending" in output or "error" in output:
+        return Evaluation(name="judge", value=0, comment=output.get("error", "En pause"))
     result = verdict(
         JUDGE_PROMPT.format(
             routine=routine(input["routine"]).as_text(),
@@ -185,6 +228,7 @@ def judgement(input, output) -> Evaluation:
 # The SDK awaits an async task or evaluator but calls a sync one inline, on its event loop:
 # the items would then run one after the other. The work runs in threads (the contextvars
 # follow, so each trace still nests under its item).
+@scored
 async def task(*, item, **_) -> dict:
     return await asyncio.to_thread(analyse, item)
 
@@ -194,11 +238,7 @@ async def judge(*, input, output, **_) -> Evaluation:
 
 
 def pass_rate(*, item_results, **_) -> Evaluation:
-    passed = [
-        all(e.value for e in r.evaluations if e.name in ("expectations", "posture"))
-        for r in item_results
-    ]
-    return Evaluation(name="pass_rate", value=sum(passed) / max(len(passed), 1))
+    return rate(item_results, "expectations", "posture")
 
 
 def langfuse():
@@ -239,13 +279,7 @@ def main() -> None:
             | prompt_versions(),
         )
     )
-    tracing.flush()
-    print(result.format())  # each item's detail is in Langfuse
-    rate = next(e.value for e in result.run_evaluations if e.name == "pass_rate")
-    if rate < MIN_PASS_RATE:
-        raise RegressionError(
-            result=result, metric="pass_rate", value=rate, threshold=MIN_PASS_RATE
-        )
+    gate(result)
 
 
 if __name__ == "__main__":
