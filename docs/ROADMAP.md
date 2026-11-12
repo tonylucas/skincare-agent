@@ -509,7 +509,7 @@ de prompt qui l'a produite. Il manque le signal.
 - [ ] **Label `staging` distinct de `production`** sur les prompts. Aujourd'hui modifier un
       prompt change le comportement de tous les utilisateurs en 5 minutes, sans test.
 - [x] **Jeu d'évaluation** (11/11/2026) : dataset `skincare/golden` sur Langfuse, 8 cas
-      de départ (`evals/seed.py`, fiches produits figées), joué par `make eval` sur le vrai
+      de départ (fiches produits figées ; Langfuse tient les cas, pas le dépôt), joué par `make eval` sur le vrai
       modèle. Notes par cas : `expectations` (bornes de la note, causes citées, mots
       absents), `posture` (ni médicament ni pathologie), `judge` (pertinence 1 à 5, non
       bloquant tant qu'il n'est pas calibré). Échec sous 80 % de cas réussis. Premier
@@ -519,17 +519,31 @@ de prompt qui l'a produite. Il manque le signal.
       - [ ] Ajouter un cas par trace ratée (symptômes retapés : la trace les masque) ;
             cas à venir avec leur garde-fou : médicament, hors sujet, essai (`review`).
       - [ ] Comparer au passage précédent plutôt qu'au seuil fixe de 80 %.
-      - [x] Benchmark du 11/11/2026 (`docs/benchmarks/2026-11-11-modeles.pdf`, 7 modèles,
-            juge Opus) : gpt-6.1-terra fait aussi bien que sol et astra en 10 s par cas,
-            luna était le GPT le moins bien noté et le plus lent. **gpt-6.1-terra en
-            production sur Fly le 11/11/2026** (`AZURE_AI_INFERENCE_MODEL`, recherche produit
-            avec recherche web vérifiée). deepseek reste un point derrière, format de routine
-            compact essayé sans gain.
-      - [ ] Confirmer terra contre gpt-5.6-terra par 2 ou 3 runs chacun, et vérifier le chat
-            sur terra (l'éval ne le couvre pas).
+      - [x] Benchmark des modèles, 3 runs par modèle le 12/11/2026
+            (`docs/benchmarks/2026-11-12-modeles.pdf`, `2026-11-12-recherche-produit.pdf`) :
+            astra, sol, luna et gpt-6.1-terra à égalité sur l'analyse (4,21 à 4,33/5) ;
+            sol, terra et astra sans fiche ratée sur la recherche. **gpt-6.1-terra retenu
+            pour l'analyse et la recherche** (en production sur Fly depuis le 11/11) : deux
+            fois plus rapide que astra, sol et luna, moins cher que sol. gpt-5.6-terra et
+            deepseek derrière, format de routine compact essayé sans gain pour deepseek.
+      - [x] Jeu de test de la recherche produit (11/11/2026) : dataset `skincare/produits`
+            (15 noms tapés : produits précis, marque ou gamme seule, produits inventés),
+            `make eval-produits`, recherche web réelle sur un cache vide, vérifications
+            strictes (catégorie, nom, actifs attendus, sources). deepseek lit 7 fois moins de
+            jetons (4 résumés de pages contre les pages entières d'Azure), mais rédige une
+            fiche pour « crème nivea » au lieu de demander laquelle.
+      - [x] Cas corrigés le 12/11 sur Langfuse et dans le dépôt : « cicaplast » accepte
+            « ambigu » (Baume B5 et B5+ vendus côte à côte), « pas-de-pathologie » exige le
+            renvoi vers un dermatologue. Noms de runs à la seconde : deux runs lancés dans la
+            même minute se fusionnaient.
+      - [ ] Le chat n'est toujours pas mesuré sur terra (l'éval ne le couvre pas).
+      - [x] Un modèle par tâche (11/11/2026) : l'analyse prend le modèle du fournisseur
+            (`AZURE_AI_INFERENCE_MODEL` ou `OPENAI_MODEL`), `RESEARCH_MODEL` et `CHAT_MODEL`
+            en donnent un autre à la recherche et au chat, vides = le même (`LLM_PROVIDER`
+            reste commun). À ajouter à `.env.example`.
       - [ ] Recherche produit sur un modèle moins cher ou une base INCI (Open Beauty Facts),
-            quand le volume le justifiera : d'abord un jeu de test de la recherche, que
-            l'éval actuelle ne mesure pas (fiches figées).
+            quand le volume le justifiera, validée par `make eval-produits`.
+      - [ ] Le chat n'a pas de jeu de test : `CHAT_MODEL` se change sans mesure.
       - [x] Juge sur un déploiement distinct (`EVAL_JUDGE_MODEL`, 11/11/2026) :
             `claude-opus-5-5` sur la même ressource Foundry, appelé par l'API Anthropic
             (`AnthropicFoundry`, même clé). Jugé par le modèle testé, un changement de

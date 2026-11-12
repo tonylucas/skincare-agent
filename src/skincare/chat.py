@@ -258,9 +258,9 @@ def verified(proposals: list[Proposal], messages: list, owned: set[str]) -> list
     return list(kept.values())[:MAX_PROPOSED]
 
 
-def _tools(db: Account, llm, owned: set[str]) -> list:
-    """The agent's tools, bound to this request's account and model: kept out of the
-    graph's config, which the traces record. `ToolRuntime[dict]`: ag-ui hands the graph a
+def _tools(db: Account, llm, owned: set[str], research_llm) -> list:
+    """The agent's tools, bound to this request's account and models (`research_llm` writes
+    the product sheets): kept out of the graph's config, which the traces record. `ToolRuntime[dict]`: ag-ui hands the graph a
     dict as runtime context, which the bare `ToolRuntime` declares as None."""
 
     # The artifact is the sheet's name, out of the model's view: what propose_products
@@ -280,7 +280,7 @@ def _tools(db: Account, llm, owned: set[str]) -> list:
             runtime.config, emit_messages=False, emit_tool_calls=False
         )
         # The analysis's research: the shared cache first, else an online search.
-        info = await asyncio.to_thread(research_product, llm, db, name, config)
+        info = await asyncio.to_thread(research_product, research_llm, db, name, config)
         if isinstance(info, PendingProduct):
             status = "ambiguous" if info.category == "ambigu" else "not_found"
             return json.dumps({"status": status, "name": info.name}, ensure_ascii=False), None
@@ -339,7 +339,7 @@ async def _responses_api(request, handler):
     )
 
 
-def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis):
+def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis, research_llm):
     owned = owned_outside(db, version)
     # ponytail: the system text comes from Langfuse but the prompt/trace link is skipped
     # here. Linking requires chaining a PromptTemplate, which does not fit a message list.
@@ -348,7 +348,7 @@ def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis):
     )
     return create_agent(
         llm,
-        _tools(db, llm, {name for name, _ in owned}),
+        _tools(db, llm, {name for name, _ in owned}, research_llm),
         system_prompt=system,
         middleware=[
             CopilotKitMiddleware(),
@@ -447,10 +447,15 @@ def _config(db: Account, run_name: str) -> dict:
 
 
 async def answer(
-    db: Account, llm, version: RoutineVersion, analysis: Analysis, input: RunAgentInput
+    db: Account,
+    llm,
+    version: RoutineVersion,
+    analysis: Analysis,
+    input: RunAgentInput,
+    research_llm=None,
 ) -> AsyncIterator[BaseEvent]:
     """One question (the last message of `input`, already booked on the quota), answered
-    on the version's thread.
+    on the version's thread by `llm`; `research_llm` (else `llm`) writes the product sheets.
 
     A run that does not finish (a failure, a provider's refusal, a stop) keeps nothing:
     what it added to the thread is removed, and the message is given back.
@@ -460,7 +465,7 @@ async def answer(
     try:
         # Inside the try, so that a failure here also gives the message back. In a thread:
         # its Supabase and Langfuse calls are synchronous and would block every stream.
-        graph = await asyncio.to_thread(_graph, db, llm, version, analysis)
+        graph = await asyncio.to_thread(_graph, db, llm, version, analysis, research_llm or llm)
         state = await graph.aget_state(thread_config)
         before = {m.id for m in state.values.get("messages", [])}
         agent = LangGraphAGUIAgent(name="chat", graph=graph, config=_config(db, "chat-analyse"))

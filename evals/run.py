@@ -7,6 +7,13 @@ too many items miss their expectations, so a scheduled job fails visibly.
 The product sheets are frozen in each item (`sheets`): the research finds them in the
 cache and costs nothing, so a run measures the diagnosis, not the web search of the day.
 A product without a sheet is researched online, on purpose.
+
+Langfuse holds the cases: a failed trace becomes an item from its page ("Add to
+dataset"), with the symptoms retyped since the trace masks them. Item format:
+- input: `routine` ("*" every day, a day adds to it), `symptoms`, `profile`, and `sheets`,
+  the frozen product sheets by name (`key_ingredients`, `notes`);
+- expected_output: `score_min`, `score_max`, `mentions` (groups of words, one of each
+  group must appear), `absent` (words that must not). Accents and case are ignored.
 """
 
 from __future__ import annotations
@@ -23,7 +30,7 @@ from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
 from skincare.agent import ProductsUnclear, run_analysis
-from skincare.llm import get_llm
+from skincare.llm import get_llm, get_models
 from skincare.models import DayRoutine, ProductInfo, RoutineItem, RoutineVersion
 from skincare.models.common import DAYS, utc_now
 from tests.conftest import FakeDatabase
@@ -143,7 +150,8 @@ def verdict(prompt: str) -> Judgement | None:
     """
     model = os.getenv("EVAL_JUDGE_MODEL") or None
     if model is None or not model.startswith("claude-"):
-        return get_llm(model=model).with_structured_output(Judgement).invoke(prompt)
+        judge = get_llm(model, provider="azure")
+        return judge.with_structured_output(Judgement).invoke(prompt)
     claude = anthropic.AnthropicFoundry(
         api_key=os.environ["AZURE_AI_INFERENCE_API_KEY"],
         resource=urlparse(os.environ["AZURE_AI_INFERENCE_ENDPOINT"]).netloc.split(".")[0],
@@ -213,20 +221,22 @@ def prompt_versions() -> dict[str, str]:
 
 
 def main() -> None:
-    # From the model the agent will build, not from one variable: names the run whichever
-    # provider and variable chose it.
-    model = get_llm().model_name
+    # From the models the agent will build, not from one variable: names the run whichever
+    # provider and variables chose them.
+    models = get_models()
+    model = models.analysis.model_name
     result = (
         langfuse()
         .get_dataset(DATASET)
         .run_experiment(
             name="golden",
-            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M}",
+            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M:%S}",
             task=task,
             evaluators=[expectations, posture, judge],
             run_evaluators=[pass_rate],
             max_concurrency=8,  # each item is a few model calls: stay under the TPM quota
-            metadata={"model": model} | prompt_versions(),
+            metadata={"model": model, "research_model": models.research.model_name}
+            | prompt_versions(),
         )
     )
     tracing.flush()

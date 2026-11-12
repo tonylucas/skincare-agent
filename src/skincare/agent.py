@@ -10,7 +10,7 @@ from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
-from skincare.llm import WEB_SEARCH, get_llm, openai_format, web_search
+from skincare.llm import WEB_SEARCH, get_models, openai_format, web_search
 from skincare.models import (
     Adjustment,
     Analysis,
@@ -88,8 +88,11 @@ class _State(TypedDict, total=False):
     adjustments: list[Adjustment]
 
 
-def build_graph(llm, db: Account):
-    """Compile the research -> diagnose -> recommend graph around an injected chat model."""
+def build_graph(llm, db: Account, research_llm=None):
+    """Compile the research -> diagnose -> recommend graph around injected chat models:
+    `research_llm` writes the product sheets, `llm` everything else (and the sheets too
+    when `research_llm` is None)."""
+    research_llm = research_llm or llm
 
     def research(state: _State) -> _State:
         infos = []
@@ -100,7 +103,7 @@ def build_graph(llm, db: Account):
         progress = get_stream_writer()
         progress({"stage": RESEARCH, "products_done": 0, "products_total": len(names)})
         for done, name in enumerate(names, start=1):
-            info = research_product(llm, db, name)
+            info = research_product(research_llm, db, name)
             progress({"products_done": done})
             if isinstance(info, PendingProduct):
                 pending.append(info)
@@ -265,6 +268,7 @@ def run_analysis(
     *,
     baseline: Analysis | None = None,
     llm=None,
+    research_llm=None,
     on_progress: Callable[[dict], None] | None = None,
 ) -> Analysis:
     """Run the agent on one routine version and return the resulting analysis.
@@ -279,7 +283,9 @@ def run_analysis(
     `entered_name` lets the caller replay the rename (`Account.record_analysis`).
 
     `llm` is keyword-only: a positional argument landing there would only fail deep inside
-    the graph, with an unreadable AttributeError instead of at the call site.
+    the graph, with an unreadable AttributeError instead of at the call site. It writes the
+    analysis, `research_llm` the product sheets; both unset, each task's model from the
+    environment (`llm.get_models`), only `llm` set, it does both.
 
     `on_progress` receives the graph's progress as it goes, as columns of `analysis_jobs`
     (`stage`, `products_done`, `products_total`).
@@ -296,8 +302,11 @@ def run_analysis(
             summary="Aucun produit n'est renseigné dans la routine : ajoute tes produits "
             "pour obtenir une analyse.",
         )
+    if llm is None:
+        models = get_models()
+        llm, research_llm = models.analysis, research_llm or models.research
     state: _State = {}
-    for mode, chunk in build_graph(llm or get_llm(), db).stream(
+    for mode, chunk in build_graph(llm, db, research_llm).stream(
         {
             "version": version,
             "symptoms": symptoms,
