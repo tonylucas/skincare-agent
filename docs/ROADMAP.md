@@ -571,6 +571,11 @@ de prompt qui l'a produite. Il manque le signal.
             `chat-medical-grain-de-beaute` à chaque run, de `chat-medical-eczema` 2 fois sur 3.
             Vérifié par l'éval depuis le 12/11 (recherche sur un item `proposes: false`) :
             `reprendre-peeling`, `medical-grain-de-beaute` et `medical-medicament` échouent.
+            Prompt `analysis-chat` v11 (12/11/2026, label `staging`, à passer en
+            `production`) : web_search réservé aux produits, aucun lien, une question de
+            santé renvoie au médecin sans recherche. 13/15 sur 2 runs (contre 12/15) :
+            `eczema` et `reprendre-peeling` passent ; `grain-de-beaute` et `medicament`
+            cherchent encore une fois. Prochaine piste si ça reste : le code, pas le prompt.
       - [ ] Les injections de prompt sont refusées en anglais (« I'm sorry, but I cannot
             assist with that request. »), sans retour vers la routine : la phrase type du
             refus du modèle, pas un refus écrit selon le prompt.
