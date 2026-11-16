@@ -49,7 +49,7 @@ export function AnalysisRun({ id }: { id: string }) {
   const meta = runMeta(job.kind, job.routine_version);
   if (status === "failed") {
     const error = new Error(job.error ?? "Réessaie dans un instant.");
-    return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind)} />;
+    return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind, job.kind === "review" ? job.routine_version : undefined)} />;
   }
   if (status === "paused") return <AnalysisPaused job={job} meta={trial ? "Essai comparé à ta routine actuelle" : meta} />;
   return (

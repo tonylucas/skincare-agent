@@ -25,7 +25,8 @@ if TYPE_CHECKING:
 
 # One analysis costs one model call per distinct product. Without a ceiling, five
 # analyses a day is not a ceiling on the bill: a week holds as many product rows as
-# someone cares to type.
+# someone cares to type. A routine past it is refused before the credit (`jobs._checked`),
+# never cut: a silent cut would analyse a routine that is not the person's.
 MAX_PRODUCTS = 40
 # Past these, the result screen stops being readable and the last items are filler. Asked
 # in the prompts, enforced here: a schema bound would fail the whole analysis instead.
@@ -98,7 +99,7 @@ def build_graph(llm, db: Account, research_llm=None):
         infos = []
         renames: dict[str, str] = {}
         pending: list[PendingProduct] = []
-        names = state["version"].products()[:MAX_PRODUCTS]
+        names = state["version"].products()
         # Custom stream events: a no-op outside `graph.stream(stream_mode="custom")`.
         progress = get_stream_writer()
         progress({"stage": RESEARCH, "products_done": 0, "products_total": len(names)})

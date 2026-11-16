@@ -15,7 +15,7 @@ import openai
 from langchain_openai.chat_models.base import OpenAIRefusalError
 
 from skincare.account import Account, Refused
-from skincare.agent import ProductsUnclear, run_analysis
+from skincare.agent import MAX_PRODUCTS, ProductsUnclear, run_analysis
 from skincare.llm import REFUSAL_CODES, Models, paused
 from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
@@ -32,6 +32,9 @@ FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
 STALE_AFTER = timedelta(minutes=30)
 SUSPENDED = "Les analyses sont momentanément suspendues. Réessaie plus tard."
 EMPTY = "Ajoute au moins un produit actif à ta routine."
+NO_SYMPTOMS = "Décris d’abord ce que tu observes : l’analyse part de tes symptômes."
+TOO_MANY = f"L’analyse lit {MAX_PRODUCTS} produits au plus : désactive ou retire ceux en trop."
+UNCHANGED = "Cette routine est celle de ton analyse de départ : change au moins un produit pour la comparer."
 STALE = "Une analyse plus récente a été faite entre-temps."
 
 # Runs a function after the response: FastAPI's `BackgroundTasks.add_task` in the API.
@@ -61,7 +64,7 @@ def start(
         version = db.version(routine_version)
         if version is None:
             raise Refused(404, "Version introuvable.")
-    baseline = _checked(db, kind, set(version.products()))
+    baseline = _checked(db, kind, version)
     # The job before the quota: the database refuses a second running one, so a double
     # click or a second tab spends no credit.
     job = _claim(db, kind, version.version)
@@ -102,8 +105,17 @@ def resume(
     version = db.version(job.routine_version)
     if version is None:
         raise Refused(404, "Version introuvable.")
-    removed = {old for old, new in products.items() if new is None}
-    baseline = _checked(db, job.kind, set(version.products()) - removed)
+    # Checked on the week as the answers will leave it: a removal or a rename can bring a
+    # trial back to the routine that was blamed.
+    after = version.model_copy(deep=True)
+    for old, new in products.items():
+        if new is None:
+            for day in after.days.values():
+                day.morning = [item for item in day.morning if item.name != old]
+                day.evening = [item for item in day.evening if item.name != old]
+        else:
+            after.rename(old, new)
+    baseline = _checked(db, job.kind, after)
     # Claimed first: of two resumes racing, only one edits the version and runs.
     job = db.resume_job(job_id)
     if job is None:
@@ -124,13 +136,21 @@ def resume(
     return job
 
 
-def _checked(db: Account, kind: str, products: set[str]) -> Analysis | None:
+def _checked(db: Account, kind: str, version: RoutineVersion) -> Analysis | None:
     """What a start and a resume both refuse, before any job or credit; the baseline a
-    review is compared with."""
+    review is compared with. `version` is the week the run will read."""
+    products = version.products()
     # Checked before the quota: the app charges a credit for an analysis of nothing.
     if not products:
         raise Refused(422, EMPTY)
+    # Refused rather than cut: the agent would drop the rest without a word.
+    if len(products) > MAX_PRODUCTS:
+        raise Refused(422, TOO_MANY)
     if kind != "review":
+        note, _, concerns = db.context()
+        # Nothing observed: the model would fill the gap with symptoms of its own.
+        if not describe_symptoms(concerns, note):
+            raise Refused(422, NO_SYMPTOMS)
         return None
     baseline = db.review_baseline()
     if baseline is None:
@@ -139,6 +159,10 @@ def _checked(db: Account, kind: str, products: set[str]) -> Analysis | None:
             "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
             "routine est censée te sortir.",
         )
+    # A review of the very routine that was blamed would judge it as if it were new.
+    blamed = db.version(baseline.routine_version)
+    if version.version == baseline.routine_version or (blamed and blamed.days == version.days):
+        raise Refused(422, UNCHANGED)
     return baseline
 
 

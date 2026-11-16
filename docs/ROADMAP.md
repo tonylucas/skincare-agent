@@ -187,6 +187,15 @@ plutôt que sur une intuition.
       date de naissance déclarée une fois avec l'e-mail, non modifiable ; analyse, chat
       et données de santé refusés sans date d'adulte ; écran plein sans action sous 18
       ans. Reste : la date est déclarative.
+- [x] **Contrôles d'entrée restants côté serveur** (TAC-175, 16/11/2026) : `jobs._checked`
+      refuse en 422, avant la tâche et le crédit, une analyse de symptômes sans rien
+      d'observé, une routine de plus de 40 produits actifs (l'agent ne tronque plus en
+      silence) et l'évaluation d'une routine identique à celle de l'analyse de départ.
+      Au lancement comme à la reprise, sur la semaine telle que les réponses la laissent.
+      « Réessayer » après l'échec d'un essai relance cette version, plus la routine.
+      Dette : le front ignore la routine de départ et le plafond, donc un essai identique à
+      la routine de départ (mais pas à la routine actuelle) ou de plus de 40 produits est
+      enregistré puis refusé au lancement ; à envoyer calculé par l'API si ça arrive.
 
 ## Front V2 — Expo + NativeWind (en cours)
 

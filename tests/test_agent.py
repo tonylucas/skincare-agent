@@ -174,20 +174,6 @@ def test_an_unidentified_product_keeps_the_name_the_user_typed(db):
     assert version.days["monday"].active_names("morning") == ["renseigne"]
 
 
-def test_a_long_routine_is_capped_so_one_analysis_has_a_known_cost(db):
-    """Five analyses a day only caps the bill if one analysis has a ceiling of its own."""
-    many = RoutineVersion(
-        version=1,
-        days={"monday": DayRoutine(morning=[RoutineItem(name=f"produit{i}") for i in range(60)])},
-    )
-    llm = FakeLLM()
-
-    run_analysis(db, many, "rougeurs", llm=llm)
-
-    # One research call per product, then diagnose and recommend.
-    assert len(llm.prompts) == 40 + 2
-
-
 def test_a_review_judges_the_new_routine_without_blaming_it(db):
     """A routine that has not been followed yet cannot have caused anything: the review
     reuses the symptoms and the causes of the routine that was actually lived with."""

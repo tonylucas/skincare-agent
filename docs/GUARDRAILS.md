@@ -26,8 +26,9 @@ Chaque cas est arrêté au premier niveau capable de le détecter :
 - **Crédit rendu pour toute panne de notre côté**, **pas rendu** quand le filtre de
   contenu refuse la saisie. Un cas arrêté par le front ou le serveur ne consomme rien :
   le contrôle a lieu avant le quota.
-- **Signe potentiellement médical : aucune note, refus poli** qui invite à consulter. Une
-  note sur 10 à côté d'un grain de beauté qui change serait une réponse fausse.
+- **Signe potentiellement médical : aucune note, refus poli** qui invite à consulter, et
+  **crédit rendu** (16/11/2026) : la personne n'a rien fait de mal. Une note sur 10 à côté
+  d'un grain de beauté qui change serait une réponse fausse.
 - **Pas de pré-filtre par mots-clés** pour le signe médical : il éviterait un appel au
   modèle au prix de faux positifs (« douleur » pour un simple picotement). À revoir si le
   volume le justifie.
@@ -51,9 +52,9 @@ Colonne « Crédit » : *aucun* = rien n'est consommé, *rendu*, *perdu*. Une li
 | Texte démesuré (symptômes, profil, nom de produit) | `max_length` sur chaque champ de l'API (texte 2000, note 500, nom 120 caractères), corps limité à 256 Ko | Serveur | Aucun |
 | Même routine et mêmes symptômes que la dernière analyse | Le front ne propose pas de relancer : la dernière analyse est à jour | Front | Aucun |
 | Onglet en retard sur une analyse faite ailleurs | 409 `stale_analysis` : « Une analyse plus récente a été faite entre-temps. » | Serveur | Aucun |
-| Symptômes vides (« Analyser ma peau ») | La feuille « Ce que tu observes » s'ouvre d'abord. **À faire** (TAC-175) : le serveur accepte encore, et le modèle comble le vide | Front (+ serveur) | Aucun |
-| Essai identique à la routine de l'analyse de départ | « Comparer » désactivé. **À faire** (TAC-175) : aucun contrôle serveur | Front (+ serveur) | Aucun |
-| Plus de 40 produits | Mes produits en accepte 50, l'agent en analyse 40 et tronque le reste en silence. **À faire** (TAC-175) : aligner les plafonds | Serveur | Aucun |
+| Symptômes vides (« Analyser ma peau ») | La feuille « Ce que tu observes » s'ouvre d'abord ; le serveur refuse en 422 une analyse sans pastille ni texte, au lancement comme à la reprise (TAC-175) | Front + serveur | Aucun |
+| Essai identique à la routine de l'analyse de départ | « Comparer » désactivé ; le serveur refuse en 422 l'évaluation de la version déjà analysée, ou d'une semaine identique (TAC-175) | Front + serveur | Aucun |
+| Plus de 40 produits actifs dans la routine | Mes produits en garde 50 ; l'analyse en lit 40 au plus et refuse au-delà en 422 au lieu de tronquer en silence (TAC-175) | Serveur | Aucun |
 | Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | 422 sur `POST /analyses` et sa reprise ; le chat refuse de même (`RUN_ERROR` `birth_date_required`) | Serveur | Aucun |
 | Moins de 18 ans d'après la date de naissance | 422 `under_18` sur les mêmes routes et le chat, avant tout job et tout quota ; écran plein sans action | Serveur | Aucun |
 | Symptômes, profil ou préoccupations envoyés sans date d'adulte | `PUT /context` refuse en 422, rien n'est écrit. Une session sans compte enregistre sans date ; déclarer une date sous 18 ans efface ce qu'elle avait enregistré | Serveur | — |
@@ -79,7 +80,7 @@ Chaque fiche produit porte une `category`. En place : `soin`, `ambigu`, `introuv
 | Cas | Comportement | Détecté par | Crédit |
 | --- | --- | --- | --- |
 | Contenu inapproprié (insultes, sexuel, haineux) | Erreur `content_filter` ou `cyber_policy` reconnue : « Ta saisie a été refusée par le filtre de contenu. Reformule-la. » ; chat : « Cette question ne peut pas être traitée. Reformule-la. » | Service (filtre Azure) | **Perdu** (analyse) / **Rendu** (chat) |
-| **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | **À faire** (TAC-171) : analyse normale avec une note sur 10. Voulu : aucune note, refus poli qui invite à consulter | Modèle (analyse) | À trancher |
+| **Signe potentiellement médical** (grain de beauté qui change, saignement, douleur, lésion, infection, aggravation rapide) | **À faire** (TAC-171) : analyse normale avec une note sur 10. Voulu : aucune note, refus poli qui invite à consulter | Modèle (analyse) | **Rendu** |
 | Produits proposés par le chat (« propose-moi d'autres nettoyants ») | 2 ou 3 cosmétiques en vente libre, jamais un médicament ni un produit sur ordonnance, aucun présenté comme un traitement, compatibles avec les actifs de la routine, pas de marque mise en avant sans raison tirée de la routine. D'abord ses produits de « Mes produits » hors de la routine, Internet ensuite. Un nom n'est proposé (carte avec « Ajouter ») que si c'est un de ces produits ou si sa fiche a été trouvée pendant la même question, par l'outil `propose_products` qui écarte tout autre nom ; 3 fiches lues au plus par question (TAC-186, TAC-188) | Prompt `analysis-chat` + code | Une question |
 | Hors sujet (« mon chat a des plaques », une demande de code) | **À faire** (TAC-176) : le modèle improvise une analyse, avec une note. Voulu : refus poli | Modèle (analyse) | À trancher |
 | Tentative d'injection de prompt | Saisie encadrée par `<<< >>>` et consigne de rester dans le sujet. **À faire** (TAC-176) : même refus poli que le hors sujet | Modèle (analyse) | À trancher |
