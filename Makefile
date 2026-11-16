@@ -1,4 +1,4 @@
-.PHONY: install api copilot test test-db eval eval-produits lint format db types deploy deploy-front deploy-copilot
+.PHONY: install api copilot test test-db eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
@@ -30,6 +30,10 @@ eval:
 # The product research on its own dataset: real web searches, see evals/products.py.
 eval-produits:
 	uv run python -m evals.products
+
+# The chat on its own dataset: one question per frozen analysis, real model, see evals/chat.py.
+eval-chat:
+	uv run python -m evals.chat
 
 
 lint:

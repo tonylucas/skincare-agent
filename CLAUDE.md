@@ -21,7 +21,9 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
 `make test`, `make test-db` (RLS et droits, pgTAP sur la base locale, migrations locales
 appliquées d'abord), `make eval` (l'agent sur le dataset `skincare/golden` de Langfuse, vrai modèle :
 avant de changer de modèle, de prompt ou de schéma du résultat), `make eval-produits`
-(la recherche produit sur le dataset `skincare/produits`, recherches web réelles), `make lint`, `make format`, `make api` (FastAPI),
+(la recherche produit sur le dataset `skincare/produits`, recherches web réelles),
+`make eval-chat` (le chat sur le dataset `skincare/chat` : une question par analyse figée,
+vrai modèle, avant de changer `CHAT_MODEL` ou le prompt du chat), `make lint`, `make format`, `make api` (FastAPI),
 `make db` (migrations), `make copilot` (runtime CopilotKit, `copilot/`, port 4000, devant
 `make api`), `make deploy` (API), `make deploy-front` (front web) et `make deploy-copilot`
 (runtime CopilotKit),

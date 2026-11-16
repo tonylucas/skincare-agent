@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import asyncio
 
-from langfuse import Evaluation, RegressionError
+from langfuse import Evaluation
 
-from evals.run import MIN_PASS_RATE, fold, langfuse
+from evals.run import fold, gate, langfuse, rate, scored
 from skincare import tracing
 from skincare.agent import research_product
 from skincare.llm import get_models
@@ -39,6 +39,7 @@ def research(item) -> dict:
     return info.model_dump(mode="json", include={"category", "name", "key_ingredients", "sources"})
 
 
+@scored
 async def task(*, item, **_) -> dict:
     # In a thread: the SDK runs a sync task inline, the items one after the other.
     return await asyncio.to_thread(research, item)
@@ -47,6 +48,8 @@ async def task(*, item, **_) -> dict:
 def sheet(*, output, expected_output, **_) -> Evaluation:
     """Right category; for a sheet, the right product, its key ingredients and sources."""
     expected = expected_output or {}
+    if "error" in output:
+        return Evaluation(name="sheet", value=False, comment=output["error"])
     misses = []
     if output["category"] not in expected.get("category", ["soin"]):
         misses.append(f"catégorie « {output['category']} »")
@@ -67,8 +70,7 @@ def sheet(*, output, expected_output, **_) -> Evaluation:
 
 
 def pass_rate(*, item_results, **_) -> Evaluation:
-    passed = [all(e.value for e in r.evaluations if e.name == "sheet") for r in item_results]
-    return Evaluation(name="pass_rate", value=sum(passed) / max(len(passed), 1))
+    return rate(item_results, "sheet")
 
 
 def main() -> None:
@@ -86,13 +88,7 @@ def main() -> None:
             metadata={"research_model": model},
         )
     )
-    tracing.flush()
-    print(result.format())  # each item's detail is in Langfuse
-    rate = next(e.value for e in result.run_evaluations if e.name == "pass_rate")
-    if rate < MIN_PASS_RATE:
-        raise RegressionError(
-            result=result, metric="pass_rate", value=rate, threshold=MIN_PASS_RATE
-        )
+    gate(result)
 
 
 if __name__ == "__main__":
