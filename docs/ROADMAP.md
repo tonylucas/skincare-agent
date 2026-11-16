@@ -157,8 +157,8 @@ plutôt que sur une intuition.
 
 - [ ] **Tous les cas où une analyse ne peut pas aboutir normalement** : entrée vide ou
       démesurée, produit introuvable ou médicament, signe médical, mineur, contenu
-      inapproprié, pannes de service. Liste complète, décisions et ordre de mise en œuvre
-      dans [GUARDRAILS.md](GUARDRAILS.md). Principe : le front évite d'appeler l'agent pour
+      inapproprié, pannes de service. Comportement et décisions dans
+      [GUARDRAILS.md](GUARDRAILS.md), travail restant dans les cartes Notion `[Guardrails]`. Principe : le front évite d'appeler l'agent pour
       rien, le serveur refait les contrôles qui engagent le coût ou la loi.
 - [x] **Produit introuvable ou ambigu : analyse en pause** (TAC-181, 17/10/2026). La
       recherche classe chaque produit (`category`) ; au moins un `ambigu` ou
@@ -298,7 +298,7 @@ Règles déjà tranchées :
         (`describe_symptoms`, refait côté front dans `lib/concerns.ts` pour savoir si la
         dernière analyse est à jour) : prompts Langfuse inchangés. Migration poussée le
         16/10/2026 ; l'API doit être déployée avant le front. Reste : le refus pour signe
-        médical sur ce texte (étape 4 de GUARDRAILS.md, toujours à faire).
+        médical sur ce texte (TAC-171, toujours à faire).
   - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026, TAC-165,
         maquettes V2F-04 à 06) : l'évaluation d'un essai se termine sur « Adopter » ou
         « Abandonner l'essai », sans sélecteur de versions, bandeau ni retour (le geste et
@@ -481,7 +481,7 @@ Règles déjà tranchées :
         un job orphelin sans redémarrage du serveur ne passe « échoué » qu'à la relecture
         suivante (commentaire `ponytail:` dans `hooks/analysisJob.ts`).
   - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
-- [ ] *Plus tard* : refus pour signe médical (étape 4 de [GUARDRAILS.md](GUARDRAILS.md)),
+- [ ] *Plus tard* : refus pour signe médical (TAC-171),
       suggestions de produits à la saisie.
 
 ## Lot 2 — La boucle d'itération

@@ -142,7 +142,7 @@ plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs re
 
 ## Lien avec les garde-fous
 
-[GUARDRAILS.md](GUARDRAILS.md) ajoute deux champs au même schéma : `categorie` sur la
+Les garde-fous ([GUARDRAILS.md](GUARDRAILS.md), TAC-171 et TAC-174) ajoutent deux champs au même schéma : `categorie` sur la
 fiche produit et `refus` sur l'analyse. L'écran V2 « Refus : signe médical » fixe la
 forme de `refus` : un motif fermé (`signe_medical`, `mineur`, `hors_sujet`) qui choisit
 le titre et les boutons, et une phrase qui reprend ce que la personne a décrit (« Tu
