@@ -14,24 +14,26 @@ from hypothesis import strategies as st
 from skincare.product_cache import DISTINCTIVE, GENERIC, normalize, same_product, tokens
 
 # Words product names are made of: real ones, so matching and variants actually happen,
-# plus random ones for typos and brand names.
+# plus random ones for typos and unknown names.
 VOCABULARY = sorted(GENERIC | DISTINCTIVE) + [
     "cerave", "avene", "cicalfate", "sebiaclear", "skin1004", "centella", "spf", "50",
     "0,2", "0.2", "B5", "Crème", "Hydratante", "Sérum", "Éclat", "niacinamide",
 ]  # fmt: skip
-BRANDS = ["sebiaclear", "cicalfate", "toleriane", "effaclar", "centella"]
+# Product ranges within a brand (Sebiaclear is a range of SVR), the words typos hit.
+RANGES = ["sebiaclear", "cicalfate", "toleriane", "effaclar", "cicaplast"]
 
 
 @st.composite
 def typo(draw):
-    """A brand with one letter changed: close enough for the fuzzy word match."""
-    brand = draw(st.sampled_from(BRANDS))
-    at = draw(st.integers(0, len(brand) - 1))
-    return brand[:at] + draw(st.sampled_from("abcdefghijklmnopqrstuvwxyz")) + brand[at + 1 :]
+    """A range name with one letter changed: close enough for the fuzzy word match."""
+    range_name = draw(st.sampled_from(RANGES))
+    at = draw(st.integers(0, len(range_name) - 1))
+    letter = draw(st.sampled_from("abcdefghijklmnopqrstuvwxyz"))
+    return range_name[:at] + letter + range_name[at + 1 :]
 
 
 word = st.one_of(
-    st.sampled_from(VOCABULARY + BRANDS),
+    st.sampled_from(VOCABULARY + RANGES),
     typo(),
     st.text(alphabet="abcdefghijklmnopqrstuvwxyzéèàçôï0123456789", min_size=1, max_size=10),
 )
