@@ -12,11 +12,17 @@ from random import Random
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from skincare.product_cache import DISTINCTIVE, GENERIC, normalize, same_product, tokens
+from skincare.product_cache import (
+    GENERIC_WORDS,
+    VARIANT_WORDS,
+    comparable_words,
+    normalize,
+    same_product,
+)
 
 # Words product names are made of: real ones, so matching and variants actually happen,
 # plus random ones for typos and unknown names.
-VOCABULARY = sorted(GENERIC | DISTINCTIVE) + [
+VOCABULARY = sorted(GENERIC_WORDS | VARIANT_WORDS) + [
     "cerave", "avene", "cicalfate", "sebiaclear", "skin1004", "centella", "spf", "50",
     "0,2", "0.2", "B5", "Crème", "Hydratante", "Sérum", "Éclat", "niacinamide",
 ]  # fmt: skip
@@ -64,8 +70,8 @@ def test_same_product_is_symmetric(a: str, b: str) -> None:
 
 @given(name)
 def test_a_name_is_its_own_product_when_it_says_enough(a: str) -> None:
-    words = tokens(a)
-    assert same_product(a, a) == (len(words) >= 2 and not words <= GENERIC)
+    words = comparable_words(a)
+    assert same_product(a, a) == (len(words) >= 2 and not words <= GENERIC_WORDS)
 
 
 @given(name, name)

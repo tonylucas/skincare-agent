@@ -43,7 +43,7 @@ recherche de plus. L'analyse se met en pause et demande le nom complet (TAC-181)
    elles (un doublon ancien), la plus courte ; plusieurs différentes, aucune.
 3. aucune : l'agent cherche en ligne.
 
-**`same_product(a, b)`**, sur les mots (`tokens` : sans accents, décimales gardées
+**`same_product(a, b)`**, sur les mots (`comparable_words` : sans accents, décimales gardées
 « 0,2 » = « 0.2 », « SPF 50 » = « spf50 », mots vides retirés) :
 
 - **Inclusion** : chaque mot du nom le plus court se retrouve dans le plus long. Un mot de
