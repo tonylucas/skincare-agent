@@ -7,6 +7,7 @@ that must stay true for any spelling.
 from __future__ import annotations
 
 import unicodedata
+from random import Random
 
 from hypothesis import example, given
 from hypothesis import strategies as st
@@ -24,7 +25,7 @@ RANGES = ["sebiaclear", "cicalfate", "toleriane", "effaclar", "cicaplast"]
 
 
 @st.composite
-def typo(draw):
+def misspelled_ranges(draw: st.DrawFn) -> str:
     """A range name with one letter changed: close enough for the fuzzy word match."""
     range_name = draw(st.sampled_from(RANGES))
     at = draw(st.integers(0, len(range_name) - 1))
@@ -34,7 +35,7 @@ def typo(draw):
 
 word = st.one_of(
     st.sampled_from(VOCABULARY + RANGES),
-    typo(),
+    misspelled_ranges(),
     st.text(alphabet="abcdefghijklmnopqrstuvwxyzéèàçôï0123456789", min_size=1, max_size=10),
 )
 name = st.lists(word, min_size=1, max_size=6).map(" ".join)
@@ -42,12 +43,14 @@ separator = st.sampled_from([" ", "  ", " - ", ", ", " : ", " + "])
 
 
 @given(st.text())
-def test_normalize_is_idempotent(text):
+def test_normalize_is_idempotent(text: str) -> None:
     assert normalize(normalize(text)) == normalize(text)
 
 
 @given(st.lists(word, min_size=1, max_size=6), st.randoms(), separator)
-def test_normalize_ignores_word_order_and_punctuation(words, random, sep):
+def test_normalize_ignores_word_order_and_punctuation(
+    words: list[str], random: Random, sep: str
+) -> None:
     shuffled = words[:]
     random.shuffle(shuffled)
     assert normalize(" ".join(words)) == normalize(sep.join(shuffled))
@@ -55,18 +58,18 @@ def test_normalize_ignores_word_order_and_punctuation(words, random, sep):
 
 @given(name, name)
 @example("ampoule 0 eiaclear", "0 aclear eiacle")
-def test_same_product_is_symmetric(a, b):
+def test_same_product_is_symmetric(a: str, b: str) -> None:
     assert same_product(a, b) == same_product(b, a)
 
 
 @given(name)
-def test_a_name_is_its_own_product_when_it_says_enough(a):
+def test_a_name_is_its_own_product_when_it_says_enough(a: str) -> None:
     words = tokens(a)
     assert same_product(a, a) == (len(words) >= 2 and not words <= GENERIC)
 
 
 @given(name, name)
-def test_same_product_ignores_case_and_accents(a, b):
+def test_same_product_ignores_case_and_accents(a: str, b: str) -> None:
     plain = unicodedata.normalize("NFKD", b)
     plain = "".join(char for char in plain if not unicodedata.combining(char))
     assert same_product(a, b) == same_product(a.upper(), plain)
