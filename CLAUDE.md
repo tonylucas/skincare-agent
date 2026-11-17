@@ -105,5 +105,12 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   sur l'agent LangChain enveloppé en AG-UI, avec le checkpointer LangGraph comme historique.
   Ses composants sont web : le front reste web d'abord, et leur équivalent natif est
   `@copilotkit/react-native`, à brancher si l'app part un jour sur les stores.
+- **Noms parlants** : un nom dit ce que la chose est ou fait sans qu'on ait à lire son
+  corps. Une fonction qui agit porte un verbe (`fetch_user`), une qui renvoie une valeur ou
+  un générateur de test porte le nom de ce qu'elle renvoie (`comparable_words`,
+  `misspelled_ranges`). Pas d'abréviation ni de nom d'une lettre hors index de boucle, pas
+  de terme qui a déjà un autre sens dans le projet (« tokens » désigne ceux du modèle), un
+  booléen se lit comme une condition (`typo_tolerated`). Un mauvais nom se corrige au fil
+  des fichiers modifiés de toute façon, comme la traduction.
 - **Posture non médicale** : jamais de diagnostic, de pathologie ni de médicament ; le
   texte saisi par la personne est toujours encadré (`<<< >>>`, `[[[ ]]]`).
