@@ -184,10 +184,19 @@ def _same_word(a: str, b: str) -> bool:
 
 def same_product(a: str, b: str) -> bool:
     """Whether two names are the same product: every word of the shorter one is in the
-    longer one, it says enough, and the longer one adds nothing that makes a variant."""
+    longer one, it says enough, and the longer one adds nothing that makes a variant.
+
+    Two words of one name can both fuzzily match a single word of the other ("aclear" and
+    "eiacle" in "eiaclear"), so with as many words on each side the check runs both ways:
+    otherwise the answer would depend on the argument order and let a wrong merge through.
+    """
     short, long = sorted((tokens(a), tokens(b)), key=len)
     if len(short) < 2 or short <= GENERIC:
         return False
+    return _covers(short, long) and (len(short) < len(long) or _covers(long, short))
+
+
+def _covers(short: set[str], long: set[str]) -> bool:
     if not all(any(_same_word(word, other) for other in long) for word in short):
         return False
     extra = [word for word in long if not any(_same_word(word, other) for other in short)]

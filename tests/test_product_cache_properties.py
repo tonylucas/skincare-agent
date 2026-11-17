@@ -1,0 +1,70 @@
+"""Properties of the product name matching, checked on generated names.
+
+The example tests (test_product_cache.py) hold the real duplicates; these hold the rules
+that must stay true for any spelling.
+"""
+
+from __future__ import annotations
+
+import unicodedata
+
+from hypothesis import example, given
+from hypothesis import strategies as st
+
+from skincare.product_cache import DISTINCTIVE, GENERIC, normalize, same_product, tokens
+
+# Words product names are made of: real ones, so matching and variants actually happen,
+# plus random ones for typos and brand names.
+VOCABULARY = sorted(GENERIC | DISTINCTIVE) + [
+    "cerave", "avene", "cicalfate", "sebiaclear", "skin1004", "centella", "spf", "50",
+    "0,2", "0.2", "B5", "Crème", "Hydratante", "Sérum", "Éclat", "niacinamide",
+]  # fmt: skip
+BRANDS = ["sebiaclear", "cicalfate", "toleriane", "effaclar", "centella"]
+
+
+@st.composite
+def typo(draw):
+    """A brand with one letter changed: close enough for the fuzzy word match."""
+    brand = draw(st.sampled_from(BRANDS))
+    at = draw(st.integers(0, len(brand) - 1))
+    return brand[:at] + draw(st.sampled_from("abcdefghijklmnopqrstuvwxyz")) + brand[at + 1 :]
+
+
+word = st.one_of(
+    st.sampled_from(VOCABULARY + BRANDS),
+    typo(),
+    st.text(alphabet="abcdefghijklmnopqrstuvwxyzéèàçôï0123456789", min_size=1, max_size=10),
+)
+name = st.lists(word, min_size=1, max_size=6).map(" ".join)
+separator = st.sampled_from([" ", "  ", " - ", ", ", " : ", " + "])
+
+
+@given(st.text())
+def test_normalize_is_idempotent(text):
+    assert normalize(normalize(text)) == normalize(text)
+
+
+@given(st.lists(word, min_size=1, max_size=6), st.randoms(), separator)
+def test_normalize_ignores_word_order_and_punctuation(words, random, sep):
+    shuffled = words[:]
+    random.shuffle(shuffled)
+    assert normalize(" ".join(words)) == normalize(sep.join(shuffled))
+
+
+@given(name, name)
+@example("ampoule 0 eiaclear", "0 aclear eiacle")
+def test_same_product_is_symmetric(a, b):
+    assert same_product(a, b) == same_product(b, a)
+
+
+@given(name)
+def test_a_name_is_its_own_product_when_it_says_enough(a):
+    words = tokens(a)
+    assert same_product(a, a) == (len(words) >= 2 and not words <= GENERIC)
+
+
+@given(name, name)
+def test_same_product_ignores_case_and_accents(a, b):
+    plain = unicodedata.normalize("NFKD", b)
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    assert same_product(a, b) == same_product(a.upper(), plain)
