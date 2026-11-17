@@ -49,7 +49,7 @@ separator = st.sampled_from([" ", "  ", " - ", ", ", " : ", " + "])
 
 
 @given(st.text())
-def test_normalize_is_idempotent(text: str) -> None:
+def test_normalizing_twice_changes_nothing(text: str) -> None:
     assert normalize(normalize(text)) == normalize(text)
 
 
@@ -64,12 +64,12 @@ def test_normalize_ignores_word_order_and_punctuation(
 
 @given(name, name)
 @example("ampoule 0 eiaclear", "0 aclear eiacle")
-def test_same_product_is_symmetric(a: str, b: str) -> None:
+def test_same_product_ignores_argument_order(a: str, b: str) -> None:
     assert same_product(a, b) == same_product(b, a)
 
 
 @given(name)
-def test_a_name_is_its_own_product_when_it_says_enough(a: str) -> None:
+def test_a_name_matches_itself_unless_too_vague(a: str) -> None:
     words = comparable_words(a)
     assert same_product(a, a) == (len(words) >= 2 and not words <= GENERIC_WORDS)
 
