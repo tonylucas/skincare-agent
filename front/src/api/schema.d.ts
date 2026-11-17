@@ -381,6 +381,10 @@ export interface components {
             routine_version: number;
             /** Error */
             error: string | null;
+            /** Refusal */
+            refusal: "medical_sign" | null;
+            /** Refunded At */
+            refunded_at: string | null;
             /** Analysis Id */
             analysis_id: string | null;
             /**

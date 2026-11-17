@@ -2,9 +2,17 @@
 
 from typing import ClassVar
 
+import pytest
 from langchain_core.runnables import RunnableLambda
 
-from skincare.agent import Diagnosis, Recommendation, Review, run_analysis
+from skincare.agent import (
+    MAX_MEDICAL_SIGN,
+    Diagnosis,
+    MedicalSign,
+    Recommendation,
+    Review,
+    run_analysis,
+)
 from skincare.models import (
     Adjustment,
     Cause,
@@ -21,6 +29,7 @@ class FakeLLM:
     def __init__(self, score: int = 6):
         self.prompts: list[str] = []
         self.score = score
+        self.medical_sign = ""
 
     def with_structured_output(self, schema, **kwargs):
         return RunnableLambda(lambda value: self._answer(schema, value.to_string()))
@@ -30,7 +39,10 @@ class FakeLLM:
         if schema is ProductInfo:
             return ProductInfo(name="renseigne", key_ingredients=["niacinamide"], notes="ok")
         if schema is Diagnosis:
-            return Diagnosis(causes=[Cause(label="surdosage d'actifs", likelihood="probable")])
+            return Diagnosis(
+                causes=[Cause(label="surdosage d'actifs", likelihood="probable")],
+                medical_sign=self.medical_sign,
+            )
         verdict = {
             "score": self.score,
             "headline": "Trop de rétinol cette semaine.",
@@ -76,6 +88,25 @@ def test_run_analysis_returns_an_analysis_bound_to_the_version(db):
     # One research call per distinct product, then diagnose, then recommend.
     assert len(analysis.products) == 2
     assert len(llm.prompts) == 4
+
+
+def test_a_sign_for_a_doctor_stops_the_run_before_any_score(db):
+    llm = FakeLLM()
+    llm.medical_sign = "Tu décris un grain de beauté qui a changé de forme. " * 10
+    version = routine()
+
+    with pytest.raises(MedicalSign) as refused:
+        run_analysis(db, version, "grain de beauté qui change", llm=llm)
+
+    assert refused.value.sentence == llm.medical_sign.strip()[:MAX_MEDICAL_SIGN]
+    assert "grain" not in str(refused.value)  # health data stays out of the logs
+    assert len(llm.prompts) == 3  # two products, the diagnosis, and no recommendation
+
+
+def test_a_filler_in_the_refusal_field_is_no_refusal(db):
+    llm = FakeLLM()
+    llm.medical_sign = "RAS"
+    assert run_analysis(db, routine(), "rougeurs", llm=llm).score == 6
 
 
 def test_run_analysis_clamps_an_out_of_range_score(db):

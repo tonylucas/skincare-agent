@@ -390,8 +390,8 @@ class Database(Account):
     def finish_job(self, job_id: str, analysis_id: str) -> None:
         self._end_job(job_id, status="done", analysis_id=analysis_id)
 
-    def fail_job(self, job_id: str, error: str) -> None:
-        self._end_job(job_id, status="failed", error=error)
+    def fail_job(self, job_id: str, error: str, refusal: str | None = None) -> None:
+        self._end_job(job_id, status="failed", error=error, refusal=refusal)
 
     def _end_job(self, job_id: str, **fields) -> None:
         # Only a running job: a late end never overwrites one the sweep or stale check closed.

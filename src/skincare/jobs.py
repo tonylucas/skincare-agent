@@ -15,7 +15,7 @@ import openai
 from langchain_openai.chat_models.base import OpenAIRefusalError
 
 from skincare.account import Account, Refused
-from skincare.agent import MAX_PRODUCTS, ProductsUnclear, run_analysis
+from skincare.agent import MAX_PRODUCTS, MedicalSign, ProductsUnclear, run_analysis
 from skincare.llm import REFUSAL_CODES, Models, paused
 from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
@@ -191,9 +191,11 @@ def _claim(db: Account, kind: str, routine_version: int) -> AnalysisJob | None:
     return job
 
 
-def fail(db: Account, job_id: str, error: str, refund: bool = True) -> None:
+def fail(
+    db: Account, job_id: str, error: str, refund: bool = True, refusal: str | None = None
+) -> None:
     """Close a running job as failed; a failure on our side gives its credit back."""
-    db.fail_job(job_id, error)
+    db.fail_job(job_id, error, refusal)
     if refund:
         _refund(db, job_id)
 
@@ -214,7 +216,7 @@ def _failure(error: Exception) -> tuple[str, bool]:
     if isinstance(error, openai.RateLimitError):
         return SATURATED, True
     # A timeout is an APIConnectionError. A refusal of the model itself counts as an
-    # outage until the analysis has its own refusal (TAC-171).
+    # outage until off-topic questions have their own refusal (TAC-176).
     if isinstance(
         error, (openai.APIConnectionError, openai.InternalServerError, OpenAIRefusalError)
     ):
@@ -257,6 +259,12 @@ def run(
         # Inserts and targeted updates only: whatever was written during the run stays.
         saved = db.record_analysis(analysis)
         db.finish_job(job_id, saved)
+    except MedicalSign as sign:
+        # Not the person's fault, nor ours: no score, and the credit goes back (3 a day).
+        try:
+            fail(db, job_id, sign.sentence, refusal="medical_sign")
+        except Exception:
+            logger.exception("Impossible de clore l'analyse refusée.")
     except ProductsUnclear as unclear:
         try:
             db.pause_job(job_id, unclear.products)

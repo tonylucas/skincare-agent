@@ -28,6 +28,7 @@ class FakeLLM(ScriptedModel):
 
     during: object = None
     unclear: dict | None = None  # typed name -> the category the research answers for it
+    medical_sign: str = ""
     score: int = 6
 
     def with_structured_output(self, schema, **kwargs):
@@ -763,6 +764,20 @@ def test_a_request_the_schema_refuses_goes_to_sentry_without_its_input(client, d
     assert sent == ["Requête refusée par le schéma : /context body.symptoms (string_too_long)"]
     assert start_analysis(client, db, {"kind": "review"}).status_code == 422  # an action
     assert len(sent) == 1
+
+
+def test_a_sign_for_a_doctor_fails_the_analysis_with_its_refusal_and_gives_the_credit_back(
+    client, db, llm
+):
+    seed(db, "Cleanser")
+    llm.medical_sign = "Tu décris un grain de beauté qui a changé de forme."
+
+    assert start_analysis(client, db, {"kind": "symptoms"}).status_code == 202
+
+    job = db.jobs[0]
+    assert (job.status, job.refusal, job.error) == ("failed", "medical_sign", llm.medical_sign)
+    assert job.refunded_at is not None and db.used["analyses"] == 0
+    assert db.stored_analyses == {}  # no score, nothing a review could start from
 
 
 def test_an_unclear_product_pauses_the_analysis_before_the_diagnosis(client, db, llm):

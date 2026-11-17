@@ -47,8 +47,38 @@ class ProductsUnclear(Exception):
         self.products = products
 
 
+class MedicalSign(Exception):
+    """The symptoms point to a doctor, not to the routine: no score, no recommendation.
+
+    The sentence is health data written by the model: kept off the message, which ends up
+    in the logs."""
+
+    def __init__(self, sentence: str):
+        super().__init__("signe à montrer à un médecin")
+        self.sentence = sentence
+
+
+# A sentence for the refusal screen; the model's length limit, held here too.
+MAX_MEDICAL_SIGN = 200
+
+
 class Diagnosis(BaseModel):
     causes: list[Cause] = Field(default_factory=list)
+    medical_sign: str = Field(
+        "",
+        description="Vide dans presque tous les cas. À remplir seulement si les symptômes "
+        "décrits sont un signe à montrer à un médecin, qu'aucune routine cosmétique "
+        "n'explique : un grain de beauté ou une tache isolée qui change de forme, de couleur "
+        "ou de taille, ou qui saigne ; une plaie qui ne cicatrise pas depuis des semaines ; "
+        "de la fièvre ; une rougeur chaude et gonflée qui s'étend ; un visage ou des lèvres "
+        "qui gonflent brutalement ; une douleur forte. Alors une seule phrase de 20 mots au "
+        "plus, qui commence par « Tu décris » et reprend seulement ce que la personne "
+        "décrit : sans conseil (l'écran invite déjà à consulter), sans nommer de maladie ni "
+        "poser de diagnostic. Restent cosmétiques, champ vide : rougeurs, boutons même "
+        "blancs ou douloureux, poussée d'acné, bouton gratté qui a saigné, paupières un peu "
+        "gonflées au réveil, taches brunes qui foncent au soleil, peau qui tiraille, pique, "
+        "gratte ou chauffe après un soin.",
+    )
 
 
 class Recommendation(BaseModel):
@@ -82,6 +112,7 @@ class _State(TypedDict, total=False):
     renames: dict[str, str]
     pending: list[PendingProduct]
     causes: list[Cause]
+    medical_sign: str
     improvements: list[str]
     score: int
     headline: str
@@ -126,6 +157,10 @@ def build_graph(llm, db: Account, research_llm=None):
                 "profile": _profile_text(state.get("profile", "")),
             }
         )
+        sign = result.medical_sign.strip()
+        # A filler ("RAS", "Aucun") is an empty field, not a refusal: a real one is a sentence.
+        if len(sign.split()) >= 3:
+            return {"medical_sign": sign[:MAX_MEDICAL_SIGN]}
         return {"causes": result.causes[:MAX_CAUSES]}
 
     def review(state: _State) -> _State:
@@ -177,7 +212,12 @@ def build_graph(llm, db: Account, research_llm=None):
         ),
         {"review": "review", "diagnose": "diagnose", END: END},
     )
-    graph.add_edge("diagnose", "recommend")
+    # A sign to show a doctor gets no score: the recommendation is never asked for.
+    graph.add_conditional_edges(
+        "diagnose",
+        lambda state: END if state.get("medical_sign") else "recommend",
+        {"recommend": "recommend", END: END},
+    )
     graph.add_edge("recommend", END)
     graph.add_edge("review", END)
     return graph.compile()
@@ -292,7 +332,8 @@ def run_analysis(
     (`stage`, `products_done`, `products_total`).
 
     Raises `ProductsUnclear` when a product is ambiguous or not found: nothing is renamed,
-    the caller pauses the job until the person names it precisely.
+    the caller pauses the job until the person names it precisely. Raises `MedicalSign`
+    when the symptoms are for a doctor: nothing is renamed either.
     """
     if not version.products():
         return Analysis(
@@ -330,6 +371,8 @@ def run_analysis(
     tracing.flush()
     if state.get("pending"):
         raise ProductsUnclear(state["pending"])
+    if state.get("medical_sign"):
+        raise MedicalSign(state["medical_sign"])
     for written, canonical in state.get("renames", {}).items():
         version.rename(written, canonical)
     return Analysis(

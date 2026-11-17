@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator } from "react-native";
 
@@ -40,7 +40,10 @@ export default function Home() {
   const { analyses, versions } = routine.queries;
   const profile = useProfile();
   const reads = [analyses, profile, versions];
-  const [sheet, setSheet] = useState<{ hint?: string } | null>(null);
+  const [opened, setSheet] = useState<{ hint?: string } | null>(null);
+  // "Modifier mes symptômes" from a refusal lands here with the sheet open.
+  const { observe } = useLocalSearchParams<{ observe?: string }>();
+  const sheet = opened ?? (observe ? {} : null);
   const { data: job } = useLatestJob();
   const status = jobStatus(job);
   const { launch } = useLaunchAnalysis();
@@ -133,7 +136,11 @@ export default function Home() {
       ) : null}
       {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
       {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
-        <FailedAnalysis error={job.error} onRetry={analyse} />
+        job.refusal ? (
+          <FailedAnalysis error={job.error} label="Modifier mes symptômes" icon="doctor" onRetry={() => setSheet({})} />
+        ) : (
+          <FailedAnalysis error={job.error} onRetry={analyse} />
+        )
       ) : null}
       {latest ? (
         <>
@@ -155,7 +162,10 @@ export default function Home() {
       <ContextSheet
         visible={sheet !== null}
         hint={sheet?.hint}
-        onClose={() => setSheet(null)}
+        onClose={() => {
+          setSheet(null);
+          if (observe) router.setParams({ observe: undefined });
+        }}
         context={profile.data}
       />
     </Screen>
