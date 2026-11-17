@@ -169,6 +169,10 @@ plutôt que sur une intuition.
       abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
       Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
       jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
+- [x] **Rapprochement des noms de produits symétrique** (17/11/2026) : Hypothesis
+      (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
+      l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits
+      différents dans le cache partagé. L'inclusion se vérifie désormais dans les deux sens.
 - [x] **Pannes du modèle : message clair et crédit rendu** (TAC-172, 17/10/2026).
       `jobs.run` traduit chaque panne : 429 « Service saturé, réessaie dans une minute »,
       timeout, connexion ou 5xx « Service indisponible », `refusal` du modèle traité comme

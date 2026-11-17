@@ -54,6 +54,11 @@ recherche de plus. L'analyse se met en pause et demande le nom complet (TAC-181)
 - **Rien de distinctif en plus** : les mots que seul le nom long contient ne portent ni
   chiffre (SPF 30 ou 50, 0,2 % ou 1 %, B5) ni variante connue (teinté, riche, légère,
   nuit, yeux, corps…). « Effaclar Mat » n'est pas « Effaclar Mat Teinté ».
+- **Symétrie** : à nombre de mots égal, l'inclusion se vérifie dans les deux sens. Sinon
+  deux mots d'un nom pouvaient tomber sur le même mot de l'autre (« aclear » et « eiacle »
+  dans « eiaclear ») et la réponse dépendait de l'ordre des arguments. Les propriétés
+  (symétrie, insensibilité à la casse, aux accents et à l'ordre des mots) sont vérifiées
+  sur des noms générés par Hypothesis (`tests/test_product_cache_properties.py`).
 
 **Contrôle à l'écriture** : avant d'enregistrer une fiche trouvée, son nom trouvé passe
 par la même résolution. Si la fiche existe déjà, rien n'est inséré : un alias de plus, et

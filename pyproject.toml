@@ -53,6 +53,7 @@ known-third-party = ["supabase"]
 dev = [
     "anthropic>=0.125.0",
     "httpx>=0.28.1",
+    "hypothesis>=6.170.15",
     "pytest>=9.1.1",
     "ruff>=0.16.8",
 ]
