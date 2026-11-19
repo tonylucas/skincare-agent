@@ -39,7 +39,10 @@ eval-chat:
 lint:
 	uv run ruff check .
 
+# Lint fixes first (unused imports removed, imports sorted per [tool.ruff.lint.isort]),
+# then the layout. Only safe fixes: the unsafe ones change behavior.
 format:
+	uv run ruff check --fix .
 	uv run ruff format .
 
 db:
