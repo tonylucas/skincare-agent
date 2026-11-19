@@ -120,6 +120,13 @@ plutôt que sur une intuition.
             liste pas tout avec une clé de projet.
 - [x] **Tests sur la CI** (27/09/2026) : `.github/workflows/tests.yml`, back (ruff, pytest)
       et front (typecheck, lint, jest) à chaque PR et sur `main`.
+- [x] **Checks avant que Claude rende la main** (19/11/2026) : hook `Stop` de Claude
+      Code (`.claude/hooks/checks-before-stop.sh`), mêmes checks que la CI sur la partie
+      que la branche modifie (≈ 10 s back, 15 s front). Un échec renvoie la sortie à
+      Claude, qui corrige ; au second arrêt, il passe pour ne pas boucler. Reste : une
+      recette `.claude/skills/verify/SKILL.md` pour `/verify` (lancer l'API, le runtime
+      CopilotKit et le front, parcourir les parcours clés), et un `REVIEW.md` pour
+      `/code-review`.
 - [x] **Recherche web réelle des produits** (27/09/2026) : le modèle passe de Chat
       Completions à la Responses API (`AzureAIOpenAIApiChatModel`, `store=False` : rien
       n'est conservé chez Azure), et le nœud `research` lie l'outil `web_search`

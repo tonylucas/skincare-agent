@@ -29,7 +29,9 @@ vrai modèle, avant de changer `CHAT_MODEL` ou le prompt du chat), `make lint`, 
 (runtime CopilotKit),
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
 tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
-`uv run`.
+`uv run`. Un hook `Stop` (`.claude/hooks/checks-before-stop.sh`) lance lint et tests
+sur ce que la branche modifie avant de rendre la main : un échec se corrige, il ne se
+contourne pas.
 
 Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run typecheck`,
 `npm run lint`, `npm test` (jest-expo), `npm run export:web`. Dépendances Expo ajoutées
