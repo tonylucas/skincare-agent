@@ -27,9 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Pinned: "latest" asks the GitHub API without a token and fails on its rate limit.
+      # Raise it on purpose, like any dependency.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.2.0
       - uses: astral-sh/setup-uv@v10.2.0
         with:
           enable-cache: true
