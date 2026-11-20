@@ -30,6 +30,18 @@ test("a product added to the routine is still there after a reload", async ({ pa
   await expect(page.getByText("Gel nettoyant doux")).toBeVisible();
 });
 
+test("a routine saved once something is observed offers the analysis right away", async ({ page }) => {
+  const member = await createMember();
+  await callApi(member, "PUT", "/context", { symptoms: "Peau qui tiraille le soir." });
+  await openAs(page, member, "/routine");
+  await page.getByRole("button", { name: "Ajouter mes produits du matin" }).click();
+  await page.getByLabel("Nom du produit").fill("Gel nettoyant doux");
+  await page.getByRole("dialog").getByRole("button", { name: "Ajouter au matin" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+
+  await expect(page.getByRole("dialog", { name: "Routine enregistrée" })).toBeVisible();
+});
+
 test("an analysis shows its result and spends one of the day's analyses", async ({ page }) => {
   const member = await createMember();
   await callApi(member, "PUT", "/context", { symptoms: "Peau qui tiraille le soir." });

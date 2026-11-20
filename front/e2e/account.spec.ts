@@ -21,9 +21,10 @@ async function fillAsVisitor(page: Page) {
   await page.getByRole("textbox", { name: "Profil de peau · facultatif" }).fill("Peau sèche, rougit au froid");
   await page.getByRole("checkbox").click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  // The routine tab's offer to analyse, held since its save, shows once something is observed.
-  await page.getByRole("dialog", { name: "Routine enregistrée" }).getByRole("button", { name: "Plus tard" }).click();
   await expect(page.getByRole("button", { name: "Modifier : Ce que tu observes" })).toBeVisible();
+  // The routine was saved before anything was observed: its offer to analyse is not
+  // held for later, to pop over Ma peau now.
+  await expect(page.getByRole("dialog", { name: "Routine enregistrée" })).toHaveCount(0);
 }
 
 test("a visitor creates an account and keeps everything entered before", async ({ page }) => {
@@ -54,7 +55,11 @@ test("a visitor creates an account and keeps everything entered before", async (
   await page.getByRole("button", { name: "Modifier : Ce que tu observes" }).click();
   await expect(page.getByRole("textbox", { name: "Autre chose à ajouter ?" })).toHaveValue("Peau qui tiraille le soir.");
   await expect(page.getByRole("textbox", { name: "Profil de peau · facultatif" })).toHaveValue("Peau sèche, rougit au froid");
-  // Leaves the sheet; the reloaded app reads all of it back from the account.
+  // A long sheet keeps its head, and « Fermer », on a phone screen.
+  const close = page.getByRole("dialog", { name: "Modifier ce que tu observes" }).getByRole("button", { name: "Fermer" });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.click();
+  // The reloaded app reads all of it back from the account.
   await page.reload();
   await page.getByRole("tab", { name: "Routine" }).click();
   await expect(page.getByText("Gel nettoyant doux")).toBeVisible();
