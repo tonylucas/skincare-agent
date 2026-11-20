@@ -70,8 +70,9 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   `SUPABASE_SECRET_KEY`, qui n'existe que côté serveur, jamais dans un front. La RLS
   reste la frontière : pas de filtre `user_id` côté application pour la sécurité.
   Nouvelle migration avec `supabase migration new`, poussée avec
-  `supabase db push --yes </dev/null`, vérifiée en direct (`supabase db query --linked`
-  dans `begin … rollback`) puis `supabase db advisors --linked`. Une table, une vue ou
+  `supabase db push --remote --yes </dev/null`, vérifiée en direct (`supabase db query --remote
+  --read-only`) puis `supabase db advisors --remote`. Sans `--remote`, la CLI vise
+  désormais la base locale. Une table, une vue ou
   une fonction nouvelle passe par `supabase/tests/database/rls.test.sql` (`make test-db`).
   **Droits explicites dans chaque migration** : à partir du 30/10/2026, une nouvelle table
   n'a plus aucun droit par défaut ([annonce](https://github.com/orgs/supabase/discussions/45329)).

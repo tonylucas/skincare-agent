@@ -46,7 +46,7 @@ format:
 	uv run ruff format .
 
 db:
-	supabase db push
+	supabase db push --remote
 
 # The front's TypeScript types, generated rather than written: the API's from its OpenAPI
 # schema (exported without a running server), the tables' from the linked Supabase project.
