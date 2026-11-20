@@ -25,8 +25,9 @@ avant de changer de modèle, de prompt ou de schéma du résultat), `make eval-p
 `make eval-chat` (le chat sur le dataset `skincare/chat` : une question par analyse figée,
 vrai modèle, avant de changer `CHAT_MODEL` ou le prompt du chat), `make lint`, `make format`, `make api` (FastAPI),
 `make db` (migrations), `make copilot` (runtime CopilotKit, `copilot/`, port 4000, devant
-`make api`), `make deploy` (API), `make deploy-front` (front web) et `make deploy-copilot`
-(runtime CopilotKit),
+`make api`). Mise en production : `gh release create vX.Y.Z --target main --generate-notes`
+(`deploy.yml`, numéro de version selon le README, « Mettre en production ») ;
+`make deploy`, `make deploy-front` et `make deploy-copilot` ne servent qu'en secours.
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
 tout changement des modèles, de l'API ou du schéma SQL). Python toujours via
 `uv run`. Un hook `Stop` (`.claude/hooks/checks-before-stop.sh`) lance lint et tests

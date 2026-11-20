@@ -184,6 +184,13 @@ plutôt que sur une intuition.
 - [x] **Déployer** : Fly.io, https://skincare-agent.fly.dev, une machine à Paris, 512 Mo.
       Streamlit tel quel — ne pas réécrire l'UI pour obtenir cinq utilisateurs, la
       réécrire quand ces cinq-là diront que c'est l'UI le problème.
+- [x] **Déploiement par release** (20/11/2026) : `gh release create vX.Y.Z` lance
+      `deploy.yml`, qui exige le commit sur `main` avec sa CI verte, puis migrations, API,
+      runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (README,
+      « Mettre en production »).
+- [ ] **Configurer l'environnement GitHub `production`** : tags `v*` seulement, secrets
+      `FLY_API_TOKEN` (`fly tokens create org`) et `SUPABASE_DB_URL` (session pooler),
+      puis publier `v1.0.0` et vérifier le premier déploiement de bout en bout.
 - [ ] **Site URL Supabase** : voir « Après l'hébergement du front » (Front V2).
 - [ ] **Domaine à soi** (facultatif) : `fly certs add` sur un sous-domaine de
       `tony-lucas.com`.

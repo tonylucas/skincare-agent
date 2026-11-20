@@ -62,9 +62,10 @@ types:
 	supabase gen types typescript --linked --schema public > front/src/lib/database.types.ts
 
 # One machine: a second one doubles the bill without adding anything a single user
-# notices at this traffic.
+# notices at this traffic. RELEASE (the version tag, set by deploy.yml) tags Sentry errors
+# and Langfuse traces: both SDKs read these variables on their own.
 deploy:
-	fly deploy --ha=false
+	fly deploy --ha=false $(if $(RELEASE),--env SENTRY_RELEASE=$(RELEASE) --env LANGFUSE_RELEASE=$(RELEASE))
 
 # The web front, its own Fly app (front/fly.toml): the EXPO_PUBLIC_* are baked in at build.
 deploy-front:

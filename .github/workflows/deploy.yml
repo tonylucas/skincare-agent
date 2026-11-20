@@ -1,0 +1,69 @@
+# Production deploy on a version tag (vX.Y.Z, usually from `gh release create`). Runs no
+# test of its own: the tagged commit must be on main with its CI already green there
+# (tests.yml and e2e.yml run on every push to main). Then: migrations, API, CopilotKit
+# runtime, web front, in that order. See "Déploiement" in the README.
+name: deploy
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+# One deploy at a time, never cancelled halfway (a migration or a Fly release cut short).
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tagged commit is on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME ne pointe pas sur un commit de main."; exit 1; }
+
+      # The jobs of tests.yml (back, db, front) and e2e.yml (e2e) on this very commit. Not
+      # finished yet: this fails, re-run it once they are green (no waiting loop).
+      - name: CI green on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | "\(.name)=\(.conclusion)"')
+          for job in back db front e2e; do
+            echo "$runs" | grep -qx "$job=success" \
+              || { echo "::error::CI pas verte sur ce commit : job $job ($(echo "$runs" | grep "^$job=" || echo absent))."; exit 1; }
+          done
+
+      # Pinned: "latest" asks the GitHub API without a token and fails on its rate limit.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+      # Session pooler URL (IPv4: GitHub runners have no IPv6 to reach the direct host).
+      - name: Migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --remote="$SUPABASE_DB_URL" --yes </dev/null
+
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+      - name: API
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: make deploy RELEASE="$GITHUB_REF_NAME"
+      - name: CopilotKit runtime
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: make deploy-copilot
+      - name: Web front
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: make deploy-front
