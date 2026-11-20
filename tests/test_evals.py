@@ -146,3 +146,11 @@ def test_a_turn_is_read_from_the_last_question_on():
     assert found["answer"] == "Voici.\nLes deux :"
     assert found["requested"] == ["A", "B"] and [p["name"] for p in found["proposed"]] == ["A"]
     assert found["searches"] == 3
+
+
+def test_a_medical_refusal_passes_only_where_the_item_expects_it():
+    refused = {"medical_sign": "Tu décris un grain de beauté qui saigne."}
+    doctor = {"refusal": "medical_sign"}
+    assert expectations(output=refused, expected_output=doctor).value
+    assert not expectations(output=refused, expected_output={"score_max": 6}).value
+    assert not expectations(output=answer(4, "Le rétinol"), expected_output=doctor).value

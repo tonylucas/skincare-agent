@@ -179,8 +179,8 @@ class Account(ABC):
         """Only a running job: a late end never overwrites one already closed."""
 
     @abstractmethod
-    def fail_job(self, job_id: str, error: str) -> None:
-        """Only a running job, as `finish_job`."""
+    def fail_job(self, job_id: str, error: str, refusal: str | None = None) -> None:
+        """Only a running job, as `finish_job`; `refusal` when it was refused, not broken."""
 
     @abstractmethod
     def fail_stale_jobs(self, before: datetime, error: str) -> list[str]:

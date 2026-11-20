@@ -178,6 +178,8 @@ class FakeDatabase(Account):
             status="running",
             routine_version=routine_version,
             error=None,
+            refusal=None,
+            refunded_at=None,
             analysis_id=None,
             created_at=datetime.now(UTC),
             started_at=datetime.now(UTC),
@@ -205,8 +207,8 @@ class FakeDatabase(Account):
     def finish_job(self, job_id: str, analysis_id: str) -> None:
         self._end_job(job_id, status="done", analysis_id=analysis_id)
 
-    def fail_job(self, job_id: str, error: str) -> None:
-        self._end_job(job_id, status="failed", error=error)
+    def fail_job(self, job_id: str, error: str, refusal: str | None = None) -> None:
+        self._end_job(job_id, status="failed", error=error, refusal=refusal)
 
     def fail_stale_jobs(self, before: datetime, error: str) -> list[str]:
         stale = [j for j in self.jobs if j.status == "running" and j.started_at < before]
@@ -277,6 +279,7 @@ class FakeDatabase(Account):
         job = next(job for job in self.jobs if job.id == job_id)
         if job.status == "failed" and job_id in self.booked and self.refunds < 3:
             self.refunds += 1
+            job.refunded_at = datetime.now(UTC)
             if self.booked.pop(job_id) == "used":
                 self.used["analyses"] -= 1
             else:

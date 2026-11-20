@@ -142,13 +142,13 @@ plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs re
 
 ## Lien avec les garde-fous
 
-Les garde-fous ([GUARDRAILS.md](GUARDRAILS.md), TAC-171 et TAC-174) ajoutent deux champs au même schéma : `categorie` sur la
-fiche produit et `refus` sur l'analyse. L'écran V2 « Refus : signe médical » fixe la
-forme de `refus` : un motif fermé (`signe_medical`, `mineur`, `hors_sujet`) qui choisit
-le titre et les boutons, et une phrase qui reprend ce que la personne a décrit (« Tu
-décris un grain de beauté qui a changé de forme »). Les faire dans la foulée évite de réécrire et de
-republier les mêmes prompts deux fois ; les faire dans le même commit mélangerait deux
-sujets.
+Les garde-fous ([GUARDRAILS.md](GUARDRAILS.md)) passent par le même schéma : `category`
+sur la fiche produit (TAC-181, puis TAC-174), et `medical_sign` sur le diagnostic
+(TAC-171). Un refus n'est **pas** un résultat : sans note, il ne doit devenir ni la
+dernière analyse ni le point de départ d'un essai. Il reste sur la tâche
+(`analysis_jobs.refusal`, la phrase dans `error`), dont l'échec rend le crédit. Le hors
+sujet (TAC-176) prendra le même chemin avec un autre motif ; l'âge ne se lit que sur la
+date de naissance (TAC-173).
 
 ## Questions ouvertes
 

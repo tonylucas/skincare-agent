@@ -208,6 +208,26 @@ plutôt que sur une intuition.
       la routine de départ (mais pas à la routine actuelle) ou de plus de 40 produits est
       enregistré puis refusé au lancement ; à envoyer calculé par l'API si ça arrive.
 
+- [x] **Signe à montrer à un médecin : refus poli, crédit rendu** (TAC-171, 17/11/2026).
+      Le diagnostic remplit `medical_sign` (grain de beauté qui change, saignement, plaie
+      qui ne cicatrise pas, fièvre, pus, gonflement…), une phrase « Tu décris… » sans
+      nom de maladie ; la recommandation n'est pas demandée et rien n'est enregistré
+      comme analyse, pour qu'un refus ne devienne jamais la dernière analyse ni la base
+      d'un essai. La tâche échoue avec `analysis_jobs.refusal = 'medical_sign'` et le
+      crédit est rendu (plafond de 3 par jour : l'écran ne dit « pas décomptée » que si
+      `refunded_at` est rempli). Écran V2-Refus-medical, « Modifier mes symptômes » ouvre
+      la feuille de Ma peau. La description du champ suffit, prompt inchangé : déclencheurs
+      qualifiés (grain de beauté ou tache isolée qui change ou saigne, plaie qui ne
+      cicatrise pas, fièvre, gonflement brutal) et contre-exemples cosmétiques (bouton
+      blanc, bouton gratté qui saigne, paupières gonflées au réveil, taches qui foncent au
+      soleil). Vérifié par de vrais appels : 17 cas × 3 puis 9 formulations jamais vues × 2,
+      sans faux refus ; `make eval` 8/8 (`golden-signe-medical` attend maintenant le refus).
+      Un remplissage de moins de 3 mots (« RAS ») n'est pas un refus. Écart avec la carte :
+      le refus vit sur la tâche, pas dans le résultat stocké.
+      Dette : la phrase du refus (donnée de santé reformulée) est dans `analysis_jobs.error`,
+      supprimée avec le compte mais absente de l'export, qui ne reprend pas les tâches.
+      À trancher : une tache brune isolée « plus foncée qu'avant » reçoit une note.
+
 ## Front V2 — Expo + NativeWind (en cours)
 
 Le vrai front remplace Streamlit (supprimé du dépôt le 26/09/2026), d'après la page V2 des
@@ -318,7 +338,7 @@ Règles déjà tranchées :
         (`describe_symptoms`, refait côté front dans `lib/concerns.ts` pour savoir si la
         dernière analyse est à jour) : prompts Langfuse inchangés. Migration poussée le
         16/10/2026 ; l'API doit être déployée avant le front. Reste : le refus pour signe
-        médical sur ce texte (TAC-171, toujours à faire).
+        médical sur ce texte (TAC-171, fait le 17/11/2026).
   - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026, TAC-165,
         maquettes V2F-04 à 06) : l'évaluation d'un essai se termine sur « Adopter » ou
         « Abandonner l'essai », sans sélecteur de versions, bandeau ni retour (le geste et
@@ -501,8 +521,8 @@ Règles déjà tranchées :
         un job orphelin sans redémarrage du serveur ne passe « échoué » qu'à la relecture
         suivante (commentaire `ponytail:` dans `hooks/analysisJob.ts`).
   - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
-- [ ] *Plus tard* : refus pour signe médical (TAC-171),
-      suggestions de produits à la saisie.
+- [x] Refus pour signe médical (TAC-171, 17/11/2026) : voir « Garde-fous de l'analyse ».
+- [ ] *Plus tard* : suggestions de produits à la saisie.
 
 ## Lot 2 — La boucle d'itération
 

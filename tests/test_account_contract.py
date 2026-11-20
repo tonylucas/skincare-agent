@@ -122,6 +122,19 @@ def running(account) -> str:
 # -- jobs ------------------------------------------------------------------------------
 
 
+def test_a_job_fails_with_its_refusal_and_shows_when_its_credit_went_back(account):
+    account.insert_version(week("Nivea"), trial=False)
+    job = account.start_job("symptoms", 1)
+    assert account.consume("analyses") == "ok"
+
+    account.fail_job(job.id, "Tu décris un grain de beauté qui change.", "medical_sign")
+    account.refund(job.id)
+
+    failed = account.job(job.id)
+    assert (failed.status, failed.refusal) == ("failed", "medical_sign")
+    assert failed.refunded_at is not None
+
+
 def test_an_account_holds_one_running_or_paused_job(account):
     job_id = running(account)
     assert account.start_job("symptoms", 1) is None

@@ -24,6 +24,8 @@ const job: AnalysisJob = {
   status: "paused",
   routine_version: 24,
   error: null,
+  refusal: null,
+  refunded_at: null,
   analysis_id: null,
   created_at: "2026-10-17T10:00:00Z",
   started_at: "2026-10-17T10:00:00Z",
