@@ -5,3 +5,8 @@ __pycache__/
 .pytest_cache/
 *.sqlite
 .hypothesis/
+
+# Proof screenshots and videos for PRs (playwright-cli): never committed
+/tmp/
+# playwright-cli session snapshots
+.playwright-cli/

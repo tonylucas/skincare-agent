@@ -38,6 +38,27 @@ Front, dans `front/`, avec npm : `npm run web` (Expo web, port 8081), `npm run t
 avec `npx expo install`. Rien de web seul sans équivalent natif (pas de `window`,
 `document` ni `localStorage` directs), sauf le chat CopilotKit (voir les règles du projet).
 
+`make e2e` : les parcours Playwright de bout en bout (front web → API → Supabase local),
+faux modèle (`LLM_PROVIDER=fake`), sans secret ni réseau externe. Avant d'ouvrir une PR qui
+touche `front/`, `src/` ou `supabase/` ; trop lent pour le hook `Stop`.
+
+## Preuve d'un changement : l'observer, pas le raisonner
+
+Un changement se prouve en le regardant tourner, pas en expliquant pourquoi il devrait
+marcher.
+
+- **Toujours en mode mobile** : c'est une app mobile, même servie en web pour l'instant.
+  Les E2E, les vérifications et les captures se font dans une fenêtre de téléphone
+  (viewport, `isMobile`, tactile), jamais en fenêtre de bureau.
+- **Changement d'UI** : le vérifier et prendre les captures de preuve avec `playwright-cli`,
+  sur la pile locale. Les fichiers vont dans `./tmp/pr-screenshots/` (ignoré par git).
+- **Captures jointes à la PR** avec `gh pr create --attach` ou `gh pr comment --attach`,
+  dans une section « Preuve ». Changement d'API sans écran : une vraie requête et sa
+  réponse, en texte.
+- **Jamais** de fichier PNG ou MP4 commité, ni de Gist pour héberger des images.
+- **E2E sans `sleep` ni retry** : attendre un état visible, pas une durée. Un test instable
+  dont on ne trouve pas la cause est supprimé, la raison notée dans la ROADMAP.
+
 ## Tâches Notion
 
 Un changement lié à une tâche Notion (identifiant `TAC-<n>`, base « Skincare AI ») :
