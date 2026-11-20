@@ -150,11 +150,19 @@ plutôt que sur une intuition.
       - [ ] Le chat (CopilotKit et son runtime `copilot/`) en E2E.
       - [ ] Le renvoi du lien de confirmation et « Modifier l'adresse » de
             `link-account`, l'abandon d'un essai depuis son évaluation.
-      - [ ] La feuille « Routine enregistrée », gardée depuis l'enregistrement de la
-            routine, s'ouvre sur Ma peau dès que les symptômes sont enregistrés : à
-            trancher (le parcours sans compte la ferme par « Plus tard »).
-      - [ ] Le bouton « Fermer » de la feuille « Modifier ce que tu observes » sort de
-            l'écran sur un Pixel 7 une fois la feuille défilée.
+      - [x] La feuille « Routine enregistrée » ne s'ouvre plus sur Ma peau après coup
+            (TAC-196, 20/11/2026) : l'offre se décide à l'enregistrement de la routine,
+            jamais plus tard. Un E2E vérifie qu'elle s'ouvre si quelque chose est déjà
+            observé, et pas sinon.
+      - [x] Une feuille n'est plus plus haute que l'écran (TAC-196, 20/11/2026) : `Sheet`
+            garde son en-tête et « Fermer » en vue, le contenu défile. L'E2E vérifie
+            « Fermer » entièrement à l'écran (il échouait avant).
+      - [ ] Clavier dans une feuille longue, à vérifier sur appareil (TAC-196) : sur iOS,
+            un champ du bas peut passer sous le clavier à son ouverture (le
+            `KeyboardAvoidingView` réduit le `ScrollView` sans le faire défiler) ; sur
+            Android, `behavior` non défini et l'app en bord à bord : la feuille ne
+            remonte peut-être pas du tout. Piste : `automaticallyAdjustKeyboardInsets`
+            sur iOS, `behavior="height"` sur Android.
       - [ ] Le natif (Maestro ou Detox), le jour où l'app part sur les stores.
       - [ ] La recette `verify` (TAC-194), `.claude/skills/verify/SKILL.md` : ouvrir l'app
             avec `playwright-cli` sur la même pile (`sh front/e2e/stack.sh api` et `web`, plus

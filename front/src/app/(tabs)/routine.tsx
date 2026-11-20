@@ -94,7 +94,11 @@ export default function Routine() {
   // No change: back to reading, no call. Else the editor stays until the save lands, or fails.
   const finish = () => {
     setEditing(false);
-    if (dirty) save((_, before) => setSaved(productChanges(before, week)));
+    // Offered now or never, decided here: kept for later, the offer popped over Ma peau
+    // as soon as something got observed there (this tab stays mounted). The analysis
+    // starts from what is observed and needs a product to look at; else Ma peau asks first.
+    const offered = observed && hasActiveProduct({ version: 0, days: week });
+    if (dirty) save((_, before) => offered && setSaved(productChanges(before, week)));
   };
 
   return (
@@ -184,8 +188,7 @@ export default function Routine() {
         visible={historyOpen}
         onClose={closeHistory}
       />
-      {/* The analysis starts from what is observed, and needs a product to look at; else Ma peau asks first. */}
-      {saved && observed && hasActiveProduct(current) ? (
+      {saved ? (
         <AnalyseOfferSheet saved={saved} onAnalyse={() => launch("symptoms")} onClose={() => setSaved(null)} />
       ) : null}
       {cancelling ? (

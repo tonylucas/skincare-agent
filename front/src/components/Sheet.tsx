@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -35,13 +35,15 @@ export function Sheet({ title, onClose, children }: SheetProps) {
           onPress={onClose}
           className="absolute inset-0 bg-scrim"
         />
+        {/* Never taller than the screen below its top inset: a long sheet scrolls its
+            content under a head that stays in view, with « Fermer ». */}
         <View
           accessibilityViewIsModal
           aria-modal
           role="dialog"
           aria-label={title}
-          className="gap-[18px] rounded-t-[26px] bg-surface px-5 pt-2"
-          style={{ paddingBottom: 34 + insets.bottom }}
+          className="shrink gap-[18px] rounded-t-[26px] bg-surface px-5 pt-2"
+          style={{ marginTop: insets.top + 8, paddingBottom: 34 + insets.bottom }}
         >
           <GestureDetector gesture={swipe}>
             <View className="gap-[18px]">
@@ -52,7 +54,15 @@ export function Sheet({ title, onClose, children }: SheetProps) {
               </View>
             </View>
           </GestureDetector>
-          {children}
+          <ScrollView
+            className="shrink grow-0"
+            contentContainerClassName="gap-[18px]"
+            keyboardShouldPersistTaps="handled"
+            // A short sheet stays still on iOS instead of rubber-banding.
+            alwaysBounceVertical={false}
+          >
+            {children}
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </GestureHandlerRootView>

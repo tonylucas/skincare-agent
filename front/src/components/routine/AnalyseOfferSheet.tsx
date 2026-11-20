@@ -28,7 +28,7 @@ export function AnalyseOfferSheet({ saved: { added, removed }, onAnalyse, onClos
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Sheet title="Routine enregistrée" onClose={onClose}>
         {added || removed ? (
-          <View className="-mt-2 flex-row gap-2">
+          <View className="flex-row gap-2">
             {added ? <Count tone="add" label={`+${added} ${plural(added, "ajouté")}`} /> : null}
             {removed ? <Count tone="rem" label={`−${removed} ${plural(removed, "retiré")}`} /> : null}
           </View>
