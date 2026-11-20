@@ -331,3 +331,12 @@ def test_each_task_takes_its_own_model_or_the_default(monkeypatch):
         "small-model",
         "default-model",
     ]
+
+
+def test_the_fake_provider_runs_an_analysis_to_completion(db, monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "fake")
+
+    analysis = run_analysis(db, routine(), "rougeurs")
+
+    assert analysis.score == 7 and analysis.headline and analysis.causes and analysis.adjustments
+    assert [p.name for p in analysis.products] == ["Cleanser", "Retinol"]  # none renamed
