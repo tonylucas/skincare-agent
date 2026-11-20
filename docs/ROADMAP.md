@@ -32,7 +32,7 @@ plutôt que sur une intuition.
       chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
 - [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
       redéploiement.
-- [x] **Alerte de budget Azure** (20/11/2026) : budget `budget-skincare`, 50 € par mois
+- [x] **Alerte de budget Azure** (20/11/2026) : budget `budget-tl`, 50 € par mois
       sur le groupe de ressources `tlucasRG` (l'abonnement est partagé), alertes par
       e-mail à 50, 80 et 100 % du réel et à 100 % de la prévision.
 - [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
