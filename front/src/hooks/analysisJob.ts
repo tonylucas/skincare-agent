@@ -80,6 +80,12 @@ export function useLatestJob() {
           } else void reread();
         },
       )
+      // SUBSCRIBED comes before the server listens to Postgres (about 2 s on a cold
+      // stack): an update in between is never sent, and a job that ended there left the
+      // screen waiting for good. Read again once the server says it listens.
+      .on("system", {}, (payload: { extension: string; status: string }) => {
+        if (payload.extension === "postgres_changes" && payload.status === "ok") void reread();
+      })
       // Also after a reconnection: whatever changed while offline is read back.
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void reread();
