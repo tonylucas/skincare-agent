@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 20/10/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 20/11/2026).
 
 ## Contrainte structurante
 
@@ -32,10 +32,9 @@ plutôt que sur une intuition.
       chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
 - [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
       redéploiement.
-- [ ] **Alerte de budget Azure** : à créer dans le portail Azure (Cost Management →
-      Budgets), rien à coder. Reportée tant que le seul utilisateur est le propriétaire ;
-      à faire **avant** d'inviter qui que ce soit, le plafond global ne remplaçant pas
-      une alerte sur la facture réelle.
+- [x] **Alerte de budget Azure** (20/11/2026) : budget `budget-tl`, 80 € par mois
+      sur le groupe de ressources `tlucasRG` (l'abonnement est partagé), alertes par
+      e-mail à 50, 80 et 100 % du réel et à 100 % de la prévision.
 - [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
       partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
       — sinon le chat devient un LLM gratuit pour le premier venu.
@@ -462,8 +461,8 @@ Règles déjà tranchées :
       `skincare-ai.fly.dev` aux hostnames du widget Turnstile (Cloudflare), sinon les
       appels Supabase Auth échouent ; remplacer `skincare-front.fly.dev` par
       `skincare-ai.fly.dev` dans les *Redirect URLs* de Supabase (`/link-account`).
-- [ ] **Après l'hébergement du front** : régler la *Site URL* et les *Redirect URLs* de
-      Supabase sur `https://skincare-ai.fly.dev` (encore réglées pour Streamlit), puis
+- [ ] **Après l'hébergement du front** : *Site URL* de Supabase sur
+      `https://skincare-ai.fly.dev` (vérifié le 20/11/2026), puis
       retirer le secret Fly `SKINCARE_COOKIE_SECRET`, devenu inutile. Remesurer la
       mémoire de la machine : les 512 Mo ont été fixés avec Streamlit dans l'image.
 - [x] **Essai sans compte** (29/09/2026) : pas d'écran d'entrée, une session anonyme
