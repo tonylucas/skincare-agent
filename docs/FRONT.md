@@ -106,6 +106,19 @@ Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 | Glisser-déposer des étapes | `react-native-sortables` (sur `react-native-gesture-handler` et `reanimated`) |
 | Chat (liste, champ, Markdown, relances) | `@copilotkit/react-core/v2` + `zod` pour les outils |
 | Tests | `jest-expo` |
+| Tests de bout en bout | `@playwright/test` (Chromium, format Pixel 7) |
+
+**E2E** : `make e2e` (ou `npx playwright test` dans `front/`), le Supabase local démarré
+(`supabase start`, realtime et Mailpit compris : le passage au compte y lit l'e-mail
+de confirmation), et une fois dans `front/` : `npx playwright install
+chromium` (le navigateur de la version de `@playwright/test`). Playwright lance lui-même l'API sur le port 8100,
+avec le faux modèle (`LLM_PROVIDER=fake`) et sans lire `.env`, puis l'export web servi
+sur le port 8180 (`front/e2e/stack.sh`), servi par le nginx de production
+(`nginx:1.29-alpine` et `front/nginx.conf`, dans Docker) : une route inconnue renvoie
+`index.html`, et le test le vérifie au passage. En local, des serveurs déjà lancés sur ces ports
+sont réutilisés : relancer `sh e2e/stack.sh web` après un changement du front. Les
+parcours (`front/e2e/*.spec.ts`) créent chacun un compte neuf avec la clé secrète
+locale et choisissent les éléments par rôle et texte visible.
 
 Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
 `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL`,

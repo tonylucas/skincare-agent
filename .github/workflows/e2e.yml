@@ -1,0 +1,71 @@
+# The Playwright journeys (make e2e) on every PR and on main: the web export in a
+# phone-sized Chromium, the API on a fake model, a throwaway local Supabase. No secret.
+# The job always runs and reports, so it can be a required check; its heavy steps are
+# skipped when nothing the app is built from has changed.
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # What the change touches: the PR against its base, a push against the previous main.
+      - id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE" HEAD)
+          else
+            files=everything  # a new branch or a forced push: no base to compare, run it all
+          fi
+          if [ "$files" = everything ] || echo "$files" | grep -qE '^(front/|src/|supabase/|pyproject\.toml$|uv\.lock$|Makefile$|\.github/workflows/e2e\.yml$)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No change to the app: E2E skipped."
+          fi
+      # Pinned: "latest" asks the GitHub API without a token and fails on its rate limit.
+      # Raise it on purpose, like any dependency.
+      - if: steps.changes.outputs.app == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+      - if: steps.changes.outputs.app == 'true'
+        uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+      - if: steps.changes.outputs.app == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      # Postgres, auth, PostgREST, realtime (the app follows a running analysis through
+      # it), Mailpit (the account confirmation e-mail is read there) and their gateway only.
+      - if: steps.changes.outputs.app == 'true'
+        run: supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - if: steps.changes.outputs.app == 'true'
+        run: uv sync --locked
+      - if: steps.changes.outputs.app == 'true'
+        working-directory: front
+        run: npm ci
+      - if: steps.changes.outputs.app == 'true'
+        working-directory: front
+        run: npx playwright install --with-deps chromium
+      - if: steps.changes.outputs.app == 'true'
+        run: make e2e
+      - if: failure() && steps.changes.outputs.app == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            front/playwright-report/
+            front/test-results/
+          retention-days: 7

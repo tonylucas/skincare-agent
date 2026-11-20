@@ -40,3 +40,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# E2E (Playwright): its web export and its outputs
+dist-e2e/
+test-results/
+playwright-report/
+blob-report/
