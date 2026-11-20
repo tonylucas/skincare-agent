@@ -268,12 +268,15 @@ select is(
     'consume_quota leaves B''s usage alone'
 );
 
--- Signed out, auth.uid() is null: nothing to book against.
+-- Signed out, auth.uid() is null: nothing to book against. Today's total before and after,
+-- since the local database also holds the E2E's accounts (make e2e).
+create temp table quota_before as
+select coalesce(sum(analyses), 0)::int as total from public.quota_usage where day = current_date;
 select set_config('request.jwt.claims', '', true);
 select is(public.consume_quota('analyses'), 'user', 'no account, no booking');
 select is(
     (select sum(analyses)::int from public.quota_usage where day = current_date),
-    6,
+    (select total from quota_before),
     'a call without an account books nothing'
 );
 

@@ -1,4 +1,4 @@
-.PHONY: install api copilot test test-db eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
+.PHONY: install api copilot test test-db e2e eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
@@ -21,6 +21,12 @@ test-db:
 	supabase migration up --local
 	supabase test db
 	uv run pytest -q -m db
+
+# The Playwright journeys in a phone-sized Chromium: the web export, the API on a fake
+# model (LLM_PROVIDER=fake) and the local stack (`supabase start`), no secret, no external
+# network. The servers come from front/e2e/stack.sh (front/playwright.config.ts).
+e2e:
+	cd front && npx playwright test
 
 # The agent on the golden dataset of Langfuse: real model, production prompts, so network
 # and Azure costs. Before changing a model, a prompt or the result's schema. See evals/run.py.

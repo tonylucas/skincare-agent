@@ -4,11 +4,14 @@ the environment (.env)."""
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 
 import httpx
 from dotenv import load_dotenv
 from langchain_azure_ai.chat_models import AzureAIOpenAIApiChatModel
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.runnables import RunnableLambda
 from langchain_openai import ChatOpenAI
 
 # Bound by the research node and by the chat agent (chat._tools, capped by
@@ -67,13 +70,16 @@ def get_models() -> Models:
 
 
 def get_llm(model: str | None = None, *, provider: str | None = None) -> ChatOpenAI:
-    """A chat model on LLM_PROVIDER: Azure AI Foundry (`azure`, the default) or any
-    OpenAI-format API (`openai`, today DeepSeek).
+    """A chat model on LLM_PROVIDER: Azure AI Foundry (`azure`, the default), any
+    OpenAI-format API (`openai`, today DeepSeek) or a frozen one (`fake`, for the E2E).
 
     `model` names another model than the provider's default. `provider` overrides
     LLM_PROVIDER: the eval's judge stays on Azure, whatever the agent runs on."""
     load_dotenv()
-    if (provider or os.getenv("LLM_PROVIDER", "azure")) == "openai":
+    provider = provider or os.getenv("LLM_PROVIDER", "azure")
+    if provider == "fake":
+        return FakeModel(responses=["Réponse figée du faux modèle."])
+    if provider == "openai":
         return _openai(model)
     endpoint = os.getenv("AZURE_AI_INFERENCE_ENDPOINT")
     api_key = os.getenv("AZURE_AI_INFERENCE_API_KEY")
@@ -113,6 +119,39 @@ def _openai(model: str | None = None) -> ChatOpenAI:
         # DeepSeek's thinking mode refuses the forced tool call of structured output.
         extra_body={"thinking": {"type": "disabled"}} if "deepseek" in base_url else None,
     )
+
+
+# The fake model's structured answers, by schema name; a schema left out gets its defaults.
+FAKE_VERDICT = {
+    "score": 7,
+    "headline": "Une routine douce, à garder.",
+    "summary": "Ta routine est simple et bien tolérée.",
+    "adjustments": [{"change": "Ajoute un écran solaire le matin.", "reason": "Protéger."}],
+}
+FAKE_ANSWERS = {
+    "Diagnosis": {"causes": [{"label": "Peau sèche en hiver", "likelihood": "possible"}]},
+    "Recommendation": FAKE_VERDICT,
+    "Review": FAKE_VERDICT,
+}
+
+
+class FakeModel(FakeListChatModel):
+    """LLM_PROVIDER=fake: no network, no key. Free text cycles through `responses`, tools
+    are never called, structured output is frozen: an analysis runs to completion."""
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    def with_structured_output(self, schema, **kwargs):
+        def answer(prompt) -> object:
+            if schema.__name__ == "ProductInfo":
+                # Its own name back, so no product is renamed: the prompt's last [[[ ]]]
+                # block, after the guard's mention of the markers.
+                name = re.findall(r"\[\[\[(.*?)\]\]\]", prompt.to_string(), re.DOTALL)[-1]
+                return schema(name=name, key_ingredients=["glycérine"])
+            return schema.model_validate(FAKE_ANSWERS.get(schema.__name__, {}))
+
+        return RunnableLambda(answer)
 
 
 def openai_format(llm) -> bool:

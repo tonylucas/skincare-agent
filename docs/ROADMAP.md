@@ -122,10 +122,44 @@ plutôt que sur une intuition.
 - [x] **Checks avant que Claude rende la main** (19/11/2026) : hook `Stop` de Claude
       Code (`.claude/hooks/checks-before-stop.sh`), mêmes checks que la CI sur la partie
       que la branche modifie (≈ 10 s back, 15 s front). Un échec renvoie la sortie à
-      Claude, qui corrige ; au second arrêt, il passe pour ne pas boucler. Reste : une
-      recette `.claude/skills/verify/SKILL.md` pour `/verify` (lancer l'API, le runtime
-      CopilotKit et le front, parcourir les parcours clés), et un `REVIEW.md` pour
-      `/code-review`.
+      Claude, qui corrige ; au second arrêt, il passe pour ne pas boucler. Reste : un
+      `REVIEW.md` pour `/code-review` ; la recette `/verify` est suivie sous les tests de
+      bout en bout (TAC-194).
+- [x] **Tests de bout en bout** (20/11/2026, TAC-193) : `make e2e`, Playwright dans un
+      Chromium au format téléphone (Pixel 7 : viewport, tactile, `isMobile`), sur l'export
+      web, l'API et le Supabase local (`front/e2e/stack.sh`), avec un faux modèle
+      (`LLM_PROVIDER=fake`, verdict figé) : ni secret, ni réseau externe, ni Azure. Huit
+      parcours, chacun sur un compte neuf : connexion puis Ma peau, produit ajouté qui
+      reste après rechargement, analyse affichée et quota décompté, la routine d'un
+      compte invisible pour un autre ; une visite sans compte (produit, symptômes, profil)
+      qui crée son compte par le vrai e-mail de confirmation, lu dans Mailpit, puis garde
+      le même identifiant, tout ce qu'elle avait saisi et lance son analyse ; la même avec
+      une adresse qui a déjà un compte (connexion, reprise des saisies) ; un essai
+      comparé puis adopté qui devient la routine ; un essai quitté après confirmation
+      (V2F-04b) qui laisse la routine telle quelle. Sur la CI : `.github/workflows/e2e.yml`, toujours
+      lancé (check requis possible), étapes lourdes sautées si rien de `front/`, `src/`,
+      `supabase/` ni des dépendances ne change. Le realtime est réactivé dans
+      `supabase/config.toml` : l'app suit une analyse en cours par lui, et le couper
+      (d08ff93f, 02/11/2026) était une erreur. L'export E2E est servi par le nginx de
+      production (même image, même `nginx.conf`), pas par un serveur maison. Pour le passage au
+      compte, la base locale active aussi Mailpit, les confirmations d'e-mail (comme le
+      projet distant : sans elles, l'adresse s'appliquait sans e-mail), l'URL de retour
+      `http://localhost:8180/**` et 100 e-mails par heure au lieu de 2. Les comptes de
+      l'E2E restent dans la base locale : `rls.test.sql` compte le quota du jour avant et
+      après l'appel sans compte au lieu d'un total figé.
+      - [ ] Le chat (CopilotKit et son runtime `copilot/`) en E2E.
+      - [ ] Le renvoi du lien de confirmation et « Modifier l'adresse » de
+            `link-account`, l'abandon d'un essai depuis son évaluation.
+      - [ ] La feuille « Routine enregistrée », gardée depuis l'enregistrement de la
+            routine, s'ouvre sur Ma peau dès que les symptômes sont enregistrés : à
+            trancher (le parcours sans compte la ferme par « Plus tard »).
+      - [ ] Le bouton « Fermer » de la feuille « Modifier ce que tu observes » sort de
+            l'écran sur un Pixel 7 une fois la feuille défilée.
+      - [ ] Le natif (Maestro ou Detox), le jour où l'app part sur les stores.
+      - [ ] La recette `verify` (TAC-194), `.claude/skills/verify/SKILL.md` : ouvrir l'app
+            avec `playwright-cli` sur la même pile (`sh front/e2e/stack.sh api` et `web`, plus
+            le runtime CopilotKit pour le chat), parcourir les parcours clés, captures dans
+            `./tmp/pr-screenshots/`.
 - [x] **Recherche web réelle des produits** (27/09/2026) : le modèle passe de Chat
       Completions à la Responses API (`AzureAIOpenAIApiChatModel`, `store=False` : rien
       n'est conservé chez Azure), et le nœud `research` lie l'outil `web_search`
