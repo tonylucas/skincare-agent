@@ -197,7 +197,10 @@ listent les PR fusionnées depuis la précédente. Le tag lance
    Actions, ou `gh run rerun <id>`) ;
 3. **applique les migrations** au projet Supabase (`supabase db push`) ;
 4. **déploie l'API**, puis **le runtime CopilotKit**, puis **le front web** sur Fly
-   (`make deploy`, `make deploy-copilot`, `make deploy-front`).
+   (`make deploy`, `make deploy-copilot`, `make deploy-front`). L'API reçoit le numéro
+   de version (`SENTRY_RELEASE`, `LANGFUSE_RELEASE`) : chaque erreur Sentry et chaque
+   trace Langfuse porte la version qui l'a produite, ce qui permet de filtrer par release.
+   Un déploiement de secours (`make deploy` sans `RELEASE=`) n'en porte aucune.
 
 Les migrations passent avant le code. Une migration doit donc rester compatible avec
 l'API encore en service pendant quelques minutes : on ajoute une colonne avec une valeur
