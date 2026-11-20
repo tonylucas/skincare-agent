@@ -65,12 +65,12 @@ types:
 # notices at this traffic. RELEASE (the version tag, set by deploy.yml) tags Sentry errors
 # and Langfuse traces: both SDKs read these variables on their own.
 deploy:
-	fly deploy --ha=false $(if $(RELEASE),--env SENTRY_RELEASE=$(RELEASE) --env LANGFUSE_RELEASE=$(RELEASE))
+	flyctl deploy --ha=false $(if $(RELEASE),--env SENTRY_RELEASE=$(RELEASE) --env LANGFUSE_RELEASE=$(RELEASE))
 
 # The web front, its own Fly app (front/fly.toml): the EXPO_PUBLIC_* are baked in at build.
 deploy-front:
-	cd front && fly deploy --ha=false
+	cd front && flyctl deploy --ha=false
 
 # The CopilotKit runtime, its own Fly app (copilot/fly.toml), one machine: see the file.
 deploy-copilot:
-	cd copilot && fly deploy --ha=false
+	cd copilot && flyctl deploy --ha=false

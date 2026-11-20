@@ -187,7 +187,9 @@ plutôt que sur une intuition.
 - [x] **Déploiement par release** (20/11/2026) : `gh release create vX.Y.Z` lance
       `deploy.yml`, qui exige le commit sur `main` avec sa CI verte, puis migrations, API,
       runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (README,
-      « Mettre en production »).
+      « Mettre en production »). `v1.0.0` (20/11/2026) s'est arrêté au déploiement de
+      l'API (migrations passées) : l'action Fly n'installe que `flyctl`, sans l'alias `fly`
+      qu'appelait le Makefile ; corrigé, la suite part avec `v1.0.1`.
 - [ ] **Configurer l'environnement GitHub `production`** : tags `v*` seulement, secrets
       `FLY_API_TOKEN` (`fly tokens create org`) et `SUPABASE_DB_URL` (session pooler),
       puis publier `v1.0.0` et vérifier le premier déploiement de bout en bout.
