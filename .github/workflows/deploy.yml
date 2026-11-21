@@ -31,17 +31,29 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "::error::$GITHUB_REF_NAME ne pointe pas sur un commit de main."; exit 1; }
 
-      # The jobs of tests.yml (back, db, front) and e2e.yml (e2e) on this very commit. Not
-      # finished yet: this fails, re-run it once they are green (no waiting loop).
+      # The jobs of tests.yml (back, db, front) and e2e.yml (e2e) on this very commit. A
+      # release usually follows a merge: their run is still going, so wait for it (30 s
+      # polls, 45 min at most, the slowest takes ~10). One failed: stop, nothing deployed.
       - name: CI green on this commit
+        timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
-            --jq '.check_runs[] | "\(.name)=\(.conclusion)"')
-          for job in back db front e2e; do
-            echo "$runs" | grep -qx "$job=success" \
-              || { echo "::error::CI pas verte sur ce commit : job $job ($(echo "$runs" | grep "^$job=" || echo absent))."; exit 1; }
+          while :; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '.check_runs[] | "\(.name)=\(.conclusion)"')
+            pending=""
+            for job in back db front e2e; do
+              state=$(echo "$runs" | grep "^$job=" | head -1 | cut -d= -f2)
+              case "$state" in
+                success) ;;
+                ""|null) pending="$pending $job" ;;
+                *) echo "::error::CI pas verte sur ce commit : job $job ($state)."; exit 1 ;;
+              esac
+            done
+            [ -z "$pending" ] && break
+            echo "En attente de la CI :$pending"
+            sleep 30
           done
 
       # Pinned: "latest" asks the GitHub API without a token and fails on its rate limit.
