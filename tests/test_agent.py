@@ -1,5 +1,6 @@
 """Agent runs end to end on a fake chat model: no network, no Azure credentials."""
 
+import threading
 from typing import ClassVar
 
 import pytest
@@ -118,9 +119,9 @@ def test_run_analysis_prompts_carry_the_routine_the_products_and_the_symptoms(db
     llm = FakeLLM()
     run_analysis(db, routine(), "rougeurs sur les joues", llm=llm)
 
-    research_prompts = llm.prompts[:2]
-    assert "Cleanser" in research_prompts[0]
-    assert "Retinol" in research_prompts[1]
+    research_prompts = llm.prompts[:2]  # researched at once: in either order
+    assert any("Cleanser" in prompt for prompt in research_prompts)
+    assert any("Retinol" in prompt for prompt in research_prompts)
 
     diagnose_prompt = llm.prompts[2]
     assert "rougeurs sur les joues" in diagnose_prompt
@@ -304,6 +305,27 @@ def test_llm_provider_switches_to_an_openai_format_api(monkeypatch):
     monkeypatch.setenv("OPENAI_MODEL", "some-model")
 
     assert openai_format(get_llm())
+
+
+class MeetingLLM(FakeLLM):
+    """Answers a product sheet only once every product's research has started: one after
+    the other, the first call waits alone and the barrier breaks."""
+
+    def __init__(self, parties: int):
+        super().__init__()
+        self.all_started = threading.Barrier(parties, timeout=5)
+
+    def _answer(self, schema, prompt: str):
+        if schema is ProductInfo:
+            self.all_started.wait()
+        return super()._answer(schema, prompt)
+
+
+def test_the_products_are_researched_at_once(db):
+    research = MeetingLLM(parties=2)
+    analysis = run_analysis(db, routine(), "rougeurs", llm=FakeLLM(), research_llm=research)
+
+    assert [p.entered_name for p in analysis.products] == ["Cleanser", "Retinol"]  # in order
 
 
 def test_the_product_sheets_come_from_the_research_model(db):

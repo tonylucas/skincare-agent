@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import as_completed
 from typing import TYPE_CHECKING, TypedDict
 
+from langchain_core.runnables.config import ContextThreadPoolExecutor
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
@@ -33,6 +35,10 @@ MAX_PRODUCTS = 40
 MAX_CAUSES = 4
 MAX_ADJUSTMENTS = 5
 MAX_IMPROVEMENTS = 4
+# Product sheets researched at once. Each one is a web search plus a model call: run one
+# after the other, a 10-product routine waits ten times. Kept low so a 40-product routine
+# stays under the model's tokens-per-minute quota and the search's rate limit.
+RESEARCH_CONCURRENCY = 5
 # The waiting screen's steps, as `analysis_jobs.stage`: 0 product research, 1 diagnosis
 # (or the review, which also does step 3 in the same call), 2 recommendation.
 RESEARCH, DIAGNOSIS, RECOMMENDATION = 0, 1, 2
@@ -134,9 +140,18 @@ def build_graph(llm, db: Account, research_llm=None):
         # Custom stream events: a no-op outside `graph.stream(stream_mode="custom")`.
         progress = get_stream_writer()
         progress({"stage": RESEARCH, "products_done": 0, "products_total": len(names)})
-        for done, name in enumerate(names, start=1):
-            info = research_product(research_llm, db, name)
-            progress({"products_done": done})
+        # The context-copying pool keeps each call inside the run's trace and config.
+        pool = ContextThreadPoolExecutor(max_workers=RESEARCH_CONCURRENCY)
+        try:
+            futures = [pool.submit(research_product, research_llm, db, name) for name in names]
+            for done, future in enumerate(as_completed(futures), start=1):
+                future.result()  # the first failure stops the run, as before
+                progress({"products_done": done})
+        finally:
+            # On a failure, the sheets not started yet are not worth paying for.
+            pool.shutdown(cancel_futures=True)
+        for name, future in zip(names, futures, strict=True):
+            info = future.result()
             if isinstance(info, PendingProduct):
                 pending.append(info)
                 continue
