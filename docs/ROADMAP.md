@@ -176,6 +176,12 @@ plutôt que sur une intuition.
       modèle répondait de mémoire (« tolederm uriage yeux » introuvable). Environ 11 000
       tokens en entrée par produit : quota de `gpt-6-luna` monté de 10 000 à 200 000
       tokens/min. Vérifié en réel (produits, diagnostic, recommandation, chat).
+- [x] **Recherche des produits en parallèle** (TAC-197, 21/11/2026) : le nœud `research`
+      cherchait les produits un par un ; il en cherche désormais 5 à la fois
+      (`RESEARCH_CONCURRENCY`, `ContextThreadPoolExecutor` pour garder la trace Langfuse),
+      ordre des produits et progression inchangés. Mesuré sur Azure, 5 produits hors
+      cache : 35 à 40 s avant, 13,5 s après. Plafond à 5 pour rester sous le quota de
+      tokens/min avec 40 produits : à remonter si le quota le permet.
 - [ ] **Où tourne la recherche web** : le modèle reste en zone UE, mais l'outil
       `web_search` s'appuie sur un moteur externe dont la localisation n'est pas
       vérifiée. Seul le nom du produit part, sans donnée personnelle : à confirmer et
