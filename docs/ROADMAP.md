@@ -189,7 +189,9 @@ plutôt que sur une intuition.
       runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (README,
       « Mettre en production »). `v1.0.0` (20/11/2026) s'est arrêté au déploiement de
       l'API (migrations passées) : l'action Fly n'installe que `flyctl`, sans l'alias `fly`
-      qu'appelait le Makefile ; corrigé, la suite part avec `v1.0.1`.
+      qu'appelait le Makefile ; corrigé, la suite part avec `v1.0.1`. `v1.0.1` (21/11/2026),
+      publiée juste après un merge, s'est arrêtée sur une CI pas finie : le déploiement
+      attend désormais la CI du commit au lieu d'échouer.
 - [ ] **Configurer l'environnement GitHub `production`** : tags `v*` seulement, secrets
       `FLY_API_TOKEN` (`fly tokens create org`) et `SUPABASE_DB_URL` (session pooler),
       puis publier `v1.0.0` et vérifier le premier déploiement de bout en bout.

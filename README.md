@@ -192,9 +192,9 @@ listent les PR fusionnées depuis la précédente. Le tag lance
 1. **vérifie que le commit tagué est sur `main`** ;
 2. **vérifie que la CI est déjà verte sur ce commit**. Elle a tourné au push sur `main`
    (`tests.yml` : jobs `back`, `db`, `front` ; `e2e.yml` : job `e2e`). Le déploiement
-   ne relance aucun test. Si cette CI n'est pas finie ou a échoué, il s'arrête sans rien
-   toucher : attendre qu'elle soit verte, puis relancer le job (« Re-run jobs » dans
-   Actions, ou `gh run rerun <id>`) ;
+   ne relance aucun test. Si elle tourne encore (release juste après un merge), il
+   l'attend, 45 minutes au plus ; si un job échoue, il s'arrête sans rien toucher :
+   corriger, fusionner, publier la version suivante ;
 3. **applique les migrations** au projet Supabase (`supabase db push`) ;
 4. **déploie l'API**, puis **le runtime CopilotKit**, puis **le front web** sur Fly
    (`make deploy`, `make deploy-copilot`, `make deploy-front`). L'API reçoit le numéro
