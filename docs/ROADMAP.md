@@ -60,6 +60,10 @@ plutôt que sur une intuition.
       l'ensemble des comptes, en plus des 5 et 30 par compte. Le quota par compte seul ne
       bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
       compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
+      Le 23/11/2026 (audit TAC-190) : 10 messages par compte au lieu de 30, et un quota à
+      part pour les questions de relance du chat (`chat_suggestions`, 30 par compte, 3 000
+      au total), qui n'étaient bornées que par le débit (jusqu'à ~43 000 appels par jour
+      pour un compte). Au-delà, pas de suggestions plutôt qu'une erreur.
 - [x] **Débit et taille des requêtes** (15/10/2026) : 30 requêtes par minute et par
       compte, 120 par IP (vérifiée avant le jeton, chaque vérification coûtant un appel à
       Supabase Auth), corps refusé au-delà de 256 Ko, compté à la lecture (une requête
@@ -768,7 +772,8 @@ ce qui suit.
       redevient du texte ; la recherche web d'Azure apparaît au front comme un appel
       d'outil `web_search`. Une réponse interrompue (panne, refus, stop) est retirée du fil
       et son message rendu (3 par jour, `refund_chat_message`). Questions de relance : un
-      agent léger à part (prompt `chat-suggestions`), hors quota, sans fil gardé. Seuls les
+      agent léger à part (prompt `chat-suggestions`), sur son propre quota depuis le
+      23/11/2026, sans fil gardé. Seuls les
       5 derniers échanges repartent au modèle. Vérifié en réel (Azure, checkpointer sur la
       base locale) : proposition de 2 produits, produit à elle, nom trop vague, historique,
       export, suggestions à la première personne, stop par HTTP (fil intact, message

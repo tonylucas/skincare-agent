@@ -592,10 +592,18 @@ async def suggest(
     db: Account, llm, input: RunAgentInput, thread_id: str, max_text: int
 ) -> AsyncIterator[BaseEvent]:
     """Two follow-up questions for the last answer of `thread_id` (checked by the API), by
-    a light agent of its own: no tools of ours, no stored thread, no quota. The kill switch
-    still applies (the API checks it). None unless the last message is an answer."""
+    a light agent of its own: no tools of ours, no stored thread, a quota of their own.
+    The kill switch still applies (the API checks it). None unless the last message is an
+    answer, and none past the quota: a bonus under the answer, not worth an error."""
     shown = await history(thread_id)
-    if not after_reply(input) or not shown or shown[-1].role == "user":
+    nothing = not after_reply(input) or not shown or shown[-1].role == "user"
+    if not nothing:
+        try:
+            # Booked only when the model will be called: the checks above cost nothing.
+            await asyncio.to_thread(db.book, "chat_suggestions")
+        except Refused:
+            nothing = True
+    if nothing:
         ids = {"thread_id": input.thread_id, "run_id": input.run_id}
         yield RunStartedEvent(type=EventType.RUN_STARTED, **ids)
         yield RunFinishedEvent(type=EventType.RUN_FINISHED, **ids)

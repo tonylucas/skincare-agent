@@ -3,7 +3,7 @@
 -- server, with the secret key, writes. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+select plan(59);
 
 -- Two accounts, each with one row in every per-account table. Written as postgres,
 -- which bypasses RLS.
@@ -253,7 +253,20 @@ select is(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}', true);
 select is(public.consume_quota('analyses'), 'ok', 'A books an analysis');
+select is(public.consume_quota('chat_suggestions'), 'ok', 'A books a suggestion');
+select is(
+    (select remaining from public.quotas_today where kind = 'chat_suggestions'),
+    (select per_user - 1 from public.quota_limits where kind = 'chat_suggestions'),
+    'quotas_today counts the suggestions on their own'
+);
 reset role;
+
+select is(
+    (select array[chat_messages, chat_suggestions] from public.quota_usage
+     where user_id = '00000000-0000-0000-0000-00000000000a' and day = current_date),
+    array[0, 1],
+    'a suggestion is counted in its own column, not as a message'
+);
 
 select is(
     (select analyses from public.quota_usage

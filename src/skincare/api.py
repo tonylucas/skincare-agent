@@ -647,7 +647,7 @@ async def chat_suggestions(
     models: AIModels,
     authorization: Annotated[str, Header()] = "",
 ) -> StreamingResponse:
-    """The follow-up questions under the last answer: out of the quota (one short call
+    """The follow-up questions under the last answer: their own quota (one short call
     per answer), on a throwaway thread, but never while the chat is paused. They read the
     conversation's own thread (the front's `chatThread` property), checked like the chat's."""
 
