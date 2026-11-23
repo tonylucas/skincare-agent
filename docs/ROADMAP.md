@@ -247,6 +247,8 @@ plutôt que sur une intuition.
       soit trois recherches par job ; une reprise qui ne fait que retirer ne compte pas.
       Au-delà, `/resume` refuse un nom (422 `no_more_renames`) et l'écran en pause ne propose
       plus que « Finir l'analyse sans eux » (produits retirés de la routine).
+      Même changement : une analyse lit 30 produits distincts au plus au lieu de 40
+      (`agent.MAX_PRODUCTS`), la plus grosse routine en production en compte 8.
 - [x] **Rapprochement des noms de produits symétrique** (17/11/2026) : Hypothesis
       (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
       l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits
