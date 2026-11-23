@@ -100,10 +100,10 @@ def week(*names: str, evening: tuple[str, ...] = ()) -> dict[str, DayRoutine]:
     return {day: monday if day == "monday" else DayRoutine() for day in DAYS}
 
 
-def spend_the_day(account) -> None:
-    for _ in range(account.limits()["analyses"]):
-        assert account.consume("analyses") == "ok"
-    assert account.consume("analyses") == "user"
+def spend_the_day(account, kind: str = "analyses") -> None:
+    for _ in range(account.limits()[kind]):
+        assert account.consume(kind) == "ok"
+    assert account.consume(kind) == "user"
 
 
 def booked_and_failed(account) -> str:
@@ -214,6 +214,13 @@ def test_the_days_quota_then_the_credits_then_a_refusal(account):
     grant_credits(account, 1)
     assert account.consume("analyses") == "ok"
     assert account.consume("analyses") == "user"
+
+
+@pytest.mark.parametrize("kind", ["chat_messages", "chat_suggestions"])
+def test_each_chat_kind_has_its_own_day(account, kind):
+    spend_the_day(account, kind)
+    other = "chat_suggestions" if kind == "chat_messages" else "chat_messages"
+    assert account.consume(other) == "ok"
 
 
 def test_a_service_wide_refusal_spends_nothing(account):

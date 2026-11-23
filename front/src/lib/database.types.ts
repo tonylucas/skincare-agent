@@ -307,6 +307,7 @@ export type Database = {
         Row: {
           analyses: number
           chat_messages: number
+          chat_suggestions: number
           chat_refunds: number
           day: string
           user_id: string
@@ -314,6 +315,7 @@ export type Database = {
         Insert: {
           analyses?: number
           chat_messages?: number
+          chat_suggestions?: number
           chat_refunds?: number
           day?: string
           user_id: string
@@ -321,6 +323,7 @@ export type Database = {
         Update: {
           analyses?: number
           chat_messages?: number
+          chat_suggestions?: number
           chat_refunds?: number
           day?: string
           user_id?: string
@@ -331,16 +334,19 @@ export type Database = {
         Row: {
           analyses: number
           chat_messages: number
+          chat_suggestions: number
           day: string
         }
         Insert: {
           analyses?: number
           chat_messages?: number
+          chat_suggestions?: number
           day?: string
         }
         Update: {
           analyses?: number
           chat_messages?: number
+          chat_suggestions?: number
           day?: string
         }
         Relationships: []

@@ -136,7 +136,7 @@ def test_an_anonymous_account_fills_its_data_but_cannot_analyse(client, db, llm)
     refused = start_analysis(client, db, {"kind": "symptoms"})
     assert refused.status_code == 403 and refused.json()["code"] == "signup_required"
     assert refusal(ask(client)) == "signup_required"
-    assert db.used == {"analyses": 0, "chat_messages": 0} and not db.jobs
+    assert set(db.used.values()) == {0} and not db.jobs
 
 
 def test_symptoms_wait_for_the_health_consent(client, db):
@@ -486,7 +486,7 @@ def test_the_history_and_the_export_read_the_thread(client, db, llm):
     ]
 
 
-def test_suggestions_read_her_own_thread_out_of_the_quota(client, db, llm):
+def test_suggestions_read_her_own_thread_on_a_quota_of_their_own(client, db, llm):
     seed(db, "Cleanser")
     start_analysis(client, db, {"kind": "symptoms"})
     llm.replies = [AIMessage("Espace le rétinol.")]
@@ -523,14 +523,19 @@ def test_suggestions_read_her_own_thread_out_of_the_quota(client, db, llm):
 
     assert refusal(events) is None
     assert any(e.get("toolCallName") == "copilotkitSuggest" for e in events)
-    assert db.used["chat_messages"] == 0
+    assert (db.used["chat_messages"], db.used["chat_suggestions"]) == (0, 1)
     assert refusal(suggestions(thread="user-2:1")) == "forbidden"
-    # Right after a refused question: nothing, and no model call.
+    # Right after a refused question: nothing, and no model call nor unit booked.
     llm.replies = [RuntimeError("no call expected")]
     assert [e["type"] for e in suggestions(messages=browser[:1] + browser[2:])] == [
         "RUN_STARTED",
         "RUN_FINISHED",
     ]
+    assert db.used["chat_suggestions"] == 1
+    # Past their quota: none, without an error under the answer, and no model call.
+    db.used["chat_suggestions"] = db.ceilings["chat_suggestions"]
+    assert [e["type"] for e in suggestions()] == ["RUN_STARTED", "RUN_FINISHED"]
+    db.used["chat_suggestions"] = 0
     # A long thread's body is not refused: the route reads the stored thread instead.
     sheets = [
         {"id": f"t{i}", "role": "tool", "content": "x" * 2000, "toolCallId": "c"}
@@ -1016,7 +1021,7 @@ def test_without_an_adult_birth_date_nothing_is_analysed_nor_spent(
     db.born = born
 
     assert ask_everything(client, db, job["id"]) == [422] * 3
-    assert db.used == {"analyses": 2, "chat_messages": 0}
+    assert db.used == {"analyses": 2, "chat_messages": 0, "chat_suggestions": 0}
     assert [j.status for j in db.jobs] == ["done", "paused"]
 
 
