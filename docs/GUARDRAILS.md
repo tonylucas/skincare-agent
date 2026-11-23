@@ -54,7 +54,7 @@ Colonne « Crédit » : *aucun* = rien n'est consommé, *rendu*, *perdu*. Une li
 | Onglet en retard sur une analyse faite ailleurs | 409 `stale_analysis` : « Une analyse plus récente a été faite entre-temps. » | Serveur | Aucun |
 | Symptômes vides (« Analyser ma peau ») | La feuille « Ce que tu observes » s'ouvre d'abord ; le serveur refuse en 422 une analyse sans pastille ni texte, au lancement comme à la reprise (TAC-175) | Front + serveur | Aucun |
 | Essai identique à la routine de l'analyse de départ | « Comparer » désactivé ; le serveur refuse en 422 l'évaluation de la version déjà analysée, ou d'une semaine identique (TAC-175) | Front + serveur | Aucun |
-| Plus de 40 produits actifs dans la routine | Mes produits en garde 50 ; l'analyse en lit 40 au plus et refuse au-delà en 422 au lieu de tronquer en silence (TAC-175) | Serveur | Aucun |
+| Plus de 30 produits actifs dans la routine | Mes produits en garde 50 ; l'analyse en lit 30 au plus et refuse au-delà en 422 au lieu de tronquer en silence (TAC-175) | Serveur | Aucun |
 | Pas de date de naissance (ne devrait pas arriver : elle est demandée avec l'e-mail) | 422 sur `POST /analyses` et sa reprise ; le chat refuse de même (`RUN_ERROR` `birth_date_required`) | Serveur | Aucun |
 | Moins de 18 ans d'après la date de naissance | 422 `under_18` sur les mêmes routes et le chat, avant tout job et tout quota ; écran plein sans action | Serveur | Aucun |
 | Symptômes, profil ou préoccupations envoyés sans date d'adulte | `PUT /context` refuse en 422, rien n'est écrit. Une session sans compte enregistre sans date ; déclarer une date sous 18 ans efface ce qu'elle avait enregistré | Serveur | — |
@@ -69,7 +69,7 @@ Chaque fiche produit porte une `category`. En place : `soin`, `ambigu`, `introuv
 
 | Cas | Comportement | Détecté par | Crédit |
 | --- | --- | --- | --- |
-| Produit introuvable ou ambigu (« crème Nivea », « truc du matin ») | L'analyse se met **en pause** avant le diagnostic : la personne écrit le nom complet ou retire le produit (sur la même version), puis reprend ; elle peut se remettre en pause sur un nom encore flou. Quitter l'écran en pause l'abandonne | Modèle (recherche) | Consommé au lancement, reprise gratuite, pas rendu à l'abandon |
+| Produit introuvable ou ambigu (« crème Nivea », « truc du matin ») | L'analyse se met **en pause** avant le diagnostic : la personne écrit le nom complet ou retire le produit (sur la même version), puis reprend ; elle peut se remettre en pause sur un nom encore flou. Deux reprises avec un nouveau nom au plus (trois recherches) : ensuite, l'analyse ne finit qu'en retirant les produits encore introuvables. Quitter l'écran en pause l'abandonne | Modèle (recherche) | Consommé au lancement, reprise gratuite, pas rendu à l'abandon |
 | **Médicament** (isotrétinoïne, trétinoïne ou corticoïde sur ordonnance, antibiotique) | **À faire** (TAC-174) : analysé comme un soin, contre la posture non médicale. Voulu : refus poli, « à voir avec ton médecin ou ton dermatologue » | Modèle (recherche) | À trancher |
 | Cosmétique hors skincare (shampoing, maquillage, protection solaire corps) | Traité comme un soin, ce qui convient : un shampoing peut expliquer des boutons sur le front. Le signaler comme tel viendra avec TAC-174 | Modèle (recherche) | Consommé |
 | Pas un cosmétique (café, objet, aliment) | **À faire** (TAC-174) : traité comme un soin. Voulu : ignoré dans l'analyse, signalé | Modèle (recherche) | Consommé |

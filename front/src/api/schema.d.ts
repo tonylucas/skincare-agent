@@ -407,6 +407,8 @@ export interface components {
             products_total: number;
             /** Pending Products */
             pending_products: components["schemas"]["PendingProduct"][];
+            /** Renames Left */
+            renames_left: number;
         };
         /** BirthDateIn */
         BirthDateIn: {

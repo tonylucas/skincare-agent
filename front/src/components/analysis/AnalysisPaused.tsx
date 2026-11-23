@@ -37,7 +37,8 @@ const settled = (product: Pending, choice: Choice) =>
 /**
  * V2P-1 to 3: the research could not pin some products down, so the run waits before the
  * diagnosis. Each one gets its full name or is removed, then the same job resumes. Leaving
- * abandons it, credit spent: the research was paid for.
+ * abandons it, credit spent: the research was paid for. A new name costs a web search, so
+ * the API allows `renames_left` of them; past that, the only way on is without them.
  */
 export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }) {
   const navigation = useNavigation();
@@ -53,14 +54,16 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
   const choiceOf = (name: string) => choices[name] ?? { name: "", removed: false };
   const choose = (name: string, change: Partial<Choice>) =>
     setChoices((all) => ({ ...all, [name]: { ...choiceOf(name), ...change } }));
-  const ready = pending.every((p) => settled(p, choiceOf(p.name)));
+  // Searched three times already: the products go, the analysis finishes without them.
+  const removalOnly = job.renames_left === 0;
+  const ready = removalOnly || pending.every((p) => settled(p, choiceOf(p.name)));
   const found = job.products_total - pending.length;
 
   const submit = () => {
     const products: ProductChoices = Object.fromEntries(
       pending.map((p) => {
         const choice = choiceOf(p.name);
-        return [p.name, choice.removed ? null : choice.name.trim()];
+        return [p.name, removalOnly || choice.removed ? null : choice.name.trim()];
       }),
     );
     resume.mutate(products);
@@ -85,15 +88,35 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
             Pas de crédit en plus. Si tu quittes cet écran, l’analyse est abandonnée.
           </Fine>
           <ErrorText error={resume.error} />
-          <Button label="Reprendre l’analyse" onPress={submit} disabled={!ready} loading={resume.isPending} />
+          <Button
+            label={removalOnly ? "Finir l’analyse sans eux" : "Reprendre l’analyse"}
+            onPress={submit}
+            disabled={!ready}
+            loading={resume.isPending}
+          />
         </>
       }
     >
-      <View className="gap-3">
-        <Text variant="cap">{meta}</Text>
-        <Text variant="display">Quelques produits à préciser.</Text>
-        <Text tone="ink2">Écris leur nom complet : sans eux, l’analyse serait moins juste.</Text>
-      </View>
+      {removalOnly ? (
+        <View className="gap-3">
+          <Text variant="cap">{meta}</Text>
+          <Text variant="display">Toujours introuvables.</Text>
+          <Text tone="ink2">
+            On les a cherchés trois fois, sans résultat. L’analyse se termine sans eux : ils sont retirés de ta
+            routine, tu pourras les rajouter avec le nom écrit sur le flacon et relancer une analyse.
+          </Text>
+        </View>
+      ) : (
+        <View className="gap-3">
+          <Text variant="cap">{meta}</Text>
+          <Text variant="display">Quelques produits à préciser.</Text>
+          <Text tone="ink2">
+            {job.renames_left === 1
+              ? "Dernier essai : recopie le nom exact écrit sur le flacon, ou retire le produit."
+              : "Écris leur nom complet : sans eux, l’analyse serait moins juste."}
+          </Text>
+        </View>
+      )}
       <ScoreStrip value={10 / 3} variant="run" />
       <Steps
         steps={[
@@ -111,6 +134,18 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
       />
       {pending.map((product) => {
         const choice = choiceOf(product.name);
+        if (removalOnly) {
+          return (
+            <View
+              key={product.name}
+              accessibilityLabel={`${product.name}, introuvable`}
+              className="gap-0.5 rounded-[18px] bg-surface px-[18px] py-4"
+            >
+              <Text variant="head">« {product.name} »</Text>
+              <Text variant="cap">{WHY[product.category]}</Text>
+            </View>
+          );
+        }
         return choice.removed ? (
           <View
             key={product.name}

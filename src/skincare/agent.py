@@ -29,14 +29,16 @@ if TYPE_CHECKING:
 # analyses a day is not a ceiling on the bill: a week holds as many product rows as
 # someone cares to type. A routine past it is refused before the credit (`jobs._checked`),
 # never cut: a silent cut would analyse a routine that is not the person's.
-MAX_PRODUCTS = 40
+# Distinct active products: 7 in the morning and 7 at night, varied some days, stay
+# well under it; the largest routine in production holds 8 (23/11/2026).
+MAX_PRODUCTS = 30
 # Past these, the result screen stops being readable and the last items are filler. Asked
 # in the prompts, enforced here: a schema bound would fail the whole analysis instead.
 MAX_CAUSES = 4
 MAX_ADJUSTMENTS = 5
 MAX_IMPROVEMENTS = 4
 # Product sheets researched at once. Each one is a web search plus a model call: run one
-# after the other, a 10-product routine waits ten times. Kept low so a 40-product routine
+# after the other, a 10-product routine waits ten times. Kept low so a 30-product routine
 # stays under the model's tokens-per-minute quota and the search's rate limit.
 RESEARCH_CONCURRENCY = 5
 # The waiting screen's steps, as `analysis_jobs.stage`: 0 product research, 1 diagnosis

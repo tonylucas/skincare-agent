@@ -163,7 +163,8 @@ def test_a_job_ends_once_and_only_while_running(account):
 
 def test_a_resume_takes_a_paused_job_only_and_restarts_its_progress(account):
     job_id = running(account)
-    assert account.resume_job(job_id) is None
+    assert account.job(job_id).renames_left == 2
+    assert account.resume_job(job_id, 1) is None
 
     account.progress_job(job_id, {"stage": 1, "products_done": 1, "products_total": 2})
     account.pause_job(job_id, [PendingProduct(name="Nivea", category="ambigu")])
@@ -171,11 +172,19 @@ def test_a_resume_takes_a_paused_job_only_and_restarts_its_progress(account):
     assert paused.status == "paused"
     assert [p.name for p in paused.pending_products] == ["Nivea"]
 
-    resumed = account.resume_job(job_id)
+    resumed = account.resume_job(job_id, 1)
     assert (resumed.status, resumed.stage, resumed.products_done) == ("running", 0, 0)
+    assert resumed.renames_left == 1
     assert resumed.pending_products == []
     assert resumed.started_at >= paused.started_at
-    assert account.resume_job(job_id) is None  # a second resume racing the first
+    assert account.resume_job(job_id, 0) is None  # a second resume racing the first
+
+
+def test_a_resume_never_takes_renames_below_zero(account):
+    job_id = running(account)
+    account.pause_job(job_id, [PendingProduct(name="Nivea", category="ambigu")])
+    with pytest.raises(REFUSED):
+        account.resume_job(job_id, -1)
 
 
 def test_only_paused_jobs_are_abandoned(account):

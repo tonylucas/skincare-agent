@@ -839,6 +839,29 @@ def test_a_resumed_analysis_pauses_again_on_a_name_still_unclear(client, db, llm
     assert db.used["analyses"] == 1
 
 
+def test_a_name_is_retried_twice_then_only_removal_finishes_the_analysis(client, db, llm):
+    seed(db, "Cleanser", "Nivea")
+    llm.unclear = {"Nivea": "ambigu", "Nivea crème": "ambigu", "Nivea bleue": "ambigu"}
+    job = start_analysis(client, db, {"kind": "symptoms"}).json()
+    resume = f"/analyses/{job['id']}/resume"
+
+    assert client.post(resume, json={"products": {"Nivea": "Nivea crème"}}).status_code == 202
+    assert client.post(resume, json={"products": {"Nivea crème": "Nivea bleue"}}).status_code == 202
+    assert (db.jobs[0].status, db.jobs[0].renames_left) == ("paused", 0)
+
+    refused = client.post(resume, json={"products": {"Nivea bleue": "Nivea pot bleu"}})
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == jobs.NO_MORE_RENAMES
+    assert db.jobs[0].status == "paused"
+    searches = len(llm.prompts)
+
+    assert client.post(resume, json={"products": {"Nivea bleue": None}}).status_code == 202
+    assert db.jobs[0].status == "done"
+    assert db.routine().products() == ["renseigne"]
+    assert db.used["analyses"] == 1
+    assert not any("Nivea" in p for p in llm.prompts[searches:])  # removal searched nothing
+
+
 def test_a_resume_needs_every_product_and_one_left(client, db, llm):
     seed(db, "Nivea")
     llm.unclear = {"Nivea": "ambigu"}
@@ -873,6 +896,10 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
     llm.unclear = {}
     assert start_analysis(client, db, {"kind": "symptoms"}).status_code == 202
     assert [j.status for j in db.jobs] == ["abandoned", "abandoned", "done"]
+    # Each start books a credit and an abandoned one never comes back: leaving a pause
+    # and starting again is no way around the cap on renames.
+    assert db.used["analyses"] == 3
+    assert all(job.refunded_at is None for job in db.jobs)
     assert db.used["analyses"] == 3
 
 

@@ -37,3 +37,5 @@ class AnalysisJob(BaseModel):
     products_done: int
     products_total: int
     pending_products: list[PendingProduct]
+    # Resumes with a new name still allowed, each one a web search: at 0, removal only.
+    renames_left: int

@@ -26,6 +26,7 @@ const refused: AnalysisJob = {
   products_done: 3,
   products_total: 3,
   pending_products: [],
+  renames_left: 2,
 };
 
 const show = (job: AnalysisJob) =>

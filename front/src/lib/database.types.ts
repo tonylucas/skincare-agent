@@ -107,6 +107,8 @@ export type Database = {
           products_total: number
           quota_source: string | null
           refunded_at: string | null
+          refusal: string | null
+          renames_left: number
           routine_version: number
           stage: number
           started_at: string
@@ -125,6 +127,8 @@ export type Database = {
           products_total?: number
           quota_source?: string | null
           refunded_at?: string | null
+          refusal?: string | null
+          renames_left?: number
           routine_version: number
           stage?: number
           started_at?: string
@@ -143,6 +147,8 @@ export type Database = {
           products_total?: number
           quota_source?: string | null
           refunded_at?: string | null
+          refusal?: string | null
+          renames_left?: number
           routine_version?: number
           stage?: number
           started_at?: string
@@ -307,24 +313,24 @@ export type Database = {
         Row: {
           analyses: number
           chat_messages: number
-          chat_suggestions: number
           chat_refunds: number
+          chat_suggestions: number
           day: string
           user_id: string
         }
         Insert: {
           analyses?: number
           chat_messages?: number
-          chat_suggestions?: number
           chat_refunds?: number
+          chat_suggestions?: number
           day?: string
           user_id: string
         }
         Update: {
           analyses?: number
           chat_messages?: number
-          chat_suggestions?: number
           chat_refunds?: number
+          chat_suggestions?: number
           day?: string
           user_id?: string
         }
