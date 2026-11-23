@@ -24,7 +24,7 @@ export async function fetchLatestJob(queryClient: QueryClient): Promise<Analysis
   const { data, error } = await supabase
     .from("analysis_jobs")
     .select(
-      "id, kind, status, routine_version, error, refusal, refunded_at, analysis_id, created_at, started_at, finished_at, stage, products_done, products_total, pending_products",
+      "id, kind, status, routine_version, error, refusal, refunded_at, analysis_id, created_at, started_at, finished_at, stage, products_done, products_total, pending_products, renames_left",
     )
     .order("created_at", { ascending: false })
     .limit(1)

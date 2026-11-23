@@ -36,6 +36,9 @@ NO_SYMPTOMS = "Décris d’abord ce que tu observes : l’analyse part de tes sy
 TOO_MANY = f"L’analyse lit {MAX_PRODUCTS} produits au plus : désactive ou retire ceux en trop."
 UNCHANGED = "Cette routine est celle de ton analyse de départ : change au moins un produit pour la comparer."
 STALE = "Une analyse plus récente a été faite entre-temps."
+NO_MORE_RENAMES = (
+    "On a déjà cherché trois fois : retire les produits introuvables pour finir l’analyse."
+)
 
 # Runs a function after the response: FastAPI's `BackgroundTasks.add_task` in the API.
 Later = Callable[..., None]
@@ -91,7 +94,8 @@ def resume(
 ) -> AnalysisJob:
     """Resume a paused analysis once its unclear products are named (a new name) or
     removed (None): no new credit, the one booked at the start covers it. It may pause
-    again."""
+    again, so a new name, which costs a web search, is allowed `renames_left` times;
+    a removal searches nothing and is always allowed."""
     if paused():
         raise Refused(503, SUSPENDED)
     job = db.job(job_id)
@@ -102,6 +106,9 @@ def resume(
     db.refuse_under_18()
     if set(products) != {p.name for p in job.pending_products}:
         raise Refused(422, "Précise chaque produit avant de reprendre l'analyse.")
+    renames_left = job.renames_left - any(new is not None for new in products.values())
+    if renames_left < 0:
+        raise Refused(422, NO_MORE_RENAMES, "no_more_renames")
     version = db.version(job.routine_version)
     if version is None:
         raise Refused(404, "Version introuvable.")
@@ -117,7 +124,7 @@ def resume(
             after.rename(old, new)
     baseline = _checked(db, job.kind, after)
     # Claimed first: of two resumes racing, only one edits the version and runs.
-    job = db.resume_job(job_id)
+    job = db.resume_job(job_id, renames_left)
     if job is None:
         raise Refused(409, "Cette analyse n'est plus en pause.")
     try:

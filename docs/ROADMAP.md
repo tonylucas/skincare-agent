@@ -240,6 +240,13 @@ plutôt que sur une intuition.
       abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
       Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
       jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
+- [x] **Reprises d'analyse plafonnées** (TAC-190, audit de sécurité point 1, 23/11/2026).
+      Une reprise ne coûte pas de crédit mais un nouveau nom coûte une recherche web : sans
+      plafond, un job pouvait se remettre en pause et reprendre sans fin. Colonne
+      `analysis_jobs.renames_left` (2, `check >= 0`) : deux reprises avec un nouveau nom,
+      soit trois recherches par job ; une reprise qui ne fait que retirer ne compte pas.
+      Au-delà, `/resume` refuse un nom (422 `no_more_renames`) et l'écran en pause ne propose
+      plus que « Finir l'analyse sans eux » (produits retirés de la routine).
 - [x] **Rapprochement des noms de produits symétrique** (17/11/2026) : Hypothesis
       (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
       l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits

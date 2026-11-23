@@ -69,7 +69,7 @@ Chaque fiche produit porte une `category`. En place : `soin`, `ambigu`, `introuv
 
 | Cas | Comportement | Détecté par | Crédit |
 | --- | --- | --- | --- |
-| Produit introuvable ou ambigu (« crème Nivea », « truc du matin ») | L'analyse se met **en pause** avant le diagnostic : la personne écrit le nom complet ou retire le produit (sur la même version), puis reprend ; elle peut se remettre en pause sur un nom encore flou. Quitter l'écran en pause l'abandonne | Modèle (recherche) | Consommé au lancement, reprise gratuite, pas rendu à l'abandon |
+| Produit introuvable ou ambigu (« crème Nivea », « truc du matin ») | L'analyse se met **en pause** avant le diagnostic : la personne écrit le nom complet ou retire le produit (sur la même version), puis reprend ; elle peut se remettre en pause sur un nom encore flou. Deux reprises avec un nouveau nom au plus (trois recherches) : ensuite, l'analyse ne finit qu'en retirant les produits encore introuvables. Quitter l'écran en pause l'abandonne | Modèle (recherche) | Consommé au lancement, reprise gratuite, pas rendu à l'abandon |
 | **Médicament** (isotrétinoïne, trétinoïne ou corticoïde sur ordonnance, antibiotique) | **À faire** (TAC-174) : analysé comme un soin, contre la posture non médicale. Voulu : refus poli, « à voir avec ton médecin ou ton dermatologue » | Modèle (recherche) | À trancher |
 | Cosmétique hors skincare (shampoing, maquillage, protection solaire corps) | Traité comme un soin, ce qui convient : un shampoing peut expliquer des boutons sur le front. Le signaler comme tel viendra avec TAC-174 | Modèle (recherche) | Consommé |
 | Pas un cosmétique (café, objet, aliment) | **À faire** (TAC-174) : traité comme un soin. Voulu : ignoré dans l'analyse, signalé | Modèle (recherche) | Consommé |

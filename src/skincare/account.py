@@ -191,8 +191,9 @@ class Account(ABC):
         """Only a running job: it waits for these products to be named precisely."""
 
     @abstractmethod
-    def resume_job(self, job_id: str) -> AnalysisJob | None:
-        """A paused job back to running, its progress reset; None unless it was paused."""
+    def resume_job(self, job_id: str, renames_left: int) -> AnalysisJob | None:
+        """A paused job back to running, its progress reset and `renames_left` set; None
+        unless it was paused. The database refuses a negative `renames_left`."""
 
     @abstractmethod
     def abandon_jobs(self, job_id: str | None = None) -> None:

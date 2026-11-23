@@ -188,6 +188,7 @@ class FakeDatabase(Account):
             products_done=0,
             products_total=0,
             pending_products=[],
+            renames_left=2,  # the column's default
         )
         self.jobs.append(job)
         return job.model_copy()
@@ -225,10 +226,12 @@ class FakeDatabase(Account):
         if job.status == "running":
             job.status, job.pending_products = "paused", list(products)
 
-    def resume_job(self, job_id: str) -> AnalysisJob | None:
+    def resume_job(self, job_id: str, renames_left: int) -> AnalysisJob | None:
         job = next((job for job in self.jobs if job.id == job_id), None)
         if job is None or job.status != "paused":
             return None
+        assert renames_left >= 0, "the column's check"
+        job.renames_left = renames_left
         job.status, job.started_at, job.pending_products = "running", datetime.now(UTC), []
         job.stage = job.products_done = job.products_total = 0
         return job.model_copy(deep=True)

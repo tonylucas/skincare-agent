@@ -417,7 +417,7 @@ class Database(Account):
             {"status": "paused", "pending_products": [p.model_dump() for p in products]}
         ).eq("id", job_id).eq("user_id", self.user_id).eq("status", "running").execute()
 
-    def resume_job(self, job_id: str) -> AnalysisJob | None:
+    def resume_job(self, job_id: str, renames_left: int) -> AnalysisJob | None:
         rows = (
             _writer()
             .table("analysis_jobs")
@@ -429,6 +429,7 @@ class Database(Account):
                     "products_done": 0,
                     "products_total": 0,
                     "pending_products": [],
+                    "renames_left": renames_left,
                 }
             )
             .eq("id", job_id)
