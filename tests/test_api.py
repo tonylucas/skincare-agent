@@ -896,6 +896,10 @@ def test_a_paused_analysis_is_abandoned_by_leaving_or_by_a_new_start(client, db,
     llm.unclear = {}
     assert start_analysis(client, db, {"kind": "symptoms"}).status_code == 202
     assert [j.status for j in db.jobs] == ["abandoned", "abandoned", "done"]
+    # Each start books a credit and an abandoned one never comes back: leaving a pause
+    # and starting again is no way around the cap on renames.
+    assert db.used["analyses"] == 3
+    assert all(job.refunded_at is None for job in db.jobs)
     assert db.used["analyses"] == 3
 
 
