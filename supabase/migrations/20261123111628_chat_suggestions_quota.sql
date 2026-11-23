@@ -1,12 +1,12 @@
 -- The follow-up questions under each chat answer get a quota of their own. They were out
 -- of every quota: only the API's 30 requests a minute bounded them, up to ~43,000 model
 -- calls a day for one account (security audit TAC-190, point 7). One request per answer
--- in normal use; 30 a day leaves room for reloads.
+-- in normal use; 20 a day, two per chat message, leaves room for reloads.
 
 alter table public.quota_limits drop constraint quota_limits_kind_check;
 alter table public.quota_limits add constraint quota_limits_kind_check
     check (kind in ('analyses', 'chat_messages', 'chat_suggestions'));
-insert into public.quota_limits (kind, per_user, global) values ('chat_suggestions', 30, 3000);
+insert into public.quota_limits (kind, per_user, global) values ('chat_suggestions', 20, 3000);
 
 alter table public.quota_usage add column chat_suggestions integer not null default 0;
 alter table public.quota_usage_global add column chat_suggestions integer not null default 0;

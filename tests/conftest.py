@@ -40,7 +40,7 @@ class FakeDatabase(Account):
         self.aliases: dict[str, str] = {}
         self.used = {"analyses": 0, "chat_messages": 0, "chat_suggestions": 0}
         self.service_exhausted = False  # stands for the service-wide daily ceiling
-        self.ceilings = {"analyses": 5, "chat_messages": 10, "chat_suggestions": 30}
+        self.ceilings = {"analyses": 5, "chat_messages": 10, "chat_suggestions": 20}
         self.granted = {"analyses": 0, "chat_messages": 0, "chat_suggestions": 0}
         self.jobs: list[AnalysisJob] = []
         self.booked: dict[str, str] = {}  # job id -> "used" or "granted": quota_source

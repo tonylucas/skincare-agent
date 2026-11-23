@@ -61,7 +61,7 @@ plutôt que sur une intuition.
       bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
       compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
       Le 23/11/2026 (audit TAC-190) : 10 messages par compte au lieu de 30, et un quota à
-      part pour les questions de relance du chat (`chat_suggestions`, 30 par compte, 3 000
+      part pour les questions de relance du chat (`chat_suggestions`, 20 par compte, 3 000
       au total), qui n'étaient bornées que par le débit (jusqu'à ~43 000 appels par jour
       pour un compte). Au-delà, pas de suggestions plutôt qu'une erreur.
 - [x] **Débit et taille des requêtes** (15/10/2026) : 30 requêtes par minute et par
