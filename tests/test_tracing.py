@@ -54,3 +54,14 @@ def test_the_mask_redacts_what_the_user_typed_and_keeps_the_rest():
     rendered = "Symptômes : <<<rougeurs depuis Noël>>>\nRoutine : Cleanser"
     assert tracing.mask(data=rendered) == "Symptômes : <<<[masqué]>>>\nRoutine : Cleanser"
     assert tracing.mask(data=[{"content": "<<<j'ai 35 ans>>>"}]) == [{"content": "<<<[masqué]>>>"}]
+
+
+def test_the_mask_redacts_the_sign_for_a_doctor():
+    """The model's rephrasing of the symptoms is health data, as a field and in its raw JSON."""
+    assert tracing.mask(data={"medical_sign": "Tu décris un grain de beauté qui saigne."}) == {
+        "medical_sign": tracing.REDACTED
+    }
+    raw = '{"causes": [], "medical_sign": "Tu décris une \\"plaie\\" qui saigne."}'
+    assert tracing.mask(data=raw) == '{"causes": [], "medical_sign": "[masqué]"}'
+    # An empty field says nothing and stays as is.
+    assert tracing.mask(data='{"medical_sign": ""}') == '{"medical_sign": ""}'
