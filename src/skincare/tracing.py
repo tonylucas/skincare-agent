@@ -31,7 +31,10 @@ import re
 # not personal data and stay readable, which is what makes a trace useful at all.
 REDACTED = "[masqué]"
 _QUOTED = re.compile(r"<<<.*?>>>", re.DOTALL)
-_PERSONAL_KEYS = frozenset({"symptoms", "profile", "context", "question"})
+# `medical_sign` is the model rephrasing the symptoms for a doctor: health data too, with no
+# <<< >>> around it. The model's raw answer is JSON text, so it is also caught as a field.
+_PERSONAL_KEYS = frozenset({"symptoms", "profile", "context", "question", "medical_sign"})
+_MEDICAL_SIGN_FIELD = re.compile(r'("medical_sign"\s*:\s*)"(?:\\.|[^"\\])+"')
 
 
 def mask(*, data, **_):
@@ -41,7 +44,8 @@ def mask(*, data, **_):
     request thread: it stays a regex and a dict walk, nothing clever.
     """
     if isinstance(data, str):
-        return _QUOTED.sub(f"<<<{REDACTED}>>>", data)
+        data = _QUOTED.sub(f"<<<{REDACTED}>>>", data)
+        return _MEDICAL_SIGN_FIELD.sub(rf'\1"{REDACTED}"', data)
     if isinstance(data, dict):
         return {
             key: REDACTED if key in _PERSONAL_KEYS else mask(data=value)

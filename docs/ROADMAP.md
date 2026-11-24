@@ -249,6 +249,10 @@ plutôt que sur une intuition.
       plus que « Finir l'analyse sans eux » (produits retirés de la routine).
       Même changement : une analyse lit 30 produits distincts au plus au lieu de 40
       (`agent.MAX_PRODUCTS`), la plus grosse routine en production en compte 8.
+- [x] **`medical_sign` masqué dans les traces Langfuse** (TAC-190, second audit SEC-01,
+      24/11/2026). La phrase « Tu décris… » reprend les symptômes sans `<<< >>>` : elle
+      partait en clair dans 6 spans par refus (reproduit avec un exportateur OTel en
+      mémoire). `tracing.mask` la masque comme clé et comme champ du JSON brut du modèle.
 - [x] **Rapprochement des noms de produits symétrique** (17/11/2026) : Hypothesis
       (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
       l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits
