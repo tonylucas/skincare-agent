@@ -12,6 +12,10 @@ import { EMPTY, concat, defer, filter, tap } from "rxjs";
 const api = process.env.SKINCARE_API_URL ?? "http://127.0.0.1:8000";
 const origins = (process.env.SKINCARE_CORS_ORIGINS ?? "http://localhost:8081").split(",");
 const port = Number(process.env.PORT ?? 4000);
+// The API's body caps (api.MAX_BODY, api.MAX_SUGGESTIONS_BODY), enforced here too: the
+// runtime buffers a body (to read its threadId) before the API sees it, on a 256 MB machine.
+const MAX_BODY = 256 * 1024;
+const MAX_SUGGEST_BODY = 4 * 1024 ** 2;
 
 // The routes the front uses, each for its own agent. The others (threads/*, inspector,
 // memories…) read the runner's in-memory events by thread id alone, whoever asks: never
@@ -132,10 +136,32 @@ const copilot = createCopilotNodeListener({
   },
 });
 
+/** Counts the body as it arrives, before anything parses it: a chunked request has no
+ * Content-Length to trust. Past the cap, answers 413 and closes the connection. */
+function limitBody(req, res) {
+  const limit = new URL(req.url, "http://runtime").pathname.endsWith("/suggest") ? MAX_SUGGEST_BODY : MAX_BODY;
+  const refuse = () => {
+    console.warn(`Corps refusé : plus de ${limit} octets sur ${req.url}.`);
+    if (res.headersSent) return req.destroy();
+    res.writeHead(413, { "content-type": "text/plain; charset=utf-8", connection: "close" });
+    res.end("Requête trop volumineuse.", () => req.destroy());
+  };
+  if (Number(req.headers["content-length"]) > limit) {
+    refuse();
+    return false;
+  }
+  let received = 0;
+  req.on("data", (chunk) => {
+    received += chunk.length;
+    if (received > limit && !req.destroyed && !res.writableEnded) refuse();
+  });
+  return true;
+}
+
 createServer((req, res) => {
   if (req.url === "/health") {
     res.writeHead(200, { "content-type": "application/json" }).end('{"status":"ok"}');
     return;
   }
-  copilot(req, res);
+  if (limitBody(req, res)) copilot(req, res);
 }).listen(port, () => console.log(`Runtime CopilotKit sur le port ${port}, API ${api}`));
