@@ -257,7 +257,8 @@ plutôt que sur une intuition.
       SEC-02, 24/11/2026). `copilot/server.mjs` lisait tout le corps (pour le `threadId`)
       avant que l'API ne le voie, sans plafond, sur une machine de 256 Mo : trois corps de
       100 Mo montaient le processus à 800 Mo. Mêmes plafonds que `BodyLimit` côté API
-      (256 Ko, 4 Mo sur `agent/…/suggest`), comptés au fil de l'eau, 413 au-delà.
+      (256 Ko, 4 Mo sur `agent/…/suggest`) par le middleware `bodyLimit` de Hono (le
+      runtime passe par l'adaptateur Hono de CopilotKit), 413 au-delà.
 - [x] **Rapprochement des noms de produits symétrique** (17/11/2026) : Hypothesis
       (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
       l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits
