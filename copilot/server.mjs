@@ -2,16 +2,22 @@
 // model key and no data of its own: the API checks the Supabase JWT forwarded here, the
 // age, the kill switch, the quota and the thread's owner on every call.
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:http";
 
 import { EventType, HttpAgent } from "@ag-ui/client";
 import { CopilotRuntime, InMemoryAgentRunner } from "@copilotkit/runtime/v2";
-import { createCopilotNodeListener } from "@copilotkit/runtime/v2/node";
+import { createCopilotHonoHandler } from "@copilotkit/runtime/v2/hono";
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { EMPTY, concat, defer, filter, tap } from "rxjs";
 
 const api = process.env.SKINCARE_API_URL ?? "http://127.0.0.1:8000";
 const origins = (process.env.SKINCARE_CORS_ORIGINS ?? "http://localhost:8081").split(",");
 const port = Number(process.env.PORT ?? 4000);
+// The API's body caps (api.MAX_BODY, api.MAX_SUGGESTIONS_BODY), enforced here too: the
+// runtime reads a body (for its threadId) before the API sees it, on a 256 MB machine.
+const MAX_BODY = 256 * 1024;
+const MAX_SUGGEST_BODY = 4 * 1024 ** 2;
 
 // The routes the front uses, each for its own agent. The others (threads/*, inspector,
 // memories…) read the runner's in-memory events by thread id alone, whoever asks: never
@@ -105,7 +111,7 @@ const runtime = new CopilotRuntime({
   forwardHeaders: { allow: ["authorization", "fly-client-ip"] },
 });
 
-const copilot = createCopilotNodeListener({
+const copilot = createCopilotHonoHandler({
   runtime,
   basePath: "/api/copilotkit",
   cors: { origin: origins.map((o) => o.trim()) },
@@ -132,10 +138,20 @@ const copilot = createCopilotNodeListener({
   },
 });
 
-createServer((req, res) => {
-  if (req.url === "/health") {
-    res.writeHead(200, { "content-type": "application/json" }).end('{"status":"ok"}');
-    return;
-  }
-  copilot(req, res);
-}).listen(port, () => console.log(`Runtime CopilotKit sur le port ${port}, API ${api}`));
+const app = new Hono();
+app.get("/health", (c) => c.json({ status: "ok" }));
+// Counted as it arrives (a chunked request has no Content-Length to trust), before
+// anything parses it.
+app.use("/api/copilotkit/*", (c, next) => {
+  const maxSize = c.req.path.endsWith("/suggest") ? MAX_SUGGEST_BODY : MAX_BODY;
+  return bodyLimit({
+    maxSize,
+    onError: (c) => {
+      console.warn(`Corps refusé : plus de ${maxSize} octets sur ${c.req.path}.`);
+      return c.text("Requête trop volumineuse.", 413);
+    },
+  })(c, next);
+});
+app.route("/", copilot);
+
+serve({ fetch: app.fetch, port }, () => console.log(`Runtime CopilotKit sur le port ${port}, API ${api}`));
