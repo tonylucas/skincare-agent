@@ -11,6 +11,44 @@ type de peau, ville), et l'agent rend une analyse attachée à cette version : u
 10, les causes probables, des ajustements priorisés et les fiches produits. L'historique
 des versions et des analyses reste consultable.
 
+> **Une app web ouverte au public, en production, où un agent LLM croise une routine
+> skincare versionnée et des symptômes déclarés pour en tirer des causes probables et des
+> ajustements, sous quotas, sans posture médicale.**
+> Side project mené seul de bout en bout depuis septembre 2026 : agent, API, base, front
+> mobile, évaluation et déploiement. En ligne : [skincare-ai.fly.dev](https://skincare-ai.fly.dev).
+
+```mermaid
+flowchart LR
+  front["Front Expo<br/>(web, mobile d'abord)"] -- lecture seule, RLS --> db[("Supabase<br/>Postgres + Auth")]
+  front -- écritures, JWT --> api["API FastAPI"]
+  front -- chat --> copilot["Runtime CopilotKit<br/>(sans secret)"] -- AG-UI --> api
+  api -- "202 + tâche de fond" --> agent
+  subgraph agent["Agent LangGraph"]
+    research["recherche produit<br/>(cache partagé, web)"] --> diagnose["diagnostic"] --> recommend["ajustements"]
+    diagnose -. "signe médical, sans note" .-> stop(("fin"))
+  end
+  api -- "clé serveur, quotas SQL" --> db
+  agent -- traces masquées --> langfuse["Langfuse<br/>prompts, traces, datasets"]
+```
+
+| Ce que le projet a demandé | Où le lire |
+| --- | --- |
+| **Agent LLM à sortie structurée** : graphe à nœuds conditionnels (pause sur un nom de produit ambigu, arrêt sur un signe médical), sortie Pydantic qui sert aussi de format stocké | [`agent.py`](src/skincare/agent.py), [`models/`](src/skincare/models/), [`docs/RESULTAT.md`](docs/RESULTAT.md) |
+| **Isolation multi-comptes portée par la base** : la RLS comme seule frontière, comptes en lecture seule, écritures par le serveur, droits testés en SQL | [`supabase/migrations/`](supabase/migrations/), [`rls.test.sql`](supabase/tests/database/rls.test.sql), [`supa.py`](src/skincare/supa.py) |
+| **Maîtrise du coût LLM** : quotas vérifiés et débités en une instruction SQL sur trois niveaux, cache produit mutualisé entre comptes avec arbitrage des orthographes par le modèle, frein d'urgence, contexte du chat taillé | [`quota_limits_and_credits.sql`](supabase/migrations/20260924175310_quota_limits_and_credits.sql), [`product_cache.py`](src/skincare/product_cache.py), [`chat.py`](src/skincare/chat.py) |
+| **Évaluation avant chaque changement de modèle ou de prompt** : datasets Langfuse, LLM juge, sept modèles comparés avant d'en retenir un, évaluation hebdomadaire en CI | [`evals/`](evals/), [`docs/benchmarks/`](docs/benchmarks/), [`eval.yml`](.github/workflows/eval.yml) |
+| **Garde-fous d'une IA grand public** : posture non médicale injectée dans chaque prompt, saisie encadrée contre l'injection, données de santé masquées dans les traces, catalogue des cas où une analyse ne doit pas aboutir | [`prompts.py`](src/skincare/prompts.py), [`tracing.py`](src/skincare/tracing.py), [`docs/GUARDRAILS.md`](docs/GUARDRAILS.md) |
+| **Tâches longues et chat en streaming** : analyse d'une minute en tâche de fond (202, suivie en direct par le front), chat AG-UI par CopilotKit avec historique dans un checkpointer Postgres, front Expo typé depuis l'OpenAPI | [`jobs.py`](src/skincare/jobs.py), [`chat.py`](src/skincare/chat.py), [`copilot/`](copilot/), [`front/`](front/) |
+| **Tests à tous les étages et livraison par release** : un même contrat joué sur l'adaptateur en mémoire et sur Supabase, tests par propriétés, E2E Playwright en viewport mobile, déploiement déclenché par une release une fois la CI verte | [`test_account_contract.py`](tests/test_account_contract.py), [`test_product_cache_properties.py`](tests/test_product_cache_properties.py), [`front/e2e/`](front/e2e/), [`deploy.yml`](.github/workflows/deploy.yml) |
+
+**Mesuré, pas affirmé** — modèle retenu après comparaison de sept : 4,21/5 au juge et
+24/24 cas réussis sur le dataset d'analyse, 45/45 fiches produit correctes, en 9,7 s par
+analyse contre 21 à 27 s pour les modèles de qualité égale
+([analyse](docs/benchmarks/2026-11-12-modeles.pdf),
+[recherche produit](docs/benchmarks/2026-11-12-recherche-produit.pdf)) ; contexte du chat
+ramené de 6 594 à 2 880 tokens ; 262 tests Python, 59 assertions pgTAP, 65 tests front et
+9 parcours E2E.
+
 ## Architecture
 
 - **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
