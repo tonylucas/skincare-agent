@@ -3,6 +3,9 @@
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
 ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 20/11/2026).
 
+> Les noms de ressources Azure sont remplacés par des repères (`<budget>`,
+> `<resource-group>`) ; régions, montants et modèles sont les vrais.
+
 ## Contrainte structurante
 
 **Pas de monétisation avant 2027.** L'ouverture d'une micro-entreprise avec ACRE/ARCE doit
@@ -32,8 +35,8 @@ plutôt que sur une intuition.
       chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
 - [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
       redéploiement.
-- [x] **Alerte de budget Azure** (20/11/2026) : budget `budget-tl`, 80 € par mois
-      sur le groupe de ressources `tlucasRG` (l'abonnement est partagé), alertes par
+- [x] **Alerte de budget Azure** (20/11/2026) : budget `<budget>`, 80 € par mois
+      sur le groupe de ressources `<resource-group>` (l'abonnement est partagé), alertes par
       e-mail à 50, 80 et 100 % du réel et à 100 % de la prévision.
 - [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
       partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
