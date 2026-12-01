@@ -24,6 +24,19 @@ les symptômes de peau déclarés aux produits utilisés, pour faire progresser 
 > Les conseils sont générés par une IA à titre informatif et ne remplacent pas l'avis d'un
 > dermatologue.
 
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="https://github.com/user-attachments/assets/a8edf528-26ef-47e5-8faa-d3626c9086cf"><img width="240" alt="Le résultat d'une analyse : note sur 10, causes probables, conflits de la routine et ajustements priorisés" src="https://github.com/user-attachments/assets/a8edf528-26ef-47e5-8faa-d3626c9086cf" /></a></td>
+    <td align="center" width="33%"><a href="https://github.com/user-attachments/assets/6bec68a0-3fed-40c5-991e-0b88ee398770"><img width="240" alt="La comparaison d'un essai : la note avant et après un changement de routine" src="https://github.com/user-attachments/assets/6bec68a0-3fed-40c5-991e-0b88ee398770" /></a></td>
+    <td align="center" width="33%"><a href="https://github.com/user-attachments/assets/ba876e6d-e826-454e-9e9c-c0e6217d89f2"><img width="240" alt="Le chat sur l'analyse : une question, la réponse et des produits proposés" src="https://github.com/user-attachments/assets/ba876e6d-e826-454e-9e9c-c0e6217d89f2" /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Le résultat d'une analyse</sub></td>
+    <td align="center"><sub>La comparaison d'un essai</sub></td>
+    <td align="center"><sub>Le chat sur l'analyse</sub></td>
+  </tr>
+</table>
+
 ```mermaid
 flowchart LR
   front["Front Expo<br/>(web, mobile first)"] -- "lecture seule, RLS" --> db[("Supabase<br/>Postgres + Auth")]
