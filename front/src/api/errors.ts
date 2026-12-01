@@ -1,25 +1,57 @@
 import i18n from "@/i18n";
 
-/** An API failure with the message to show as is (FastAPI `detail` is already in French). */
+export type ServerParams = Record<string, unknown>;
+
+/** An API failure with the message to show, already in the app's language. */
 export class ApiError extends Error {
   constructor(
     message: string,
     /** HTTP status (401, 422, 429, 502, 503…), 0 when the server could not be reached. */
     readonly status: number,
-    /** The API's `code`, when a status has several causes (503 "service_busy"). */
+    /** The API's `code` (`errors.server.<code>`): what the refusal is, whatever its language. */
     readonly code?: string,
+    /** What fills the blanks of the code's text (`{ limit: 3 }`). */
+    readonly params?: ServerParams,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-/** FastAPI `detail`: a string from HTTPException, or a list from request validation. */
+const serverKey = (code: string) => `errors.server.${code}` as const;
+
+/** Whether this front has a text for a server code (src/skincare/error_texts.py). */
+export const isServerCode = (code: string) => i18n.exists(serverKey(code));
+
+/** A server code's text in the app's language; null for a code this front does not know
+ * yet, or a blank its params leave empty (the caller then has a better fallback). */
+export function serverCodeText(code: string, params?: ServerParams): string | null {
+  if (!isServerCode(code)) return null;
+  // A key built at run time: the typed t() only takes literal keys.
+  const text = String(i18n.t(serverKey(code) as never, params as never));
+  return text.includes("{{") ? null : text;
+}
+
+/**
+ * A failed job's `error`: a code, translated; an older row's French sentence, or the
+ * sentence the model wrote for a doctor's sign, as is.
+ */
+export function serverText(value: string, params?: ServerParams): string {
+  return serverCodeText(value, params) ?? (isServerCode(value) ? i18n.t("errors.fallback") : value);
+}
+
+/** FastAPI `detail`: a string from a refusal, or a list from request validation (each item
+ * with the validator's code as `type`, its blanks in `ctx`). */
 export function detailMessage(detail: unknown): string | null {
   if (typeof detail === "string") return detail || null;
   if (!Array.isArray(detail)) return null;
   const messages = detail
-    .map((item) => (typeof item?.msg === "string" ? item.msg.replace(/^Value error, /, "") : ""))
+    .map((item) =>
+      typeof item?.msg === "string"
+        ? ((typeof item.type === "string" && serverCodeText(item.type, item.ctx)) ||
+          item.msg.replace(/^Value error, /, ""))
+        : "",
+    )
     .filter(Boolean);
   return messages.length ? messages.join("\n") : null;
 }
@@ -35,9 +67,12 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
     throw new ApiError(i18n.t("errors.offline"), 0);
   }
   if (!result.response.ok) {
-    const body = result.error as { detail?: unknown; code?: unknown } | undefined;
+    const body = result.error as { detail?: unknown; code?: unknown; params?: ServerParams } | undefined;
     const code = typeof body?.code === "string" ? body.code : undefined;
-    throw new ApiError(detailMessage(body?.detail) ?? i18n.t("errors.fallback"), result.response.status, code);
+    // The code's text in the app's language; the server's French `detail` for a code too new.
+    const message =
+      (code && serverCodeText(code, body?.params)) || detailMessage(body?.detail) || i18n.t("errors.fallback");
+    throw new ApiError(message, result.response.status, code, body?.params);
   }
   return result.data as T;
 }

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 
+import { serverText } from "@/api/errors";
 import type { AnalysisJob } from "@/api/types";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
@@ -39,7 +40,7 @@ export function AnalysisOffTopic({ job }: { job: AnalysisJob }) {
       <Halo icon="help" />
       <Text variant="display">{t("analysis.offTopic.title")}</Text>
       <Text>
-        {job.error ? `${job.error} ` : ""}
+        {job.error ? `${serverText(job.error)} ` : ""}
         {t("analysis.offTopic.body")}
       </Text>
     </Screen>

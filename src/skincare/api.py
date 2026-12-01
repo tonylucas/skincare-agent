@@ -1,4 +1,5 @@
-"""HTTP API for the React/Expo front. Messages meant for the person stay in French.
+"""HTTP API for the React/Expo front. A refusal carries a code the front translates, and
+its French text as a fallback (`error_texts`).
 
 The front reads straight from Supabase, but every write comes through here: logged-in
 users only read, so the API's length limits and quotas cannot be bypassed.
@@ -33,9 +34,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 from skincare import account, chat, prompts, supa
 from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
+from skincare.error_texts import FRENCH, french
 
 # Before the agent imports the Langfuse SDK: its client is a singleton built from the
 # environment on first import, and one built without keys stays disabled for the process.
@@ -105,11 +108,18 @@ app = FastAPI(title="Skincare API", lifespan=lifespan)
 
 
 class CodedError(HTTPException):
-    """An HTTPException whose body also carries a `code`, for statuses with several causes."""
+    """A refusal of the API itself (session, request rate, shape), rendered like a
+    `Refused`: a code of `error_texts` for the front to translate, its French text as
+    `detail`. An HTTPException still, so one raised while the body is read stays itself."""
 
-    def __init__(self, status_code: int, detail: str, code: str):
-        super().__init__(status_code, detail)
-        self.code = code
+    def __init__(self, status_code: int, code: str, **params):
+        super().__init__(status_code, french(code, **params))
+        self.code, self.params = code, params
+
+
+def refusal_body(message: str, code: str, params: dict) -> dict:
+    """`detail` (the French text, for an old client), `code`, and `params` when it has blanks."""
+    return {"detail": message, "code": code} | ({"params": params} if params else {})
 
 
 @app.exception_handler(RequestValidationError)
@@ -131,7 +141,7 @@ async def invalid_request(request: Request, error: RequestValidationError):
 @app.exception_handler(CodedError)
 def coded_error(request, error: CodedError):
     return JSONResponse(
-        status_code=error.status_code, content={"detail": error.detail, "code": error.code}
+        status_code=error.status_code, content=refusal_body(error.detail, error.code, error.params)
     )
 
 
@@ -139,7 +149,7 @@ def coded_error(request, error: CodedError):
 def refused(request, error: Refused):
     """A refusal from the domain (the jobs, the quotas), rendered like a CodedError."""
     return JSONResponse(
-        status_code=error.status, content={"detail": error.message, "code": error.code}
+        status_code=error.status, content=refusal_body(error.message, error.code, error.params)
     )
 
 
@@ -170,7 +180,7 @@ class BodyLimit:
             received += len(message.get("body", b""))
             if received > limit:
                 logger.warning("Corps refusé : plus de %d octets sur %s.", limit, scope["path"])
-                raise HTTPException(413, "Requête trop volumineuse.")
+                raise CodedError(413, "body_too_large")
             return message
 
         await self.app(scope, bounded if scope["type"] == "http" else receive, send)
@@ -203,7 +213,7 @@ def allow(key: str, limit: int) -> bool:
 def throttle(key: str, limit: int) -> None:
     if not allow(key, limit):
         logger.warning("Débit dépassé : %s.", key)
-        raise CodedError(429, "Trop de requêtes. Réessaie dans une minute.", "rate_limited")
+        raise CodedError(429, "rate_limited")
 
 
 def get_db(request: Request, authorization: Annotated[str, Header()] = "") -> Account:
@@ -214,12 +224,12 @@ def get_db(request: Request, authorization: Annotated[str, Header()] = "") -> Ac
     throttle(f"ip:{ip}", PER_IP)
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
-        raise HTTPException(401, "Connexion requise.")
+        raise CodedError(401, "unauthenticated")
     try:
         db = supa.from_access_token(token)
     except Exception:
         logger.info("Jeton d'accès refusé.", exc_info=True)
-        raise HTTPException(401, "Session expirée, reconnecte-toi.") from None
+        raise CodedError(401, "session_expired") from None
     # The account id only, set explicitly (user_info stays off: no IP, no email): the
     # same id as the Langfuse traces, to go from an error to the person's analyses.
     sentry_sdk.set_user({"id": db.user_id})
@@ -238,7 +248,7 @@ DB = Annotated[Account, Depends(get_account)]
 def get_member(db: DB) -> Account:
     """The caller, provided they have a real account: an anonymous one never spends the model."""
     if db.anonymous:
-        raise CodedError(403, "Crée ton compte pour lancer une analyse.", "signup_required")
+        raise CodedError(403, "signup_required_for_analysis")
     return db
 
 
@@ -251,11 +261,13 @@ def check_room(db: Account, names: set[str]) -> None:
     # ponytail: read then write, two requests racing may pass 50 by a few; the rate
     # limit keeps it small. A trigger on user_products if it ever has to be exact.
     if len(set(db.owned_products()) | names) > MAX_PRODUCTS:
-        raise CodedError(
-            422,
-            f"{MAX_PRODUCTS} produits au plus : retire-en de Mes produits pour en ajouter.",
-            "too_many_products",
-        )
+        raise CodedError(422, "too_many_products", max=MAX_PRODUCTS)
+
+
+def validation_error(code: str, **params) -> PydanticCustomError:
+    """A validator's refusal: the 422's `detail[].type` is the code, `msg` its French text
+    and `ctx` its params."""
+    return PydanticCustomError(code, FRENCH[code], params or None)
 
 
 class RoutineIn(BaseModel):
@@ -274,8 +286,8 @@ class RoutineIn(BaseModel):
             for moment in ("morning", "evening"):
                 items = [i for i in routine.items(moment) if i.name.strip()]
                 if len(items) > MAX_ITEMS or any(len(i.name) > MAX_NAME for i in items):
-                    raise ValueError(
-                        f"{MAX_ITEMS} produits par moment et {MAX_NAME} caractères par nom au plus."
+                    raise validation_error(
+                        "routine_too_long", max_items=MAX_ITEMS, max_name=MAX_NAME
                     )
                 for item in items:
                     item.name = item.name.strip()
@@ -290,7 +302,7 @@ class ProductIn(BaseModel):
     @classmethod
     def _stripped(cls, name: str) -> str:
         if not name.strip():
-            raise ValueError("Le nom du produit est vide.")
+            raise validation_error("product_name_empty")
         return name.strip()
 
 
@@ -320,7 +332,7 @@ class ResumeIn(BaseModel):
     def _named(cls, products: dict[str, str | None]) -> dict[str, str | None]:
         named = {old: new.strip() if new is not None else None for old, new in products.items()}
         if any(new is not None and new in ("", old) for old, new in named.items()):
-            raise ValueError("Écris le nom complet de chaque produit, ou retire-le.")
+            raise validation_error("product_full_name_required")
         return named
 
 
@@ -333,7 +345,7 @@ class BirthDateIn(BaseModel):
     @classmethod
     def _past(cls, born: date) -> date:
         if born >= account.today():
-            raise ValueError("Cette date de naissance n’est pas valable.")
+            raise validation_error("birth_date_invalid")
         return born
 
 
@@ -375,9 +387,7 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
     if sum(v.created_at.astimezone(UTC).date() == today for v in db.versions()) >= (
         MAX_VERSIONS_PER_DAY
     ):
-        raise HTTPException(
-            429, f"{MAX_VERSIONS_PER_DAY} versions de routine par jour au plus. Reviens demain."
-        )
+        raise CodedError(429, "versions_per_day_exhausted", max=MAX_VERSIONS_PER_DAY)
     return RoutineOut(version=db.save_routine(days, body.trial))
 
 
@@ -385,7 +395,7 @@ def save_routine(body: RoutineIn, db: DB) -> RoutineOut:
 def adopt_version(number: int, db: DB) -> None:
     """Make a version the routine: a trial, or an older routine to go back to."""
     if not db.adopt_version(number):
-        raise HTTPException(404, "Version introuvable.")
+        raise CodedError(404, "not_found")
 
 
 @app.delete("/routine/{number}", status_code=204)
@@ -393,9 +403,9 @@ def delete_trial(number: int, db: DB) -> None:
     """Abandon a trial: it stays in the database, out of every list. Numbers are kept."""
     version = db.version(number)
     if version is None:
-        raise HTTPException(404, "Version introuvable.")
+        raise CodedError(404, "not_found")
     if version.adopted_at is not None or not db.delete_trial(number):
-        raise HTTPException(409, "Seul un essai se supprime : tes routines passées restent.")
+        raise CodedError(409, "only_trials_deletable")
 
 
 @app.post("/products", status_code=204)
@@ -410,9 +420,7 @@ def own_product(body: ProductIn, db: DB) -> None:
 def disown_product(name: str, db: DB) -> None:
     """Remove a product from Mes produits; one still in the routine or a trial stays."""
     if name in db.products_in_use():
-        raise HTTPException(
-            409, "Ce produit est encore dans ta routine ou un essai : retire-le d'abord de là."
-        )
+        raise CodedError(409, "product_in_use")
     db.disown_product(name)
 
 
@@ -421,9 +429,7 @@ def save_context(body: ContextIn, db: DB) -> None:
     # Health data: never stored before the consent, which the front asks for in the form.
     has_any = body.concerns or body.symptoms.strip() or body.profile.strip()
     if has_any and not db.health_consent:
-        raise CodedError(
-            403, "Accepte d'abord le traitement de tes données de santé.", "consent_required"
-        )
+        raise CodedError(403, "consent_required")
     # Adults only. A session without an account may save it before declaring its date; a
     # date under 18 then wipes it (Account.set_birth_date).
     if has_any and not (db.anonymous and db.birth_date() is None):
@@ -444,10 +450,10 @@ def take_over(body: GuestIn, db: Member) -> None:
         guest = supa.from_access_token(body.guest_token)
     except Exception:
         logger.info("Jeton de la session sans compte refusé.", exc_info=True)
-        raise HTTPException(422, "Session sans compte expirée : rien à reprendre.") from None
+        raise CodedError(422, "guest_session_expired") from None
     # Holding the token proves it is the caller's own session; a real account never merges.
     if not guest.anonymous:
-        raise HTTPException(422, "Seule une session sans compte se reprend.")
+        raise CodedError(422, "not_a_guest_session")
     db.take_over(guest)
 
 
@@ -477,24 +483,21 @@ def abandon(job_id: str, db: DB) -> None:
 # -- the chat, over AG-UI ----------------------------------------------------------------
 # Called by the CopilotKit runtime (copilot/), which forwards the person's JWT; never by
 # the browser itself, hence out of the OpenAPI schema. A refusal is a RUN_ERROR event with
-# a French message and a code, not an HTTP error: through the runtime, an HTTP status only
+# a code and its French text, not an HTTP error: through the runtime, an HTTP status only
 # reaches the front as an unreadable "HTTP 4xx" error.
 
 
 def _refusal(input: RunAgentInput, error: HTTPException | Refused):
-    if isinstance(error, Refused):
-        message, code = error.message, error.code or "failed"
-    else:
-        message = error.detail
-        code = getattr(error, "code", None) or (
-            "unauthenticated" if error.status_code == 401 else "failed"
-        )
+    message = error.message if isinstance(error, Refused) else error.detail
+    code, params = getattr(error, "code", "failed"), getattr(error, "params", {})
 
     async def events():
         yield RunStartedEvent(
             type=EventType.RUN_STARTED, thread_id=input.thread_id, run_id=input.run_id
         )
-        yield RunErrorEvent(type=EventType.RUN_ERROR, message=message, code=code)
+        # `params`, an extra field AG-UI events accept, only when the text has blanks.
+        extra = {"params": params} if params else {}
+        yield RunErrorEvent(type=EventType.RUN_ERROR, message=message, code=code, **extra)
 
     return events()
 
@@ -545,7 +548,7 @@ def _chat_member(request: Request, authorization: str) -> Account:
     """The caller, as the routes' dependencies check it, plus a real account and an age."""
     db = get_account(get_db(request, authorization))
     if db.anonymous:
-        raise CodedError(403, "Crée ton compte pour poser une question.", "signup_required")
+        raise CodedError(403, "signup_required")
     return db
 
 
@@ -555,7 +558,7 @@ def _question(input: RunAgentInput) -> UserMessage:
     last = input.messages[-1] if input.messages else None
     text = last.content if last is not None and last.role == "user" else None
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
-        raise CodedError(422, f"Écris ta question ({MAX_TEXT} caractères au plus).", "invalid")
+        raise CodedError(422, "invalid", max=MAX_TEXT)
     # Framed like every other text she types: data for the model, masked in Langfuse.
     return UserMessage(id=last.id, role="user", content=prompts.quote(text.strip()))
 
@@ -570,7 +573,7 @@ async def chat_run(
     def check():
         db = _chat_member(request, authorization)
         if paused():
-            raise CodedError(503, "Le chat est momentanément suspendu.", "paused")
+            raise CodedError(503, "paused")
         version, latest = chat.thread(db, input.thread_id)
         # Adults only, by the declared birth date (docs/GUARDRAILS.md).
         db.refuse_under_18()
@@ -655,7 +658,7 @@ async def chat_suggestions(
         db = _chat_member(request, authorization)
         db.refuse_under_18()
         if paused():
-            raise CodedError(503, "Le chat est momentanément suspendu.", "paused")
+            raise CodedError(503, "paused")
         props = input.forwarded_props if isinstance(input.forwarded_props, dict) else {}
         thread_id = props.get("chatThread")
         thread_id = thread_id if isinstance(thread_id, str) else ""

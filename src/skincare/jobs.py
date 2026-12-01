@@ -4,7 +4,7 @@ The life of an analysis, written once: `start` and `resume` check what the app r
 (raising `Refused`), claim the job, book the credit and hand the run to `later`, which
 runs it after the response; `run` is that run. The front then reads the row from
 Supabase, so a refresh or a return later finds the run still going, or its outcome.
-Messages meant for the person stay in French.
+A refusal and a failed job's `error` are codes of `error_texts`, which the front translates.
 """
 
 import logging
@@ -21,25 +21,17 @@ from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symp
 
 logger = logging.getLogger(__name__)
 
-FAILED = "L’analyse a échoué. Réessaie dans un instant."
-INTERRUPTED = "L’analyse a été interrompue. Réessaie."
-SATURATED = "Service saturé, réessaie dans une minute."
-UNAVAILABLE = "Service indisponible. Réessaie dans un instant."
-FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
-OFF_TOPIC = "Ce que tu as décrit ne parle pas de ta peau ni de ta routine."
+# What a failed job keeps in `error`: codes, which the front translates.
+FAILED = "analysis_failed"
+INTERRUPTED = "analysis_interrupted"
+SATURATED = "service_saturated"
+UNAVAILABLE = "service_unavailable"
+FILTERED = "input_filtered"
+OFF_TOPIC = "off_topic"
 # Well past the longest run: a first analysis researches up to 30 uncached products, a
 # few at a time, each with a web search. A job older than this is an orphan, and its
 # credit goes back: closing a live run would make its analysis free.
 STALE_AFTER = timedelta(minutes=30)
-SUSPENDED = "Les analyses sont momentanément suspendues. Réessaie plus tard."
-EMPTY = "Ajoute au moins un produit actif à ta routine."
-NO_SYMPTOMS = "Décris d’abord ce que tu observes : l’analyse part de tes symptômes."
-TOO_MANY = f"L’analyse lit {MAX_PRODUCTS} produits au plus : désactive ou retire ceux en trop."
-UNCHANGED = "Cette routine est celle de ton analyse de départ : change au moins un produit pour la comparer."
-STALE = "Une analyse plus récente a été faite entre-temps."
-NO_MORE_RENAMES = (
-    "On a déjà cherché trois fois : retire les produits introuvables pour finir l’analyse."
-)
 
 # Runs a function after the response: FastAPI's `BackgroundTasks.add_task` in the API.
 Later = Callable[..., None]
@@ -57,23 +49,23 @@ def start(
     at once, its row tracks the run. `after` is the newest analysis the person has seen
     (None: none yet), so a tab left open does not redo one made elsewhere."""
     if paused():
-        raise Refused(503, SUSPENDED)
+        raise Refused(503, "analyses_paused")
     db.refuse_under_18()
     if after != db.latest_analysis_id():
-        raise Refused(409, STALE, "stale_analysis")
+        raise Refused(409, "stale_analysis")
     version = db.routine()
     if routine_version is not None and routine_version != version.version:
         if kind == "symptoms":
-            raise Refused(422, "Une analyse de tes symptômes porte sur ta routine actuelle.")
+            raise Refused(422, "symptoms_on_current_routine")
         version = db.version(routine_version)
         if version is None:
-            raise Refused(404, "Version introuvable.")
+            raise Refused(404, "not_found")
     baseline = _checked(db, kind, version)
     # The job before the quota: the database refuses a second running one, so a double
     # click or a second tab spends no credit.
     job = _claim(db, kind, version.version)
     if job is None:
-        raise Refused(409, "Une analyse est déjà en cours.")
+        raise Refused(409, "analysis_already_running")
     # Booked before the model is called: the quota caps the bill, so the attempt spends it.
     try:
         db.book("analyses")
@@ -81,7 +73,7 @@ def start(
         # Closed at once, or the account stays blocked until the stale check frees it. A
         # refusal booked nothing to give back; a booking whose answer was lost did.
         try:
-            fail(db, job.id, getattr(refusal, "message", FAILED))
+            fail(db, job.id, refusal.code if isinstance(refusal, Refused) else FAILED)
         except Exception:
             # The refusal is what the person needs to see; the stale check frees the job.
             logger.exception("Impossible de marquer l'analyse en échec.")
@@ -98,21 +90,21 @@ def resume(
     again, so a new name, which costs a web search, is allowed `renames_left` times;
     a removal searches nothing and is always allowed."""
     if paused():
-        raise Refused(503, SUSPENDED)
+        raise Refused(503, "analyses_paused")
     job = db.job(job_id)
     if job is None:
-        raise Refused(404, "Analyse introuvable.")
+        raise Refused(404, "analysis_not_found")
     if job.status != "paused":
-        raise Refused(409, "Cette analyse n'est plus en pause.")
+        raise Refused(409, "analysis_not_paused")
     db.refuse_under_18()
     if set(products) != {p.name for p in job.pending_products}:
-        raise Refused(422, "Précise chaque produit avant de reprendre l'analyse.")
+        raise Refused(422, "products_unanswered")
     renames_left = job.renames_left - any(new is not None for new in products.values())
     if renames_left < 0:
-        raise Refused(422, NO_MORE_RENAMES, "no_more_renames")
+        raise Refused(422, "no_more_renames")
     version = db.version(job.routine_version)
     if version is None:
-        raise Refused(404, "Version introuvable.")
+        raise Refused(404, "not_found")
     # Checked on the week as the answers will leave it: a removal or a rename can bring a
     # trial back to the routine that was blamed.
     after = version.model_copy(deep=True)
@@ -127,7 +119,7 @@ def resume(
     # Claimed first: of two resumes racing, only one edits the version and runs.
     job = db.resume_job(job_id, renames_left)
     if job is None:
-        raise Refused(409, "Cette analyse n'est plus en pause.")
+        raise Refused(409, "analysis_not_paused")
     try:
         # On the same version, like the renames an analysis applies: a name typed wrong
         # is fixed, the routine itself does not change.
@@ -150,27 +142,23 @@ def _checked(db: Account, kind: str, version: RoutineVersion) -> Analysis | None
     products = version.products()
     # Checked before the quota: the app charges a credit for an analysis of nothing.
     if not products:
-        raise Refused(422, EMPTY)
+        raise Refused(422, "routine_empty")
     # Refused rather than cut: the agent would drop the rest without a word.
     if len(products) > MAX_PRODUCTS:
-        raise Refused(422, TOO_MANY)
+        raise Refused(422, "analysis_too_many_products", max=MAX_PRODUCTS)
     if kind != "review":
         note, _, concerns = db.context()
         # Nothing observed: the model would fill the gap with symptoms of its own.
         if not describe_symptoms(concerns, note):
-            raise Refused(422, NO_SYMPTOMS)
+            raise Refused(422, "symptoms_required")
         return None
     baseline = db.review_baseline()
     if baseline is None:
-        raise Refused(
-            422,
-            "Lance d'abord une analyse de tes symptômes : il faut savoir de quoi cette "
-            "routine est censée te sortir.",
-        )
+        raise Refused(422, "symptoms_analysis_required")
     # A review of the very routine that was blamed would judge it as if it were new.
     blamed = db.version(baseline.routine_version)
     if version.version == baseline.routine_version or (blamed and blamed.days == version.days):
-        raise Refused(422, UNCHANGED)
+        raise Refused(422, "routine_unchanged")
     return baseline
 
 

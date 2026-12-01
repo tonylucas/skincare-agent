@@ -52,6 +52,7 @@ from pydantic import BaseModel, Field
 from skincare import prompts, tracing
 from skincare.account import Refused
 from skincare.agent import products_text, research_product
+from skincare.error_texts import french
 from skincare.llm import REFUSAL_CODES, WEB_SEARCH, openai_format, web_search
 from skincare.models import (
     Analysis,
@@ -83,8 +84,8 @@ MAX_PROPOSED = 3
 # The conversation the suggestions agent reads: enough for a follow-up, little to pay.
 SUGGESTION_MESSAGES = 6
 
-FAILED = "La réponse a échoué. Réessaie dans un instant."
-REFUSED = "Cette question ne peut pas être traitée. Reformule-la."
+FAILED = french("failed")
+REFUSED = french("refused")
 
 # The checkpointer, opened by `history_store()` at the API's startup.
 saver = InMemorySaver()
@@ -132,7 +133,7 @@ def own(db: Account, thread_id: str) -> int:
     """
     owner, _, number = thread_id.rpartition(":")
     if owner != db.user_id or not number.isdigit():
-        raise Refused(403, "Cette conversation n'est pas la tienne.", "forbidden")
+        raise Refused(403, "forbidden")
     return int(number)
 
 
@@ -140,14 +141,10 @@ def thread(db: Account, thread_id: str) -> tuple[RoutineVersion, Analysis]:
     """The version a thread of the caller's talks about, and its latest analysis."""
     version = db.version(own(db, thread_id))
     if version is None:
-        raise Refused(404, "Version introuvable.", "not_found")
+        raise Refused(404, "not_found")
     latest = db.latest_analysis(version.version)
     if latest is None:
-        raise Refused(
-            422,
-            "Lance d'abord une analyse : la conversation s'appuie sur ses conclusions.",
-            "analysis_required",
-        )
+        raise Refused(422, "analysis_required")
     return version, latest
 
 

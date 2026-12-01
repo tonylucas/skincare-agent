@@ -16,6 +16,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from skincare import product_cache
+from skincare.error_texts import french
 from skincare.models import (
     MOMENTS,
     Analysis,
@@ -49,15 +50,17 @@ def names_in(days: dict[str, DayRoutine]) -> set[str]:
 
 
 class Refused(Exception):
-    """An action the app turns down, with the status and the message the person reads.
+    """An action the app turns down: its HTTP status, and the code the front translates.
 
-    The HTTP status rides along so each refusal is written once, where its rule is; the
-    API only renders it. `code` tells apart the causes that share a status.
+    The status rides along so each refusal is written once, where its rule is; the API
+    only renders it. `message` is the code's French text (`error_texts`), the fallback
+    an old client shows; `params` fill its blanks, and travel with the code.
     """
 
-    def __init__(self, status: int, message: str, code: str | None = None):
+    def __init__(self, status: int, code: str, **params):
+        message = french(code, **params)
         super().__init__(message)
-        self.status, self.message, self.code = status, message, code
+        self.status, self.code, self.message, self.params = status, code, message, params
 
 
 class Account(ABC):
@@ -245,24 +248,19 @@ class Account(ABC):
         reason = self.consume(kind)
         if reason == "global":
             # 503 like the kill switch; the code lets the front tell a busy day from a pause.
-            raise Refused(
-                503,
-                "Le service gratuit a atteint sa limite du jour. Reviens demain.",
-                "service_busy",
-            )
+            raise Refused(503, "service_busy")
         if reason != "ok":
-            noun = "analyses" if kind == "analyses" else "messages"
             raise Refused(
                 429,
-                f"Limite de {self.limits().get(kind, 0)} {noun} par jour atteinte. Reviens demain.",
-                "quota_exhausted",
+                "analysis_quota_exhausted" if kind == "analyses" else "quota_exhausted",
+                limit=self.limits().get(kind, 0),
             )
 
     def set_birth_date(self, born: date) -> None:
         """Declared once, kept even under 18: a refused person cannot retry with another
         date. Support fixes a mistake by hand in SQL."""
         if self.birth_date() is not None:
-            raise Refused(400, "Ta date de naissance est déjà enregistrée.")
+            raise Refused(400, "birth_date_already_set")
         self.write_birth_date(born)
         if age(born, today()) < ADULT:
             # Health data is for adults only: what a session saved before its date goes.
@@ -273,9 +271,9 @@ class Account(ABC):
         and health data (symptoms, profile). No date yet counts as a refusal."""
         born = self.birth_date()
         if born is None:
-            raise Refused(422, "Indique d’abord ta date de naissance.", "birth_date_required")
+            raise Refused(422, "birth_date_required")
         if age(born, today()) < ADULT:
-            raise Refused(422, "Réservé aux personnes de 18 ans et plus.", "under_18")
+            raise Refused(422, "under_18")
 
     def routine(self) -> RoutineVersion:
         """The routine (latest adopted version), or a throwaway V1 until the first save."""
@@ -291,11 +289,7 @@ class Account(ABC):
         # both pass. Move it into the SQL function if that race ever matters.
         current = self.current_version()
         if based_on != (current.version if current else None):
-            raise Refused(
-                409,
-                "Ta routine a changé entre-temps : vérifie-la avant de continuer.",
-                "stale_routine",
-            )
+            raise Refused(409, "stale_routine")
 
     def save_routine(self, days: dict[str, DayRoutine], trial: bool = False) -> int | None:
         """A new version, or None when the week is identical to the routine.

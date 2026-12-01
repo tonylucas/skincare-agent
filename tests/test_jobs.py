@@ -46,14 +46,14 @@ def test_the_kill_switch_stops_a_start_and_a_resume(db, monkeypatch):
 def test_a_routine_left_empty_is_refused_before_any_job_or_credit(db):
     seed(db)
     assert (
-        refusal(lambda: jobs.start(db, "symptoms", None, None, None, never)).message == jobs.EMPTY
+        refusal(lambda: jobs.start(db, "symptoms", None, None, None, never)).code == "routine_empty"
     )
     assert db.jobs == [] and db.used["analyses"] == 0
 
     seed(db, "Nivea")
     job_id = paused_on(db, "symptoms", "Nivea")
     resume = lambda: jobs.resume(db, job_id, {"Nivea": None}, None, never)
-    assert refusal(resume).message == jobs.EMPTY
+    assert refusal(resume).code == "routine_empty"
     assert db.job(job_id).status == "paused"
 
 
@@ -72,12 +72,12 @@ def test_a_symptoms_analysis_with_nothing_observed_is_refused_before_any_job_or_
     seed(db, "Nivea")
     db.write_context("  ", "peau mixte", [])
     start = lambda: jobs.start(db, "symptoms", None, None, None, never)
-    assert refusal(start).message == jobs.NO_SYMPTOMS
+    assert refusal(start).code == "symptoms_required"
     assert db.jobs == [] and db.used["analyses"] == 0
 
     job_id = paused_on(db, "symptoms", "Nivea")
     resume = lambda: jobs.resume(db, job_id, {"Nivea": "Nivea Creme"}, None, never)
-    assert refusal(resume).message == jobs.NO_SYMPTOMS
+    assert refusal(resume).code == "symptoms_required"
     assert db.job(job_id).status == "paused"
 
     db.write_context("", "", ["redness"])  # a chip alone is enough
@@ -90,8 +90,8 @@ def test_a_routine_past_the_ceiling_is_refused_not_cut(db):
     names = [f"Produit {i}" for i in range(MAX_PRODUCTS + 1)]
     db.write_context("rougeurs", "")
     db.save_routine({day: DayRoutine(morning=[RoutineItem(name=n) for n in names]) for day in DAYS})
-    assert refusal(lambda: jobs.start(db, "symptoms", None, None, None, never)).message == (
-        jobs.TOO_MANY
+    assert refusal(lambda: jobs.start(db, "symptoms", None, None, None, never)).code == (
+        "analysis_too_many_products"
     )
     assert db.jobs == [] and db.used["analyses"] == 0
 
@@ -106,11 +106,11 @@ def test_a_review_of_the_routine_already_analysed_is_refused(db):
     seed(db, "Nivea")
     db.record_analysis(Analysis(routine_version=db.routine().version, symptoms="rougeurs"))
     start = lambda version: jobs.start(db, "review", version, db.latest_analysis_id(), None, never)
-    assert refusal(lambda: start(None)).message == jobs.UNCHANGED
+    assert refusal(lambda: start(None)).code == "routine_unchanged"
 
     # A trial with the same week under another number: identical all the same.
     same = db.insert_version(week("Nivea"), True)
-    assert refusal(lambda: start(same)).message == jobs.UNCHANGED
+    assert refusal(lambda: start(same)).code == "routine_unchanged"
     assert db.jobs == [] and db.used["analyses"] == 0
 
 
@@ -123,5 +123,5 @@ def test_a_resume_that_brings_a_trial_back_to_the_blamed_routine_is_refused(db):
 
     for answer in (None, "Nivea"):  # removed, or the same product typed two ways
         resume = lambda answer=answer: jobs.resume(db, job.id, {"creme truc": answer}, None, never)
-        assert refusal(resume).message == jobs.UNCHANGED
+        assert refusal(resume).code == "routine_unchanged"
         assert db.job(job.id).status == "paused"
