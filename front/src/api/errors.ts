@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 /** An API failure with the message to show as is (FastAPI `detail` is already in French). */
 export class ApiError extends Error {
   constructor(
@@ -11,9 +13,6 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-
-const FALLBACK = "Une erreur est survenue. Réessaie dans un instant.";
-const OFFLINE = "Connexion impossible. Vérifie ton réseau et réessaie.";
 
 /** FastAPI `detail`: a string from HTTPException, or a list from request validation. */
 export function detailMessage(detail: unknown): string | null {
@@ -33,12 +32,12 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
   try {
     result = await call;
   } catch {
-    throw new ApiError(OFFLINE, 0);
+    throw new ApiError(i18n.t("errors.offline"), 0);
   }
   if (!result.response.ok) {
     const body = result.error as { detail?: unknown; code?: unknown } | undefined;
     const code = typeof body?.code === "string" ? body.code : undefined;
-    throw new ApiError(detailMessage(body?.detail) ?? FALLBACK, result.response.status, code);
+    throw new ApiError(detailMessage(body?.detail) ?? i18n.t("errors.fallback"), result.response.status, code);
   }
   return result.data as T;
 }

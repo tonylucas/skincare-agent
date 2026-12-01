@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import { ApiError, unwrap } from "@/api/errors";
+import i18n from "@/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
@@ -10,7 +11,7 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("delete_account");
-      if (error) throw new ApiError("La suppression a échoué, le compte est intact. Réessaie plus tard.", 0);
+      if (error) throw new ApiError(i18n.t("errors.deleteAccountFailed"), 0);
       await supabase.auth.signOut();
     },
   });

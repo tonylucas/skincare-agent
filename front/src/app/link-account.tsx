@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { Halo } from "@/components/Halo";
 import { MIN_PASSWORD, authErrorMessage, linkRedirectTo } from "@/components/auth/authText";
@@ -43,6 +44,7 @@ export default function LinkAccount() {
 }
 
 function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState(initial);
   const profile = useProfile();
   // Asked once, with the e-mail (already set when the address is edited after a first send).
@@ -65,33 +67,32 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
     <Screen
       header={
         <Header back>
-          <BackLink label="Retour" onPress={back} />
+          <BackLink label={t("auth.back")} onPress={back} />
         </Header>
       }
       contentClassName="gap-[18px] pt-3"
       footer={
         <>
           <Button
-            label="Recevoir le lien"
+            label={t("auth.receiveLink")}
             disabled={!canSend}
             loading={link.isPending}
             onPress={() => link.mutate()}
           />
-          <Button variant="quiet" label="J’ai déjà un compte" onPress={() => router.replace("/sign-in")} />
+          <Button variant="quiet" label={t("auth.alreadyHaveAccount")} onPress={() => router.replace("/sign-in")} />
         </>
       }
     >
-      <Text variant="display">Crée ton compte.</Text>
+      <Text variant="display">{t("auth.linkAccount.title")}</Text>
       <Text tone="ink2">
-        Tes produits, ta routine et ton profil restent tels quels. Commence par ton e-mail : on t’envoie un lien pour le
-        confirmer, puis tu choisis ton mot de passe.
+        {t("auth.linkAccount.intro")}
       </Text>
-      <FormLabel label="E-mail">
+      <FormLabel label={t("auth.emailLabel")}>
         <Field
-          accessibilityLabel="E-mail"
+          accessibilityLabel={t("auth.emailLabel")}
           value={email}
           onChangeText={setEmail}
-          placeholder="ton@adresse.fr"
+          placeholder={t("auth.emailPlaceholder")}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -108,6 +109,7 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
 }
 
 function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
+  const { t } = useTranslation();
   const [left, setLeft] = useCooldown(COOLDOWN);
   const captcha = useCaptcha();
   const send = useMutation({
@@ -126,7 +128,7 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
     <Screen
       header={
         <Header back>
-          <BackLink label="Retour" onPress={back} />
+          <BackLink label={t("auth.back")} onPress={back} />
         </Header>
       }
       contentClassName="gap-5 pt-11"
@@ -134,29 +136,33 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
         <>
           <Button
             variant="soft"
-            label={left > 0 ? `Renvoyer le lien · ${left} s` : "Renvoyer le lien"}
+            label={left > 0 ? t("auth.checkInbox.resendCountdown", { seconds: left }) : t("auth.checkInbox.resend")}
             disabled={left > 0}
             loading={send.isPending}
             onPress={() => send.mutate()}
           />
-          <Button variant="quiet" label="Modifier l’adresse" onPress={onEdit} />
+          <Button variant="quiet" label={t("auth.linkAccount.editAddress")} onPress={onEdit} />
         </>
       }
     >
       <Halo icon="mail" />
-      <Text variant="display">Confirme ton adresse e-mail.</Text>
+      <Text variant="display">{t("auth.checkInbox.title")}</Text>
       <Text tone="ink2">
-        On t’a envoyé un lien à <Text strong>{maskEmail(email)}</Text>. Ouvre-le sur cet appareil : tu reviendras ici
-        choisir ton mot de passe.
+        <Trans
+          i18nKey="auth.linkAccount.sent"
+          values={{ email: maskEmail(email) }}
+          components={{ strong: <Text strong /> }}
+        />
       </Text>
-      <Text variant="cap">Rien reçu ? Regarde dans les indésirables.</Text>
-      {send.isSuccess ? <Text variant="cap">Nouveau lien envoyé.</Text> : null}
+      <Text variant="cap">{t("auth.checkInbox.nothingReceived")}</Text>
+      {send.isSuccess ? <Text variant="cap">{t("auth.checkInbox.newLinkSent")}</Text> : null}
       <ErrorText error={send.error ? authErrorMessage(send.error) : null} />
     </Screen>
   );
 }
 
 function SetPassword() {
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   const save = useMutation({
     mutationFn: async () => {
@@ -172,18 +178,18 @@ function SetPassword() {
       contentClassName="gap-[18px] pt-3"
       footer={
         <Button
-          label="Enregistrer mon mot de passe"
+          label={t("auth.setPassword.submit")}
           disabled={password.length < MIN_PASSWORD}
           loading={save.isPending}
           onPress={() => save.mutate()}
         />
       }
     >
-      <Text variant="display">Adresse confirmée.</Text>
-      <Text tone="ink2">Choisis un mot de passe : c’est lui qui te reconnectera, ici ou ailleurs.</Text>
-      <FormLabel label="Mot de passe" hint={`${MIN_PASSWORD} caractères minimum`}>
+      <Text variant="display">{t("auth.setPassword.title")}</Text>
+      <Text tone="ink2">{t("auth.setPassword.intro")}</Text>
+      <FormLabel label={t("auth.passwordLabel")} hint={t("auth.setPassword.hint", { min: MIN_PASSWORD })}>
         <PasswordField
-          accessibilityLabel="Mot de passe"
+          accessibilityLabel={t("auth.passwordLabel")}
           value={password}
           onChangeText={setPassword}
           autoComplete="new-password"

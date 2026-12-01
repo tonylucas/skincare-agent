@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
@@ -9,6 +10,7 @@ type ConsentCheckboxProps = {
 
 /** The health-data consent card: the whole plate toggles the 24 px box. */
 export function ConsentCheckbox({ checked, onChange }: ConsentCheckboxProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -23,10 +25,10 @@ export function ConsentCheckbox({ checked, onChange }: ConsentCheckboxProps) {
       </View>
       <View className="flex-1 gap-1.5">
         <Text className="t-callout text-ink">
-          J’accepte que mes symptômes, qui sont des données de santé, soient traités pour produire mes analyses.
+          {t("auth.consent.statement")}
         </Text>
         <Text className="t-cap text-ink2">
-          Obligatoire. Tu peux retirer ton accord et tout supprimer depuis ton compte.
+          {t("auth.consent.note")}
         </Text>
       </View>
     </Pressable>

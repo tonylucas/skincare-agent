@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { ApiError } from "@/api/errors";
+import i18n from "@/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
@@ -21,7 +22,7 @@ export function useAccountQuotas(enabled = true) {
     queryFn: async (): Promise<Quotas> => {
       // The view counts on the server's day, the same clock as consume_quota.
       const { data, error } = await supabase.from("quotas_today").select("kind, per_day, remaining, credits");
-      if (error) throw new ApiError("Tes quotas n'ont pas pu être chargés. Réessaie.", 0);
+      if (error) throw new ApiError(i18n.t("errors.quotasLoadFailed"), 0);
       const quotas = {} as Quotas;
       for (const kind of KINDS) {
         const row = data.find((r) => r.kind === kind);

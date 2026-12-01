@@ -1,4 +1,5 @@
 import "../global.css";
+import "@/i18n";
 
 // Per-weight imports: the package index would bundle all seven weights.
 import { BricolageGrotesque_400Regular } from "@expo-google-fonts/bricolage-grotesque/400Regular";

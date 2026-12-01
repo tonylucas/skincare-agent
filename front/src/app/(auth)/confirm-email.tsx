@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import { Trans, useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";
 
 import { Halo } from "@/components/Halo";
@@ -18,6 +19,7 @@ import { supabase } from "@/lib/supabase";
 const COOLDOWN = 60;
 
 export default function ConfirmEmail() {
+  const { t } = useTranslation();
   // `resend` comes from sign-in: no e-mail was just sent, so no need to wait.
   const { email = "", resend } = useLocalSearchParams<{
     email?: string;
@@ -47,13 +49,13 @@ export default function ConfirmEmail() {
           {/* Only iOS has a scheme that opens the mail app itself (message:). Elsewhere the
               primary action is signing in once the link has been opened on another device. */}
           {Platform.OS === "ios" ? (
-            <Button label="Ouvrir ma messagerie" onPress={() => Linking.openURL("message:")} />
+            <Button label={t("auth.confirmEmail.openMail")} onPress={() => Linking.openURL("message:")} />
           ) : (
-            <Button label="J’ai confirmé, me connecter" onPress={() => router.replace("/sign-in")} />
+            <Button label={t("auth.confirmEmail.confirmedSignIn")} onPress={() => router.replace("/sign-in")} />
           )}
           <Button
             variant="soft"
-            label={left > 0 ? `Renvoyer le lien · ${left} s` : "Renvoyer le lien"}
+            label={left > 0 ? t("auth.checkInbox.resendCountdown", { seconds: left }) : t("auth.checkInbox.resend")}
             disabled={left > 0 || !email}
             loading={send.isPending}
             onPress={() => send.mutate()}
@@ -62,13 +64,16 @@ export default function ConfirmEmail() {
       }
     >
       <Halo icon="mail" />
-      <Text variant="display">Confirme ton adresse e-mail.</Text>
+      <Text variant="display">{t("auth.checkInbox.title")}</Text>
       <Text tone="ink2">
-        On t’a envoyé un lien à <Text strong>{maskEmail(email)}</Text>. Ouvre-le sur cet appareil : tu reviendras
-        directement ici.
+        <Trans
+          i18nKey="auth.confirmEmail.sent"
+          values={{ email: maskEmail(email) }}
+          components={{ strong: <Text strong /> }}
+        />
       </Text>
-      <Text variant="cap">Rien reçu ? Regarde dans les indésirables.</Text>
-      {send.isSuccess ? <Text variant="cap">Nouveau lien envoyé.</Text> : null}
+      <Text variant="cap">{t("auth.checkInbox.nothingReceived")}</Text>
+      {send.isSuccess ? <Text variant="cap">{t("auth.checkInbox.newLinkSent")}</Text> : null}
       <ErrorText error={send.error ? authErrorMessage(send.error) : null} />
     </Screen>
   );
