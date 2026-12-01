@@ -135,15 +135,23 @@ make lint
 
 ## Limites connues
 
-- **Un mauvais alias produit contamine tout le monde.** Le cache est mutualisé et les
-  tables n'autorisent pas la réécriture : corriger demande une intervention en base.
+- **Médicaments et non-cosmétiques ne sont pas encore écartés.** Un traitement sur
+  ordonnance saisi dans la routine (isotrétinoïne, corticoïde) est analysé comme un soin,
+  un objet ou un aliment aussi. Le refus est prévu, voir
+  [docs/GUARDRAILS.md](docs/GUARDRAILS.md).
+- **Une demande hors sujet reçoit quand même une analyse.** « Mon chat a des plaques »
+  obtient une note au lieu d'un refus poli.
 - **Les fiches produits ne sont pas relues.** Le modèle cherche chaque produit en ligne
   et résume les pages trouvées, sources citées à l'appui. Si une page est incomplète ou
-  décrit une ancienne formule du produit, la fiche l'est aussi, et personne ne la
-  vérifie avant qu'elle entre dans le cache partagé.
-- **Rien ne purge l'historique.** Versions, analyses et fils du chat (schéma `chat`)
-  s'accumulent sans durée de conservation ; seul le fil d'une version supprimée ou d'un
-  essai abandonné est purgé (et tout part avec le compte). `analysis_jobs` grandit de
-  même, d'une ligne par analyse lancée.
-- **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
-  modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
+  décrit une ancienne formule du produit, la fiche l'est aussi.
+- **Une erreur dans le cache produit touche tous les comptes.** Le cache est partagé et
+  l'app n'y réécrit jamais : une fiche fausse, ou deux produits confondus sous un même
+  nom, servent à tous ceux qui saisissent ce nom jusqu'à une correction faite en base.
+- **Les analyses tournent dans le processus de l'API, sur une seule machine.** Un
+  redémarrage interrompt celles en cours (le crédit est rendu) ; passer à plusieurs
+  machines demandera une vraie file de tâches.
+- **Rien n'est purgé avec le temps.** Versions, analyses et conversations restent tant
+  que le compte existe ; seuls un essai abandonné ou une version supprimée emportent
+  leur conversation.
+- **Le climat n'est pas mesuré.** Le modèle interprète la ville du profil d'après ce
+  qu'il en sait ; aucune API météo n'est appelée.
