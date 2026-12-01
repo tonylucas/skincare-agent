@@ -12,6 +12,9 @@ import pytest
 # Before the app is imported: its sentry_sdk.init would read the DSN of .env, and every
 # refusal a test provokes would reach Sentry. load_dotenv never overrides a set variable.
 os.environ["SENTRY_DSN"] = ""
+# Same for the chat's checkpointer: with the .env URL, starting the app opens a Postgres
+# pool, and a test fails whenever the local Supabase stack is down. Tests stay off network.
+os.environ["SUPABASE_DB_URL"] = ""
 
 from skincare.account import Account, names_in
 from skincare.models import (
