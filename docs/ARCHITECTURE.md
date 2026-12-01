@@ -26,7 +26,7 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
 - **Les erreurs parlent en codes** (`error_texts.py`) : un refus (`account.Refused`
   du domaine, `api.CodedError` de l'API) porte un code stable (`stale_routine`,
   `analysis_quota_exhausted`…) que le front traduit (`errors.server.<code>`, dans
-  `front/src/i18n/fr.json`). Le corps reste `{"detail", "code"}`, plus
+  `front/src/i18n/fr-FR.json`). Le corps reste `{"detail", "code"}`, plus
   `"params"` quand le texte a des blancs (`{"limit": 3}`) : `detail` garde le texte
   français, en repli pour un client ancien ou un code qu'il ne connaît pas encore. Même
   forme dans un `RUN_ERROR` du chat ; un refus d'un validateur Pydantic sort en 422 avec le

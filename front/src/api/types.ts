@@ -19,3 +19,4 @@ export type ProductInfo = Schemas["ProductInfo"];
 export type AnalysisJob = Schemas["AnalysisJob"];
 export type Priority = Adjustment["priority"];
 export type Day = NonNullable<Adjustment["days"]>[number];
+export type Language = Schemas["LanguageIn"]["language"];

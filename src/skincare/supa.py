@@ -37,8 +37,10 @@ from skincare.models import (
     Analysis,
     AnalysisJob,
     DayRoutine,
+    Language,
     PendingProduct,
     RoutineVersion,
+    language_of,
 )
 
 logger = logging.getLogger(__name__)
@@ -178,6 +180,7 @@ def from_access_token(token: str) -> Database:
     db = Database(client, response.user.id)
     db.anonymous = bool(response.user.is_anonymous)
     db.health_consent = bool((response.user.user_metadata or {}).get("health_data_consent_at"))
+    db.language = language_of(response.user.user_metadata)
     return db
 
 
@@ -188,13 +191,23 @@ class Database(Account):
         self.client = client
         self.user_id = user_id
 
+    def write_language(self, language: Language) -> None:
+        # Auth metadata, not a table: the e-mail templates only read `.Data`. Merged with
+        # the other keys (the consent), never replacing them.
+        _writer().auth.admin.update_user_by_id(
+            self.user_id, {"user_metadata": {"language": language}}
+        )
+        self.language = language
+
     def detached(self) -> Database:
         """Read through the secret key instead of the user's JWT, which may expire mid-run.
 
         Only reads that filter on `user_id` explicitly are safe on it, which every account
-        read below does.
+        read below does. The language goes along: the analysis answers in it.
         """
-        return Database(_writer(), self.user_id)
+        copy = Database(_writer(), self.user_id)
+        copy.language = self.language
+        return copy
 
     def _mine(self, table: str, columns: str = "*"):
         # Redundant under RLS, but the only boundary on a detached() session.

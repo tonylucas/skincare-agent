@@ -2,6 +2,9 @@ import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import i18n from "@/i18n";
+import { accountLanguage, deviceLanguage } from "@/i18n/language";
+
 import { useCaptcha } from "./captcha";
 import { supabase } from "./supabase";
 
@@ -27,7 +30,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // Deferred: an auth call awaited inside this callback deadlocks supabase-js.
         setTimeout(async () => {
           try {
-            const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken: await captcha() } });
+            // The device's language from the first session: the e-mails read it before any
+            // choice on the Compte screen.
+            const { error } = await supabase.auth.signInAnonymously({
+              options: { captchaToken: await captcha(), data: { language: deviceLanguage() } },
+            });
             if (error) throw error;
           } catch {
             setState({ session: null, loading: false });
@@ -35,6 +42,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         });
         return;
       }
+      // The app speaks the account's language; signed out, the device's.
+      i18n.changeLanguage(session ? accountLanguage(session.user.user_metadata) : deviceLanguage());
       setState({ session, loading: false });
     });
     return () => data.subscription.unsubscribe();

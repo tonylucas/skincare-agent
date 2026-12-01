@@ -19,7 +19,7 @@ from test_chat import ScriptedModel
 from skincare import account, api, chat, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
 from skincare.llm import Models, get_models
-from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem
+from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem, language_of
 
 
 class FakeLLM(ScriptedModel):
@@ -1169,3 +1169,23 @@ def test_a_chat_refusal_sends_the_params_of_its_text(client, db):
         "code": "invalid",
         "params": {"max": api.MAX_TEXT},
     }
+
+
+def test_the_language_is_one_the_app_speaks(client, db):
+    assert client.put("/account/language", json={"language": "fr-FR"}).status_code == 204
+    assert db.language == "fr-FR"
+    assert client.put("/account/language", json={"language": "klingon"}).status_code == 422
+    assert db.language == "fr-FR"
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [None, {}, {"language": "klingon"}, {"language": 3}, {"health_data_consent_at": "2026-12-01"}],
+)
+def test_an_unknown_or_missing_language_reads_as_french(metadata):
+    # Accounts older than the choice, or metadata written by hand: the person can.
+    assert language_of(metadata) == "fr-FR"
+
+
+def test_a_known_language_is_read_from_the_metadata():
+    assert language_of({"language": "fr-FR", "health_data_consent_at": "x"}) == "fr-FR"
