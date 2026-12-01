@@ -135,6 +135,16 @@ def test_a_job_fails_with_its_refusal_and_shows_when_its_credit_went_back(accoun
     assert failed.refunded_at is not None
 
 
+def test_a_job_refused_as_off_topic_keeps_its_refusal(account):
+    account.insert_version(week("Nivea"), trial=False)
+    job = account.start_job("symptoms", 1)
+
+    account.fail_job(job.id, "Ce que tu as décrit ne parle pas de ta peau.", "off_topic")
+
+    failed = account.job(job.id)
+    assert (failed.status, failed.refusal, failed.refunded_at) == ("failed", "off_topic", None)
+
+
 def test_an_account_holds_one_running_or_paused_job(account):
     job_id = running(account)
     assert account.start_job("symptoms", 1) is None

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AnalysisError } from "@/components/analysis/AnalysisError";
 import { AnalysisLoading } from "@/components/analysis/AnalysisLoading";
 import { AnalysisMedical } from "@/components/analysis/AnalysisMedical";
+import { AnalysisOffTopic } from "@/components/analysis/AnalysisOffTopic";
 import { AnalysisPaused } from "@/components/analysis/AnalysisPaused";
 import { AnalysisWaiting } from "@/components/analysis/AnalysisWaiting";
 import { Screen } from "@/components/Screen";
@@ -50,6 +51,7 @@ export function AnalysisRun({ id }: { id: string }) {
   const meta = runMeta(job.kind, job.routine_version);
   // A refusal, not an outage: retrying would only be refused again.
   if (status === "failed" && job.refusal === "medical_sign") return <AnalysisMedical job={job} />;
+  if (status === "failed" && job.refusal === "off_topic") return <AnalysisOffTopic job={job} />;
   if (status === "failed") {
     const error = new Error(job.error ?? "Réessaie dans un instant.");
     return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind, job.kind === "review" ? job.routine_version : undefined)} />;

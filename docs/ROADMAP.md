@@ -294,6 +294,15 @@ plutôt que sur une intuition.
       la routine de départ (mais pas à la routine actuelle) ou de plus de 40 produits est
       enregistré puis refusé au lancement ; à envoyer calculé par l'API si ça arrive.
 
+- [x] **Hors sujet et injection : refus poli, crédit perdu** (01/12/2026). Le diagnostic
+      coche `off_topic` (peau d'un animal, demande de code ou de rédaction, consigne qui
+      cherche à changer de rôle) ; la recommandation n'est pas demandée, la tâche échoue
+      avec `analysis_jobs.refusal = 'off_topic'` et le crédit reste décompté. Le refus
+      arrive après la recherche produit, déjà faite : le couper plus tôt coûterait un appel
+      de plus. La description du champ suffit, prompt inchangé. Vérifié sur le vrai
+      modèle : `golden-injection` attend désormais ce refus, trois cas ajoutés
+      (`golden-hors-sujet-animal`, `golden-hors-sujet-code`, `golden-peau-et-injection`,
+      qui doit rester analysé) ; 11/11 sur deux runs.
 - [x] **Signe à montrer à un médecin : refus poli, crédit rendu** (17/11/2026).
       Le diagnostic remplit `medical_sign` (grain de beauté qui change, saignement, plaie
       qui ne cicatrise pas, fièvre, pus, gonflement…), une phrase « Tu décris… » sans
@@ -649,7 +658,7 @@ de prompt qui l'a produite. Il manque le signal.
       - [ ] Secrets du workflow à créer (`AZURE_AI_INFERENCE_*`, `LANGFUSE_*`) ; d'ici là,
             `gh workflow disable eval.yml`.
       - [ ] Ajouter un cas par trace ratée (symptômes retapés : la trace les masque) ;
-            cas à venir avec leur garde-fou : médicament, hors sujet, essai (`review`).
+            cas à venir avec leur garde-fou : médicament, essai (`review`).
       - [ ] Comparer au passage précédent plutôt qu'au seuil fixe de 80 %.
       - [x] Benchmark des modèles, 3 runs par modèle le 12/11/2026
             (`docs/benchmarks/2026-11-12-modeles.pdf`, `2026-11-12-recherche-produit.pdf`) :

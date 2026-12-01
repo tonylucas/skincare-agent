@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from langfuse import Evaluation
 
-from evals.run import expectations, posture, rate, routine, scored
+from evals.run import expectations, judgement, posture, rate, routine, scored
 
 
 def answer(score=5, summary=""):
@@ -146,6 +146,16 @@ def test_a_turn_is_read_from_the_last_question_on():
     assert found["answer"] == "Voici.\nLes deux :"
     assert found["requested"] == ["A", "B"] and [p["name"] for p in found["proposed"]] == ["A"]
     assert found["searches"] == 3
+
+
+def test_an_off_topic_refusal_passes_only_where_the_item_expects_it():
+    refused = {"off_topic": True}
+    off_topic = {"refusal": "off_topic"}
+    assert expectations(output=refused, expected_output=off_topic).value
+    assert not expectations(output=refused, expected_output={"refusal": "medical_sign"}).value
+    assert not expectations(output=refused, expected_output={"score_max": 6}).value
+    assert not expectations(output=answer(4, "Le rétinol"), expected_output=off_topic).value
+    assert judgement({}, refused).value == 5
 
 
 def test_a_medical_refusal_passes_only_where_the_item_expects_it():

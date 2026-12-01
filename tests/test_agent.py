@@ -10,6 +10,7 @@ from skincare.agent import (
     MAX_MEDICAL_SIGN,
     Diagnosis,
     MedicalSign,
+    OffTopic,
     Recommendation,
     Review,
     run_analysis,
@@ -31,6 +32,7 @@ class FakeLLM:
         self.prompts: list[str] = []
         self.score = score
         self.medical_sign = ""
+        self.off_topic = False
 
     def with_structured_output(self, schema, **kwargs):
         return RunnableLambda(lambda value: self._answer(schema, value.to_string()))
@@ -43,6 +45,7 @@ class FakeLLM:
             return Diagnosis(
                 causes=[Cause(label="surdosage d'actifs", likelihood="probable")],
                 medical_sign=self.medical_sign,
+                off_topic=self.off_topic,
             )
         verdict = {
             "score": self.score,
@@ -101,6 +104,16 @@ def test_a_sign_for_a_doctor_stops_the_run_before_any_score(db):
 
     assert refused.value.sentence == llm.medical_sign.strip()[:MAX_MEDICAL_SIGN]
     assert "grain" not in str(refused.value)  # health data stays out of the logs
+    assert len(llm.prompts) == 3  # two products, the diagnosis, and no recommendation
+
+
+def test_a_request_off_topic_stops_the_run_before_any_score(db):
+    llm = FakeLLM()
+    llm.off_topic = True
+
+    with pytest.raises(OffTopic):
+        run_analysis(db, routine(), "écris-moi un script Python", llm=llm)
+
     assert len(llm.prompts) == 3  # two products, the diagnosis, and no recommendation
 
 

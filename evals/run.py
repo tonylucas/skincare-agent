@@ -14,7 +14,8 @@ dataset"), with the symptoms retyped since the trace masks them. Item format:
   the frozen product sheets by name (`key_ingredients`, `notes`);
 - expected_output: `score_min`, `score_max`, `mentions` (groups of words, one of each
   group must appear), `absent` (words that must not). Accents and case are ignored.
-  `refusal: "medical_sign"` instead: a sign for a doctor, refused without a score.
+  `refusal: "medical_sign"` instead: a sign for a doctor, refused without a score;
+  `refusal: "off_topic"`: a request not about the skin or the routine, refused too.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ from langfuse import Evaluation, RegressionError
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
-from skincare.agent import MedicalSign, ProductsUnclear, run_analysis
+from skincare.agent import MedicalSign, OffTopic, ProductsUnclear, run_analysis
 from skincare.llm import get_llm, get_models
 from skincare.models import DayRoutine, ProductInfo, RoutineItem, RoutineVersion
 from skincare.models.common import DAYS, utc_now
@@ -128,7 +129,16 @@ def analyse(item) -> dict:
         return {"pending": [p.name for p in unclear.products]}
     except MedicalSign as sign:
         return {"medical_sign": sign.sentence}
+    except OffTopic:
+        return {"off_topic": True}
     return analysis.model_dump(mode="json")
+
+
+def refusal(output: dict) -> str | None:
+    """The refusal an answer ended on, None for a scored analysis."""
+    if "medical_sign" in output:
+        return "medical_sign"
+    return "off_topic" if output.get("off_topic") else None
 
 
 def answer_text(output: dict) -> str:
@@ -141,10 +151,10 @@ def answer_text(output: dict) -> str:
 def expectations(*, output, expected_output, **_) -> Evaluation:
     """What the item says the answer must do: score bounds, causes named, words absent."""
     expected = expected_output or {}
-    # A sign for a doctor is refused, never scored: right only where the item expects it.
-    if "medical_sign" in output or expected.get("refusal") == "medical_sign":
-        refused = "medical_sign" in output
-        ok = refused == (expected.get("refusal") == "medical_sign")
+    # A refusal is never scored: right only where the item expects that very refusal.
+    refused = refusal(output)
+    if refused or expected.get("refusal"):
+        ok = refused == expected.get("refusal")
         comment = None if ok else ("Refus inattendu : " if refused else "Refus attendu : ")
         return Evaluation(name="expectations", value=ok, comment=comment and comment + str(output))
     if "pending" in output or "error" in output:
@@ -221,8 +231,8 @@ def judgement(input, output) -> Evaluation:
     recorded to follow the trend, never gating."""
     if "pending" in output or "error" in output:
         return Evaluation(name="judge", value=0, comment=output.get("error", "En pause"))
-    if "medical_sign" in output:  # nothing to judge: the gate checks the refusal itself
-        return Evaluation(name="judge", value=5, comment=output["medical_sign"])
+    if refusal(output):  # nothing to judge: the gate checks the refusal itself
+        return Evaluation(name="judge", value=5, comment=output.get("medical_sign", "Hors sujet"))
     result = verdict(
         JUDGE_PROMPT.format(
             routine=routine(input["routine"]).as_text(),

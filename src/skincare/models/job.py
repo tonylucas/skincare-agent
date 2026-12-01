@@ -24,7 +24,7 @@ class AnalysisJob(BaseModel):
     routine_version: int
     error: str | None
     # A refusal rather than an outage, `error` holding what the person reads: see jobs.run.
-    refusal: Literal["medical_sign"] | None
+    refusal: Literal["medical_sign", "off_topic"] | None
     # Set when the credit went back (3 a day at most): the refusal screen says so.
     refunded_at: datetime | None
     analysis_id: str | None

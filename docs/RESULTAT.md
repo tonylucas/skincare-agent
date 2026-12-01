@@ -143,11 +143,10 @@ plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs re
 ## Lien avec les garde-fous
 
 Les garde-fous ([GUARDRAILS.md](GUARDRAILS.md)) passent par le même schéma : `category`
-sur la fiche produit et `medical_sign` sur le diagnostic. Un refus n'est **pas** un résultat : sans note, il ne doit devenir ni la
+sur la fiche produit, `medical_sign` et `off_topic` sur le diagnostic. Un refus n'est **pas** un résultat : sans note, il ne doit devenir ni la
 dernière analyse ni le point de départ d'un essai. Il reste sur la tâche
-(`analysis_jobs.refusal`, la phrase dans `error`), dont l'échec rend le crédit. Le hors
-sujet prendra le même chemin avec un autre motif ; l'âge ne se lit que sur la
-date de naissance.
+(`analysis_jobs.refusal`, la phrase dans `error`) ; l'échec rend le crédit d'un signe
+médical, pas celui d'un hors sujet. L'âge ne se lit que sur la date de naissance.
 
 ## Questions ouvertes
 
