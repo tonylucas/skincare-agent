@@ -792,7 +792,12 @@ ce qui suit.
         `routine-review`, `routine-recommendation`, `analysis-chat` et `chat-suggestions`
         sans leurs lignes de langue, avant d'ouvrir l'anglais, puis `make eval` et
         `make eval-chat`.
-  - [ ] E-mails d'auth dans la langue du compte (modèles Go sur `.Data.language`).
+  - [x] E-mails d'auth dans la langue du compte (01/12/2026) : `email-change.html` et
+        `confirmation.html`, sujets compris, une branche par langue sur `.Data.language`,
+        vérifiés sur la base locale (Mailpit) pour `fr`, `en-US`, `pt-BR` et sans langue.
+        Reste : les coller dans le dashboard, avec leurs sujets. La création de compte
+        passe par « Change email address », pas par « Confirm signup » : vérifier ce
+        que la production envoie aujourd'hui pour ce modèle.
   - [ ] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals
         dans chaque langue.
   - Dette découverte : `lib/level.ts` choisit la couleur d'après le libellé français du

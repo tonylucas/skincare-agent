@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ if eq .Data.language "en-US" }}en{{ else if eq .Data.language "pt-BR" }}pt-BR{{ else }}fr{{ end }}">
   <body style="margin:0;padding:0;background:#f6f5f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2b2b2b;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f2;padding:32px 16px;">
       <tr>
@@ -8,25 +8,27 @@
             <tr>
               <td>
                 <p style="margin:0 0 24px;font-size:15px;font-weight:600;">Routine skincare</p>
-                <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">Confirme ton adresse e-mail</h1>
+                <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">{{ if eq .Data.language "en-US" }}Confirm your email address{{ else if eq .Data.language "pt-BR" }}Confirme seu endereço de e-mail{{ else }}Confirme ton adresse e-mail{{ end }}</h1>
                 <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">
-                  Tu viens de créer un compte avec l'adresse {{ .Email }}.
-                  Clique sur le bouton ci-dessous pour l'activer.
+                  {{ if eq .Data.language "en-US" }}You just created an account with the address {{ .Email }}.
+                  Click the button below to activate it.{{ else if eq .Data.language "pt-BR" }}Você acabou de criar uma conta com o endereço {{ .Email }}.
+                  Clique no botão abaixo para ativá-la.{{ else }}Tu viens de créer un compte avec l'adresse {{ .Email }}.
+                  Clique sur le bouton ci-dessous pour l'activer.{{ end }}
                 </p>
                 <p style="margin:0 0 24px;">
                   <a href="{{ .ConfirmationURL }}"
                      style="display:inline-block;background:#2b2b2b;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 20px;border-radius:8px;">
-                    Confirmer mon adresse
+                    {{ if eq .Data.language "en-US" }}Confirm my address{{ else if eq .Data.language "pt-BR" }}Confirmar meu endereço{{ else }}Confirmer mon adresse{{ end }}
                   </a>
                 </p>
                 <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#6b6b6b;">
-                  Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :
+                  {{ if eq .Data.language "en-US" }}If the button doesn't work, copy this link into your browser:{{ else if eq .Data.language "pt-BR" }}Se o botão não funcionar, copie este link no seu navegador:{{ else }}Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :{{ end }}
                 </p>
                 <p style="margin:0 0 24px;font-size:13px;line-height:1.6;word-break:break-all;">
                   <a href="{{ .ConfirmationURL }}" style="color:#2b2b2b;">{{ .ConfirmationURL }}</a>
                 </p>
                 <p style="margin:0;font-size:13px;line-height:1.6;color:#6b6b6b;">
-                  Tu n'as rien demandé ? Ignore ce message, aucun compte ne sera activé.
+                  {{ if eq .Data.language "en-US" }}Didn't ask for this? Ignore this message, no account will be activated.{{ else if eq .Data.language "pt-BR" }}Não pediu nada? Ignore esta mensagem, nenhuma conta será ativada.{{ else }}Tu n'as rien demandé ? Ignore ce message, aucun compte ne sera activé.{{ end }}
                 </p>
               </td>
             </tr>
