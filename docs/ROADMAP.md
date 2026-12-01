@@ -805,7 +805,10 @@ ce qui suit.
         gardé sur le compte). Reste avant de l'ouvrir en production : republier les
         prompts Langfuse sans leurs lignes de langue, quelques cas anglais dans
         `skincare/golden` et `skincare/chat`, `make eval` et `make eval-chat`, coller
-        les modèles d'e-mail dans le dashboard.
+        les modèles d'e-mail dans le dashboard. Portugais (01/12/2026) : `pt-BR.json`
+        (Opus 5.5, pluriels `_zero`/`_one`/`_many`/`_other`, « FPS » plutôt que « SPF »),
+        `pt-BR` dans `Language`, parcours E2E (téléphone `pt-PT` → portugais du Brésil).
+        Mêmes restes que l'anglais, avec des cas portugais dans les évals.
   - Dette découverte, corrigée le 01/12/2026 : le niveau d'une analyse (« À revoir »,
     « Mieux ») arrive de l'API en français ; `lib/level.ts` le lit comme un code et en
     tire la couleur et le libellé traduit. `describeSymptoms` recompose le texte de l'API
