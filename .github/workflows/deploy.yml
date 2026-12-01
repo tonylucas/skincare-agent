@@ -1,7 +1,7 @@
 # Production deploy on a version tag (vX.Y.Z, usually from `gh release create`). Runs no
 # test of its own: the tagged commit must be on main with its CI already green there
 # (tests.yml and e2e.yml run on every push to main). Then: migrations, API, CopilotKit
-# runtime, web front, in that order. See "Déploiement" in the README.
+# runtime, web front, in that order. See docs/DEPLOIEMENT.md.
 name: deploy
 
 on:

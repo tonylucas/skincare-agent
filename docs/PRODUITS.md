@@ -32,7 +32,7 @@ recherche a renvoyé.
 
 **Jamais de fiche `ambigu` ni `introuvable`.** Une fiche partagée doit nommer un seul
 produit : une supposition ou une fiche vide lue par tous les comptes serait pire qu'une
-recherche de plus. L'analyse se met en pause et demande le nom complet (TAC-181).
+recherche de plus. L'analyse se met en pause et demande le nom complet.
 
 **Résolution d'un nom, sans modèle** (`product_cache.resolve`), dans l'ordre :
 

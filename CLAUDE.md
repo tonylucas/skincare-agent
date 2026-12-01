@@ -14,7 +14,8 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
   travail qu'il suit : cocher, corriger, ajouter la dette découverte, dater.
 - `docs/RESULTAT.md` : schéma du résultat structuré. `docs/GUARDRAILS.md` : cas où une
   analyse ne doit pas aboutir. `docs/STOCKAGE.md` : le stockage par tables et pourquoi.
-  Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
+- `docs/ARCHITECTURE.md`, `docs/DEVELOPPEMENT.md` (configuration, base locale),
+  `docs/DEPLOIEMENT.md`, `docs/BASE.md` (droits, quotas) : le détail que le README résume.
 
 ## Commandes
 
@@ -26,7 +27,7 @@ avant de changer de modèle, de prompt ou de schéma du résultat), `make eval-p
 vrai modèle, avant de changer `CHAT_MODEL` ou le prompt du chat), `make lint`, `make format`, `make api` (FastAPI),
 `make db` (migrations), `make copilot` (runtime CopilotKit, `copilot/`, port 4000, devant
 `make api`). Mise en production : `gh release create vX.Y.Z --target main --generate-notes`
-(`deploy.yml`, numéro de version selon le README, « Mettre en production ») ;
+(`deploy.yml`, numéro de version selon `docs/DEPLOIEMENT.md`) ;
 `make deploy`, `make deploy-front` et `make deploy-copilot` ne servent qu'en secours.
 `make types` (types TypeScript du front, depuis l'OpenAPI et Supabase : à relancer après
 tout changement des modèles, de l'API ou du schéma SQL). Python toujours via

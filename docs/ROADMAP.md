@@ -1,12 +1,14 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 20/11/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 01/12/2026).
+
+> Les noms de ressources Azure sont remplacés par des repères (`<budget>`,
+> `<resource-group>`) ; régions, montants et modèles sont les vrais.
 
 ## Contrainte structurante
 
-**Pas de monétisation avant 2027.** L'ouverture d'une micro-entreprise avec ACRE/ARCE doit
-attendre 2027, et facturer sans structure n'est pas envisageable. Donc jusque-là :
+**Pas de monétisation avant 2027.** Donc jusque-là :
 
 - version **web, gratuite, sans aucun paiement** — pas de Stripe, pas d'abonnement, pas
   d'achat in-app, rien à préparer côté facturation ;
@@ -32,8 +34,8 @@ plutôt que sur une intuition.
       chat. Une analyse = un appel modèle *par produit* + diagnostic + recommandation.
 - [x] **Interrupteur global** (`SKINCARE_PAUSED=1`) : suspend analyses et chat sans
       redéploiement.
-- [x] **Alerte de budget Azure** (20/11/2026) : budget `budget-tl`, 80 € par mois
-      sur le groupe de ressources `tlucasRG` (l'abonnement est partagé), alertes par
+- [x] **Alerte de budget Azure** (20/11/2026) : budget `<budget>`, 80 € par mois
+      sur le groupe de ressources `<resource-group>` (l'abonnement est partagé), alertes par
       e-mail à 50, 80 et 100 % du réel et à 100 % de la prévision.
 - [x] **Garde-fous d'injection de prompt** : les champs libres (symptômes, profil, chat)
       partent dans les prompts. Cadrage dans le prompt, quota, et refus de sortir du sujet
@@ -60,7 +62,7 @@ plutôt que sur une intuition.
       l'ensemble des comptes, en plus des 5 et 30 par compte. Le quota par compte seul ne
       bornait rien, créer un compte étant gratuit. Un refus global rend son crédit au
       compte et ne lui est pas imputé à l'écran. Vérifié sur la base distante.
-      Le 23/11/2026 (audit TAC-190) : 10 messages par compte au lieu de 30, et un quota à
+      Le 23/11/2026 (audit de sécurité) : 10 messages par compte au lieu de 30, et un quota à
       part pour les questions de relance du chat (`chat_suggestions`, 20 par compte, 3 000
       au total), qui n'étaient bornées que par le débit (jusqu'à ~43 000 appels par jour
       pour un compte). Au-delà, pas de suggestions plutôt qu'une erreur.
@@ -84,7 +86,7 @@ plutôt que sur une intuition.
       bornait pas le stockage : 30 sauvegardes par minute de 100 Ko, c'était 4 Go par jour.
 - [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
       éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
-      à un compte. Voir le README.
+      à un compte. Voir docs/BASE.md.
 - [x] **Ne pas montrer les erreurs techniques** : `showErrorDetails = "none"`, messages
       génériques à l'écran et détail dans les logs. Seuls les messages de Supabase Auth,
       écrits pour l'utilisateur final, restent affichés. `make run` rétablit les détails
@@ -109,10 +111,12 @@ plutôt que sur une intuition.
       déploiement `gpt-6-luna` passé de `GlobalStandard` (traitement possible partout
       dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
       groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
-- [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
-      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026, TAC-185 ; v5 le 19/10/2026, TAC-186 ; v6 le 20/10/2026, TAC-188, pas encore en `production` ; texte local modifié depuis — introduction écrite avec l'appel à `propose_products` — à republier en v7),
-      `chat-suggestions` v1 (20/10/2026, TAC-188, pas encore en `production`),
-      `routine-review` v1. Posture et garde-fou présents une fois chacun.
+- [x] **Prompts Langfuse alignés sur le texte local** (vérifié le 01/12/2026) : en
+      `production`, `product-research` v3, `routine-diagnosis` v4, `routine-recommendation`
+      v5, `routine-review` v3, `analysis-chat` v11, `chat-suggestions` v1, chacun identique
+      à `prompts.py`. Les versions plus récentes des quatre premiers portent le label
+      `deepseek-test` (essais DeepSeek), pas `production`. Posture et garde-fou présents une
+      fois chacun.
 - [x] **Langfuse v4** (11/11/2026, avant la bascule du Cloud le 16/11/2026) : SDK Python
       `langfuse` 4.15.4 → 5.2.0. Aucun appel retiré en v5 dans le code ; `user_id` passe par
       la métadonnée `langfuse_user_id`, que le `CallbackHandler` propage à chaque
@@ -128,8 +132,8 @@ plutôt que sur une intuition.
       que la branche modifie (≈ 10 s back, 15 s front). Un échec renvoie la sortie à
       Claude, qui corrige ; au second arrêt, il passe pour ne pas boucler. Reste : un
       `REVIEW.md` pour `/code-review` ; la recette `/verify` est suivie sous les tests de
-      bout en bout (TAC-194).
-- [x] **Tests de bout en bout** (20/11/2026, TAC-193) : `make e2e`, Playwright dans un
+      bout en bout.
+- [x] **Tests de bout en bout** (20/11/2026) : `make e2e`, Playwright dans un
       Chromium au format téléphone (Pixel 7 : viewport, tactile, `isMobile`), sur l'export
       web, l'API et le Supabase local (`front/e2e/stack.sh`), avec un faux modèle
       (`LLM_PROVIDER=fake`, verdict figé) : ni secret, ni réseau externe, ni Azure. Huit
@@ -155,20 +159,20 @@ plutôt que sur une intuition.
       - [ ] Le renvoi du lien de confirmation et « Modifier l'adresse » de
             `link-account`, l'abandon d'un essai depuis son évaluation.
       - [x] La feuille « Routine enregistrée » ne s'ouvre plus sur Ma peau après coup
-            (TAC-196, 20/11/2026) : l'offre se décide à l'enregistrement de la routine,
+            (20/11/2026) : l'offre se décide à l'enregistrement de la routine,
             jamais plus tard. Un E2E vérifie qu'elle s'ouvre si quelque chose est déjà
             observé, et pas sinon.
-      - [x] Une feuille n'est plus plus haute que l'écran (TAC-196, 20/11/2026) : `Sheet`
+      - [x] Une feuille n'est plus plus haute que l'écran (20/11/2026) : `Sheet`
             garde son en-tête et « Fermer » en vue, le contenu défile. L'E2E vérifie
             « Fermer » entièrement à l'écran (il échouait avant).
-      - [ ] Clavier dans une feuille longue, à vérifier sur appareil (TAC-196) : sur iOS,
+      - [ ] Clavier dans une feuille longue, à vérifier sur appareil : sur iOS,
             un champ du bas peut passer sous le clavier à son ouverture (le
             `KeyboardAvoidingView` réduit le `ScrollView` sans le faire défiler) ; sur
             Android, `behavior` non défini et l'app en bord à bord : la feuille ne
             remonte peut-être pas du tout. Piste : `automaticallyAdjustKeyboardInsets`
             sur iOS, `behavior="height"` sur Android.
       - [ ] Le natif (Maestro ou Detox), le jour où l'app part sur les stores.
-      - [ ] La recette `verify` (TAC-194), `.claude/skills/verify/SKILL.md` : ouvrir l'app
+      - [ ] La recette `verify`, `.claude/skills/verify/SKILL.md` : ouvrir l'app
             avec `playwright-cli` sur la même pile (`sh front/e2e/stack.sh api` et `web`, plus
             le runtime CopilotKit pour le chat), parcourir les parcours clés, captures dans
             `./tmp/pr-screenshots/`.
@@ -180,7 +184,7 @@ plutôt que sur une intuition.
       modèle répondait de mémoire (« tolederm uriage yeux » introuvable). Environ 11 000
       tokens en entrée par produit : quota de `gpt-6-luna` monté de 10 000 à 200 000
       tokens/min. Vérifié en réel (produits, diagnostic, recommandation, chat).
-- [x] **Recherche des produits en parallèle** (TAC-197, 21/11/2026) : le nœud `research`
+- [x] **Recherche des produits en parallèle** (21/11/2026) : le nœud `research`
       cherchait les produits un par un ; il en cherche désormais 5 à la fois
       (`RESEARCH_CONCURRENCY`, `ContextThreadPoolExecutor` pour garder la trace Langfuse),
       ordre des produits et progression inchangés. Mesuré sur Azure, 5 produits hors
@@ -196,8 +200,7 @@ plutôt que sur une intuition.
       réécrire quand ces cinq-là diront que c'est l'UI le problème.
 - [x] **Déploiement par release** (20/11/2026) : `gh release create vX.Y.Z` lance
       `deploy.yml`, qui exige le commit sur `main` avec sa CI verte, puis migrations, API,
-      runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (README,
-      « Mettre en production »). `v1.0.0` (20/11/2026) s'est arrêté au déploiement de
+      runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (docs/DEPLOIEMENT.md). `v1.0.0` (20/11/2026) s'est arrêté au déploiement de
       l'API (migrations passées) : l'action Fly n'installe que `flyctl`, sans l'alias `fly`
       qu'appelait le Makefile ; corrigé, la suite part avec `v1.0.1`. `v1.0.1` (21/11/2026),
       publiée juste après un merge, s'est arrêtée sur une CI pas finie : le déploiement
@@ -231,7 +234,7 @@ plutôt que sur une intuition.
       inapproprié, pannes de service. Comportement et décisions dans
       [GUARDRAILS.md](GUARDRAILS.md), travail restant dans les cartes Notion `[Guardrails]`. Principe : le front évite d'appeler l'agent pour
       rien, le serveur refait les contrôles qui engagent le coût ou la loi.
-- [x] **Produit introuvable ou ambigu : analyse en pause** (TAC-181, 17/10/2026). La
+- [x] **Produit introuvable ou ambigu : analyse en pause** (17/10/2026). La
       recherche classe chaque produit (`category`) ; au moins un `ambigu` ou
       `introuvable` arrête le job avant le diagnostic (`status = 'paused'`,
       `pending_products`). La personne écrit le nom complet ou retire le produit, sur la
@@ -240,7 +243,7 @@ plutôt que sur une intuition.
       abandonne (`/abandon`, et un nouveau lancement abandonne le job en pause).
       Dette : un nom flou rapproché d'une fiche déjà en cache (`same_product`) n'est
       jamais signalé ; un job en pause n'expire pas, seul un nouveau lancement le libère.
-- [x] **Reprises d'analyse plafonnées** (TAC-190, audit de sécurité point 1, 23/11/2026).
+- [x] **Reprises d'analyse plafonnées** (audit de sécurité point 1, 23/11/2026).
       Une reprise ne coûte pas de crédit mais un nouveau nom coûte une recherche web : sans
       plafond, un job pouvait se remettre en pause et reprendre sans fin. Colonne
       `analysis_jobs.renames_left` (2, `check >= 0`) : deux reprises avec un nouveau nom,
@@ -249,11 +252,11 @@ plutôt que sur une intuition.
       plus que « Finir l'analyse sans eux » (produits retirés de la routine).
       Même changement : une analyse lit 30 produits distincts au plus au lieu de 40
       (`agent.MAX_PRODUCTS`), la plus grosse routine en production en compte 8.
-- [x] **`medical_sign` masqué dans les traces Langfuse** (TAC-190, second audit SEC-01,
+- [x] **`medical_sign` masqué dans les traces Langfuse** (second audit SEC-01,
       24/11/2026). La phrase « Tu décris… » reprend les symptômes sans `<<< >>>` : elle
       partait en clair dans 6 spans par refus (reproduit avec un exportateur OTel en
       mémoire). `tracing.mask` la masque comme clé et comme champ du JSON brut du modèle.
-- [x] **Corps des requêtes plafonné sur le runtime CopilotKit** (TAC-190, second audit
+- [x] **Corps des requêtes plafonné sur le runtime CopilotKit** (second audit
       SEC-02, 24/11/2026). `copilot/server.mjs` lisait tout le corps (pour le `threadId`)
       avant que l'API ne le voie, sans plafond, sur une machine de 256 Mo : trois corps de
       100 Mo montaient le processus à 800 Mo. Mêmes plafonds que `BodyLimit` côté API
@@ -263,10 +266,10 @@ plutôt que sur une intuition.
       (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
       l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits
       différents dans le cache partagé. L'inclusion se vérifie désormais dans les deux sens.
-- [x] **Pannes du modèle : message clair et crédit rendu** (TAC-172, 17/10/2026).
+- [x] **Pannes du modèle : message clair et crédit rendu** (17/10/2026).
       `jobs.run` traduit chaque panne : 429 « Service saturé, réessaie dans une minute »,
       timeout, connexion ou 5xx « Service indisponible », `refusal` du modèle traité comme
-      une panne (le refus de contenu viendra avec TAC-171), sortie structurée invalide
+      une panne (le refus de contenu est à venir), sortie structurée invalide
       redemandée une fois (`with_retry`) puis échec générique. Le crédit est rendu pour
       toute panne de notre côté, tâches closes au démarrage et par le contrôle d'âge
       comprises ; jamais pour `content_filter`, qui dit maintenant « Ta saisie a été
@@ -276,12 +279,12 @@ plutôt que sur une intuition.
       n'est pas rendu (voulu), et sans plafond un compte qui provoque des refus en boucle
       l'épuiserait pour tout le monde. Dette : Supabase indisponible à l'enregistrement
       reste une analyse perdue, crédit rendu seulement si la clôture passe. Le chat rend
-      son message depuis le 20/10/2026 (TAC-188, `refund_chat_message`).
-- [x] **Réservé aux 18 ans et plus** (TAC-173, 17/10/2026, détail dans docs/GUARDRAILS.md) :
+      son message depuis le 20/10/2026 (`refund_chat_message`).
+- [x] **Réservé aux 18 ans et plus** (17/10/2026, détail dans docs/GUARDRAILS.md) :
       date de naissance déclarée une fois avec l'e-mail, non modifiable ; analyse, chat
       et données de santé refusés sans date d'adulte ; écran plein sans action sous 18
       ans. Reste : la date est déclarative.
-- [x] **Contrôles d'entrée restants côté serveur** (TAC-175, 16/11/2026) : `jobs._checked`
+- [x] **Contrôles d'entrée restants côté serveur** (16/11/2026) : `jobs._checked`
       refuse en 422, avant la tâche et le crédit, une analyse de symptômes sans rien
       d'observé, une routine de plus de 40 produits actifs (l'agent ne tronque plus en
       silence) et l'évaluation d'une routine identique à celle de l'analyse de départ.
@@ -291,7 +294,7 @@ plutôt que sur une intuition.
       la routine de départ (mais pas à la routine actuelle) ou de plus de 40 produits est
       enregistré puis refusé au lancement ; à envoyer calculé par l'API si ça arrive.
 
-- [x] **Signe à montrer à un médecin : refus poli, crédit rendu** (TAC-171, 17/11/2026).
+- [x] **Signe à montrer à un médecin : refus poli, crédit rendu** (17/11/2026).
       Le diagnostic remplit `medical_sign` (grain de beauté qui change, saignement, plaie
       qui ne cicatrise pas, fièvre, pus, gonflement…), une phrase « Tu décris… » sans
       nom de maladie ; la recommandation n'est pas demandée et rien n'est enregistré
@@ -314,7 +317,7 @@ plutôt que sur une intuition.
 ## Front V2 — Expo + NativeWind (en cours)
 
 Le vrai front remplace Streamlit (supprimé du dépôt le 26/09/2026), d'après la page V2 des
-[maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk). Export web d'abord ; le
+maquettes. Export web d'abord ; le
 code reste compatible natif, pour que l'app mobile ne soit qu'un build (lot 5).
 
 Règles déjà tranchées :
@@ -358,7 +361,7 @@ Règles déjà tranchées :
         (15/10/2026, maquette « Routine enregistrée · proposer l'évaluation ») : produits
         ajoutés et retirés en chiffres, « Évaluer ma routine Vn » lance l'analyse, « Plus
         tard » ferme. Seulement s'il existe une analyse de symptômes pour la juger et un
-        produit actif (feuille retirée le 16/10/2026, TAC-166 : Ma peau signale le
+        produit actif (feuille retirée le 16/10/2026 : Ma peau signale le
         changement). Sélection du jour revue (15/10/2026, maquettes V2 et
         V3 « choisir un jour » / « le mardi ») : la barre de 7 jours et « Les jours qui
         changent » laissent place à une pastille « Chaque jour ⌄ » en haut de la liste
@@ -369,7 +372,7 @@ Règles déjà tranchées :
         produit de la base sauté ce jour, toast « Annuler » après chaque tap. Quitter
         l'onglet ramène à « Chaque jour ». Les modifications restent un brouillon : une
         version par tap épuiserait vite les 10 versions par jour.
-  - [x] Écran Routine allégé (TAC-182, 17/10/2026, maquettes A1 à A3 de la page « Refonte :
+  - [x] Écran Routine allégé (17/10/2026, maquettes A1 à A3 de la page « Refonte :
         Ma routine allégée ») : lecture par défaut, liste simple numérotée sans poignée,
         croix ni « Ajouter un produit », noms longs en entier, « Analysée le … » ou
         « Modifiée aujourd'hui, pas encore analysée » sous le titre, « n jours adaptés »
@@ -393,7 +396,7 @@ Règles déjà tranchées :
         au plus pour passer de l'une à l'autre, la plus récente à droite et la routine
         actuelle épinglée en premier ; les plus anciennes passent derrière une case « ··· »
         qui ouvre la liste complète (15/10/2026, maquette V3-Barre-versions ; remplacé le
-        16/10/2026 par l'horloge de l'en-tête, TAC-168, voir plus bas). Ma peau
+        16/10/2026 par l'horloge de l'en-tête, voir plus bas). Ma peau
         n'affiche que les analyses de la routine. Migration `routine_trials` poussée et types régénérés le
         27/09/2026. Reste : revenir à une ancienne routine est possible par l'API
         (`POST /routine/{n}/adopt`) mais pas encore depuis l'historique ; la comparaison
@@ -405,13 +408,13 @@ Règles déjà tranchées :
         la ligne ; barre d'actions fixe sous un filet. Son résultat reste une page normale
         (retour « Ma peau »). Fermer l'essai, par la croix, le glissement ou le retour,
         jette le brouillon non enregistré. Le jour s'y choisit par la même pastille que
-        dans Routine (15/10/2026). Remplacée par une page le 16/10/2026 (TAC-166, voir
+        dans Routine (15/10/2026). Remplacée par une page le 16/10/2026 (voir
         plus bas).
   - [x] Accueil (26/09/2026) : dernière analyse, ajustement prioritaire, symptômes
         modifiables, relance en évaluation quand la routine a changé (remplacée par
         « Analyser ma peau » le 16/10/2026, voir plus bas). Rien à relancer
         tant que routine, symptômes et profil n'ont pas bougé depuis la dernière analyse (15/10/2026).
-  - [x] « Ce que tu observes » en pastilles (16/10/2026, TAC-164, maquette V2F-01u) : 9
+  - [x] « Ce que tu observes » en pastilles (16/10/2026, maquette V2F-01u) : 9
         pastilles cochables (`profiles.concerns`, clés fixes vérifiées par un `check`),
         choisies parmi les plus fréquentes en privilégiant ce qu'une routine provoque
         (picotements, peau qui pèle, tiraillements) ; taches, rides et cernes sont
@@ -421,8 +424,8 @@ Règles déjà tranchées :
         (`describe_symptoms`, refait côté front dans `lib/concerns.ts` pour savoir si la
         dernière analyse est à jour) : prompts Langfuse inchangés. Migration poussée le
         16/10/2026 ; l'API doit être déployée avant le front. Reste : le refus pour signe
-        médical sur ce texte (TAC-171, fait le 17/11/2026).
-  - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026, TAC-165,
+        médical sur ce texte (fait le 17/11/2026).
+  - [x] Essais : adopter ou abandonner, plus d'essai en attente (16/10/2026,
         maquettes V2F-04 à 06) : l'évaluation d'un essai se termine sur « Adopter » ou
         « Abandonner l'essai », sans sélecteur de versions, bandeau ni retour (le geste et
         le retour Android sont bloqués jusqu'au choix). Son analyse s'attend sur place, sans
@@ -435,8 +438,8 @@ Règles déjà tranchées :
         (application fermée avant de choisir). Migration `abandon_pending_trials` : les
         essais en attente en base sont abandonnés (`deleted_at`), 3 sur le projet distant
         au 16/10/2026. Reste : la pousser au déploiement de l'API. Écran de comparaison :
-        fait le 16/10/2026 (TAC-169, plus bas).
-  - [x] Ma peau, flow simplifié (16/10/2026, TAC-166, maquettes V2F-01, 02b, 07 et 08) :
+        fait le 16/10/2026 (plus bas).
+  - [x] Ma peau, flow simplifié (16/10/2026, maquettes V2F-01, 02b, 07 et 08) :
         un seul geste, « Analyser ma peau » (routine actuelle face à ce qui te gêne) ; plus
         d'« Évaluer ma routine Vn » ni d'« Analyser plutôt mes symptômes » sur Ma peau.
         Sans analyse, les 3 étapes disent où on en est (produits du matin et du soir avec
@@ -445,7 +448,7 @@ Règles déjà tranchées :
         relancer ; sinon une note dit ce qui a changé : la routine, ce qui te gêne (pastilles,
         texte ou profil, sans tenir compte des espaces ni des majuscules) ou les deux
         (`changeNote`).
-  - [x] Flow simplifié, Routine et essai (16/10/2026, TAC-166, maquettes V2F-03, 04,
+  - [x] Flow simplifié, Routine et essai (16/10/2026, maquettes V2F-03, 04,
         04b et 06) : « Essayer un changement » remplace « Tester une variante » ; sous
         « Ma routine », « V1, analysée le 24 sept. » (ou « V2, adoptée à l'instant », « il
         y a … » selon `savedAgo`, tant que la version n'a pas d'analyse postérieure à son
@@ -458,13 +461,13 @@ Règles déjà tranchées :
         pas ») : un produit retiré reste barré avec « Annuler », « Comparer » reste
         désactivé tant que rien n'a changé. Quitter un essai modifié demande confirmation
         aussi par le geste, le retour Android ou celui du navigateur (`usePreventRemove`).
-  - [x] Résultat simplifié (16/10/2026, TAC-168, maquettes V2F-02 et V2F-Resultat
+  - [x] Résultat simplifié (16/10/2026, maquettes V2F-02 et V2F-Resultat
         replié / déplié) : sous le titre et la note, une seule carte « À faire en premier »
         (`firstAdjustment`, la même que sur Ma peau, avec son pourquoi) ; les autres
         conseils tiennent sur une ligne et leur pourquoi s'ouvre au toucher ; causes et
         produits passent dans « Détails de l'analyse », replié, deux groupes dans la même
         carte. Les versions s'ouvrent par l'horloge en haut à droite, à côté de la date
-        (la feuille « Toutes tes versions », refaite par TAC-170) ; plus de barre
+        (la feuille « Toutes tes versions », refaite depuis) ; plus de barre
         de 4 versions. Retirés avec la maquette : la légende « Analyse de tes symptômes,
         routine Vn », le résumé de 3 lignes, les sources et le « nom retrouvé » des fiches
         produit, « Voir les N autres ». Une évaluation (revue) s'affiche de la même façon, ses
@@ -475,7 +478,7 @@ Règles déjà tranchées :
         pas ; la phrase « Une lésion qui change, saigne ou fait mal se montre à un
         médecin » reste. Reste : faire sortir à l'IA une action prioritaire distincte, avec
         le produit visé, libellé court et explication séparée.
-  - [x] Feuille « Toutes tes versions » (16/10/2026, TAC-170, maquette V2F-09) : une
+  - [x] Feuille « Toutes tes versions » (16/10/2026, maquette V2F-09) : une
         seule feuille, ouverte par l'horloge sur Routine (plus depuis le Compte,
         retiré le 17/10/2026) et sur un résultat ; elle remplace l'« Historique des
         versions » de Routine (`RoutineHistory` supprimé). Chaque version adoptée, la plus
@@ -485,7 +488,7 @@ Règles déjà tranchées :
         version ouvre sa dernière analyse ; une version jamais analysée n'a pas de note et
         ne s'ouvre pas. Écart : la barre de note des anciennes lignes est retirée, comme
         sur la maquette.
-  - [x] Écran de comparaison d'un essai (16/10/2026, TAC-169, maquette V2F-05) : après
+  - [x] Écran de comparaison d'un essai (16/10/2026, maquette V2F-05) : après
         « Comparer », « Essai comparé à ta routine actuelle », un verdict en une phrase
         (« Mieux sans le gel SVR. »), la note avant → après (« 6 → 7 sur 10 ») avec la
         pastille « Mieux », « Pas mieux » ou « Moins bien », « Ce que ça améliore » (lignes
@@ -511,7 +514,7 @@ Règles déjà tranchées :
         avant que le front puisse lancer une analyse.
   - [x] Résultat et Évaluation d'une routine (26/09/2026).
   - [x] Chat (26/09/2026) : un fil par version de routine analysée. Depuis le 20/10/2026
-        (TAC-188), `CopilotChat` de CopilotKit (liste, champ, arrêt, Markdown, questions
+       , `CopilotChat` de CopilotKit (liste, champ, arrêt, Markdown, questions
         de relance) habillé aux jetons de l'app, plus nos rendus d'outils : « Je cherche la
         fiche… », « Fiche lue », nom trop vague, recherche web, cartes produit avec
         « Ajouter ». Preflight Tailwind coupé (il écrasait les styles de CopilotKit).
@@ -589,7 +592,7 @@ Règles déjà tranchées :
       de `join` passe du vert à l'accent bleu.
 - [x] **Délai d'inactivité du proxy Fly pour `POST /analyses`** (26/09/2026) : sans objet,
       la requête répond 202 aussitôt et l'analyse continue en tâche de fond.
-- [ ] **Progression de l'analyse en direct** (TAC-179, écran V2 « Analyse en cours »).
+- [ ] **Progression de l'analyse en direct** (écran V2 « Analyse en cours »).
       Ni AG-UI ni CopilotKit : l'analyse tourne en tâche de fond, détachée de la requête,
       et son état vit dans la ligne `analysis_jobs` (voir la carte).
   - [x] Progression écrite en base (16/10/2026) : le graphe émet ses étapes et chaque
@@ -604,7 +607,7 @@ Règles déjà tranchées :
         un job orphelin sans redémarrage du serveur ne passe « échoué » qu'à la relecture
         suivante (commentaire `ponytail:` dans `hooks/analysisJob.ts`).
   - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
-- [x] Refus pour signe médical (TAC-171, 17/11/2026) : voir « Garde-fous de l'analyse ».
+- [x] Refus pour signe médical (17/11/2026) : voir « Garde-fous de l'analyse ».
 - [ ] *Plus tard* : suggestions de produits à la saisie.
 - [x] **Colonne de largeur téléphone sur ordinateur** (01/12/2026) : l'app tient dans une
       colonne centrée de 480 px au plus, encadrée sur grand écran ; sur téléphone elle
@@ -622,7 +625,7 @@ de prompt qui l'a produite. Il manque le signal.
         routine. **Le vrai signal de valeur** : le conseil a-t-il été suivi, pas a-t-il plu.
 - [ ] **Pouce haut/bas** sur une analyse, envoyé comme score Langfuse. Explicite, rare,
       biaisé vers les mécontents, mais sans ambiguïté. Pour le chat, `CopilotChat` fournit
-      les boutons (`onThumbsUp` / `onThumbsDown`, TAC-188) : reste une petite route de
+      les boutons (`onThumbsUp` / `onThumbsDown`) : reste une petite route de
       l'API qui poste le score sur la trace de la réponse.
 - [ ] **Nommer les scores d'après le signal observé**, jamais d'après la qualité espérée
       (`analysis_rerun`, pas `quality`).
@@ -732,12 +735,9 @@ de prompt qui l'a produite. Il manque le signal.
 
 ## Lot 4 — 2027, monétisation
 
-- [ ] Ouverture de la micro-entreprise, ACRE/ARCE — à caler avec un conseiller France
-      Travail, et en fonction de la date de fin des droits.
 - [ ] Chat limité en gratuit, payant au-delà. Le même mécanisme sert de garde-fou de coût
       et de proposition commerciale.
-- [ ] Paiement web (le portage salarial ne couvre pas la vente d'un abonnement à des
-      particuliers : pas de mission, pas de client pro).
+- [ ] Paiement web.
 - [ ] Conditions générales, mentions légales, TVA.
 
 ## Lot 5 — Natif et stores, seulement si la traction le justifie
@@ -755,16 +755,16 @@ ce qui suit.
 
 ## Fonctionnalités à venir, pas encore planifiées
 
-- [x] **Le chat va chercher un produit qu'on lui cite** (TAC-185, 18/10/2026) : outil
+- [x] **Le chat va chercher un produit qu'on lui cite** (18/10/2026) : outil
       `product_sheet`, qui passe par la même recherche que l'analyse
       (`agent.research_product` : cache `products` d'abord, sinon recherche web, nom flou
       jamais mis en cache). Deux fiches au plus par question, le quota reste
       `chat_messages`. Le chat passe par la Responses API (Chat Completions refuse les
       outils de fonction avec raisonnement). Vérifié en réel : produit en cache, produit
-      nouveau, nom ambigu, question sans produit. Reste (20/10/2026) : remplacé par TAC-188
+      nouveau, nom ambigu, question sans produit. Reste (20/10/2026) : remplacé par le chat CopilotKit
       (`analysis-chat` v7 à publier puis promouvoir, recherche produit montrée par `ChatTools.tsx`).
 
-- [x] **Le chat propose des produits** (TAC-186, 18/10/2026) : sur demande, 2 ou 3 produits
+- [x] **Le chat propose des produits** (18/10/2026) : sur demande, 2 ou 3 produits
       réels trouvés par la recherche web d'Azure (`web_search`, liée à l'agent du chat),
       chacun vérifié par `product_sheet` avant d'être cité ; même marque, gamme et prix
       que la routine de préférence. Réponse structurée (`ChatReply`) : un nom n'est gardé
@@ -777,11 +777,11 @@ ce qui suit.
       Ceux sans fiche (introuvables en ligne) sont écartés du contexte (21/10/2026) :
       listés « actifs inconnus », le modèle relançait leur recherche à chaque demande de
       produit. Plafonds : 3 fiches et 2 recherches web par appel du modèle. Vérifié en réel
-      (≈ 35 s pour une proposition). Remplacé le 20/10/2026 (TAC-188) : outil
+      (≈ 35 s pour une proposition). Remplacé le 20/10/2026 : outil
       `propose_products`, plus de `ChatReply` ni de `chat_messages`. Reste : pousser la
       migration avant de déployer l'API, `make types` ensuite (types de la base complétés
       à la main).
-- [x] **Chat plus riche avec CopilotKit** (TAC-188, 20/10/2026, côté API) : l'agent du chat
+- [x] **Chat plus riche avec CopilotKit** (20/10/2026, côté API) : l'agent du chat
       (`create_agent`) est diffusé en AG-UI par `LangGraphAGUIAgent` derrière nos propres
       routes `/copilotkit/chat`, `/copilotkit/chat/history` et `/copilotkit/suggestions`
       (hors OpenAPI), appelées par le runtime CopilotKit (`copilot/`) avec le jeton de la
@@ -836,7 +836,7 @@ ce qui suit.
       (écran V2 « Ajout d'un produit »). Retirer un produit de la routine ne le retire pas
       de « Mes produits ».
       Maquette : page V4 (27/09/2026). Accès par un bouton « Mes produits » dans l'en-tête
-      de Routine (une ligne sous les bandes depuis le 17/10/2026, TAC-182) ; produits groupés par usage (routine, essai seulement, chez soi) avec
+      de Routine (une ligne sous les bandes depuis le 17/10/2026) ; produits groupés par usage (routine, essai seulement, chez soi) avec
       leurs étapes ; l'ajout à un moment propose d'abord « Tes produits ». Un produit
       encore dans la routine ou un essai ne se retire pas de la liste. Faite : table
       `user_products` remplie par `save_routine_version` et par les renommages d'une
@@ -875,23 +875,23 @@ ce qui suit.
       DeepSeek ; deux glissements vus sur la routine (niacinamide dite « matin et soir »),
       à mesurer sur plus de parcours avant de toucher aux prompts.
 
-- [ ] **Remboursement du chat sur le jour courant** (TAC-188, 20/10/2026) :
+- [ ] **Remboursement du chat sur le jour courant** (20/10/2026) :
       `refund_chat_message` décrémente le compteur du jour où l'on rend, pas celui du jour
       où l'on a débité ; une réponse coupée à minuit UTC rend un message du lendemain. Un
       message payé par un crédit revient en message du jour. Sans effet à ce trafic.
-- [ ] **Export du chat, une lecture par version** (TAC-188) : `chat.conversations` lit le
+- [ ] **Export du chat, une lecture par version** : `chat.conversations` lit le
       checkpointer fil par fil ; une requête par préfixe de `thread_id` si un compte
       accumule des centaines de versions.
 
-- [x] **Arrêt d'un fil par n'importe quel compte connecté** (TAC-188, 20/10/2026, fermé
+- [x] **Arrêt d'un fil par n'importe quel compte connecté** (20/10/2026, fermé
       le même jour) : le runtime demande désormais à l'API (`POST /copilotkit/thread`, avec
       le jeton) si le fil est celui de l'appelant avant un run, une reconnexion ou un arrêt.
-- [ ] **Question arrêtée ou refusée encore affichée** (TAC-188, 20/10/2026) : après un
+- [ ] **Question arrêtée ou refusée encore affichée** (20/10/2026) : après un
       arrêt ou un refus, le serveur retire le tour du fil mais `CopilotChat` garde la
       question à l'écran jusqu'au rechargement (les relances, elles, ne se calculent plus
       dessus depuis le 20/10/2026).
 
-- [ ] **Poids du chat sur le web** (TAC-188, 20/10/2026) : CopilotKit fait passer le JS
+- [ ] **Poids du chat sur le web** (20/10/2026) : CopilotKit fait passer le JS
       chargé d'emblée d'environ 0,8 à 2,7 Mo gzip (Metro le met dans `__common`, un
       `React.lazy` de l'écran n'y change rien), plus des centaines de morceaux shiki et
       mermaid chargés à la demande (`dist` ≈ 29 Mo). À trancher : l'accepter, ou charger
@@ -902,12 +902,12 @@ ce qui suit.
       modèle répondent un 400, que `/chat` rendait en 502 « Réessaie dans un instant »,
       alors que réessayer échoue pareil. Vu au red-team promptfoo. Réglé alors par un 422
       « Reformule-la », sans enregistrer le message. Le quota reste dépensé, comme toute
-      tentative. Depuis le 20/10/2026 (TAC-188) : `RUN_ERROR` `refused`
+      tentative. Depuis le 20/10/2026 : `RUN_ERROR` `refused`
       (« Reformule-la ») sur `/copilotkit/chat`, quota toujours dépensé.
 - [ ] **Les `logger.info` de l'app ne s'affichent nulle part** : rien ne configure
       `logging`, uvicorn ne règle que ses propres loggers, et ceux de `skincare.*` restent
       au niveau WARNING. Configurer le niveau au démarrage de l'API, en local comme sur Fly.
-- [x] **Même refus pendant une analyse** (réglé le 17/10/2026, TAC-172) : `jobs.run` le
+- [x] **Même refus pendant une analyse** (réglé le 17/10/2026) : `jobs.run` le
       rangeait dans l'échec générique ; il dit désormais « Ta saisie a été refusée par le
       filtre de contenu », crédit non rendu.
 - [ ] **Comptes anonymes abandonnés** : chacun garde ses lignes indéfiniment. Purger
@@ -1031,9 +1031,8 @@ ce qui suit.
       affichée ; `null` avant la première. Sinon 409 `stale_routine` / `stale_analysis`,
       et le front relit. Plafond connu : contrôle hors de la transaction d'écriture, deux
       onglets à la même seconde passent tous les deux.
-- [x] **Une analyse échouée ou interrompue consommait son crédit** (réglé le 17/10/2026,
-      TAC-172). Côté serveur, c'est désormais une tâche (26/09/2026, table
-      `analysis_jobs`) :
+- [x] **Une analyse échouée ou interrompue consommait son crédit** (réglé le 17/10/2026).
+      Côté serveur, c'est désormais une tâche (26/09/2026, table `analysis_jobs`) :
       `POST /analyses` répond 202 tout de suite, la ligne passe `running` → `done` ou
       `failed`, et un index unique partiel refuse une deuxième analyse en cours (409, sans
       crédit débité). Un redémarrage sur Fly clôt les tâches orphelines au démarrage
@@ -1042,7 +1041,7 @@ ce qui suit.
       rouvre jamais une tâche déjà close, et une analyse enregistrée n'est jamais
       marquée en échec. Le front traite une tâche `running` de plus de 30 min comme
       échouée, et chaque appel au modèle a un délai de 120 s. Le crédit d'une analyse
-      échouée de notre fait est rendu (TAC-172, 17/10/2026).
+      échouée de notre fait est rendu (17/10/2026).
       Réglés au passage : le **double clic sur « Lancer l'analyse »** ne consomme plus deux
       crédits (le front ignore le second tap, la base refuse la seconde tâche avant tout
       débit), et le **rechargement** ne relance plus rien : l'URL porte `?job=<id>`, plus
@@ -1069,7 +1068,7 @@ ce qui suit.
       push` désactiverait la confirmation par e-mail et la MFA, et remettrait la Site URL
       en local. À aligner (ou à ne jamais pousser) — `supabase config diff` montre l'écart.
 - [ ] **Rien ne purge l'historique.** Versions, analyses, fils du chat et `analysis_jobs`
-      s'accumulent. Les fils vivent depuis TAC-188 dans le schéma `chat` du checkpointer ;
+      s'accumulent. Les fils vivent depuis le 20/10/2026 dans le schéma `chat` du checkpointer ;
       seule existe la purge du fil d'une version supprimée ou d'un essai abandonné
       (trigger `private.purge_chat_thread`), il leur faut aussi une durée de conservation.
       Ce n'est plus relu en entier à chaque écran, et une purge par ancienneté est
@@ -1094,7 +1093,6 @@ ce qui suit.
 - **Ionic / Capacitor** : le wrapper web est de toute façon rejeté par Apple, et la route
   native se fera en React Native.
 - **La publicité payante** : voir lot 3.
-- **Le portage salarial** pour monétiser : ne couvre pas la vente à des particuliers.
 - **Une API météo** pour le climat : le modèle déduit climat et ensoleillement de la ville
   saisie. Une dépendance, une clé et un point de panne pour une information déjà obtenue.
 - **Les photos de peau** : ça fait basculer d'un cran (stockage d'images de santé,

@@ -5,7 +5,7 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
 
 - **Les versions ont pour clé `(user_id, number)`**, le numéro affiché (« V7 »), plutôt
   qu'un identifiant technique : analyses et tâches y pointent par des clés étrangères
-  composées (le chat, depuis TAC-188, par un trigger : voir plus bas), sans recherche
+  composées (le chat par un trigger : voir plus bas), sans recherche
   intermédiaire, et une analyse ne peut pas pointer vers la version d'un autre compte.
 - **« Semaine identique à la précédente » se vérifie en Python** avant l'appel à
   `save_routine_version`, qui ne fait que numéroter et insérer en une transaction.
@@ -34,7 +34,7 @@ hooks par ressource côté front). Écarts avec le plan ci-dessous, décidés en
   (`analyses.profile` garde son nom, champ du modèle `Analysis`). Chaque colonne porte un
   `comment` en base.
 
-- **Chat** (20/10/2026, migration `chat_checkpointer`, TAC-188) : la table `chat_messages`
+- **Chat** (20/10/2026, migration `chat_checkpointer`) : la table `chat_messages`
   est supprimée, sans reprise des messages. L'historique est celui du checkpointer
   LangGraph (`AsyncPostgresSaver`) dans le schéma `chat`, un fil par version
   (`<user_id>:<numéro>`) ; ses tables sont créées par l'API au démarrage
@@ -279,7 +279,7 @@ Avec l'option A, le cache devient fin :
   ce sont des données de santé gardées en clair sur l'appareil (localStorage sur le
   web) : à vider à la déconnexion, à mentionner dans la politique de confidentialité.
   Recommandation : pas maintenant, avec l'écran hors ligne.
-- Supabase Realtime a remplacé le polling de la tâche (TAC-179).
+- Supabase Realtime a remplacé le polling de la tâche.
 
 ## Ce que ça touche (option A)
 
@@ -300,5 +300,5 @@ Avec l'option A, le cache devient fin :
   confidentialité en annonce une) ; devient une simple requête planifiée.
 - **Mes produits** : table `user_products` dès cette migration, ou quand la page se
   fait ? Recommandation : quand la page se fait, `routine_items` suffit à l'amorcer.
-- **Temps réel** : fait pour `analysis_jobs` (TAC-179), en Postgres Changes. Passer à
+- **Temps réel** : fait pour `analysis_jobs`, en Postgres Changes. Passer à
   Broadcast depuis la base si le volume le demande.
