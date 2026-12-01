@@ -86,7 +86,7 @@ plutôt que sur une intuition.
       bornait pas le stockage : 30 sauvegardes par minute de 100 Ko, c'était 4 Go par jour.
 - [x] **Limites modifiables à chaud et crédits par compte** : table `quota_limits`
       éditable depuis le dashboard, `private.grant_credits()` pour offrir des analyses
-      à un compte. Voir le README.
+      à un compte. Voir docs/BASE.md.
 - [x] **Ne pas montrer les erreurs techniques** : `showErrorDetails = "none"`, messages
       génériques à l'écran et détail dans les logs. Seuls les messages de Supabase Auth,
       écrits pour l'utilisateur final, restent affichés. `make run` rétablit les détails
@@ -200,8 +200,7 @@ plutôt que sur une intuition.
       réécrire quand ces cinq-là diront que c'est l'UI le problème.
 - [x] **Déploiement par release** (20/11/2026) : `gh release create vX.Y.Z` lance
       `deploy.yml`, qui exige le commit sur `main` avec sa CI verte, puis migrations, API,
-      runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (README,
-      « Mettre en production »). `v1.0.0` (20/11/2026) s'est arrêté au déploiement de
+      runtime CopilotKit, front. Version SemVer déduite des Conventional Commits (docs/DEPLOIEMENT.md). `v1.0.0` (20/11/2026) s'est arrêté au déploiement de
       l'API (migrations passées) : l'action Fly n'installe que `flyctl`, sans l'alias `fly`
       qu'appelait le Makefile ; corrigé, la suite part avec `v1.0.1`. `v1.0.1` (21/11/2026),
       publiée juste après un merge, s'est arrêtée sur une CI pas finie : le déploiement
