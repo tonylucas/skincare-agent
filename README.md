@@ -106,10 +106,13 @@ ramené de 6 594 à 2 880 tokens ; 262 tests Python, 59 assertions pgTAP, 65 tes
   orthographes plus éloignées (« gel moussant svr sebiaclear » vs « SEBIACLEAR Gel
   Moussant ») sont présélectionnées par recouvrement de mots puis tranchées par le modèle,
   et le verdict est mémorisé comme alias.
-- **Agent LangGraph à 3 nœuds** (`agent.py`) : `research` (identifie les produits de
-  la version et documente ingrédients/notes/sources) → `diagnose` (croise produits et
-  symptômes pour proposer des causes) → `adjust` (propose les modifications de
-  routine). Sortie typée via les modèles Pydantic de `models/`.
+- **Agent LangGraph à 4 nœuds** (`agent.py`) : `research` (identifie les produits de
+  la version et documente ingrédients/notes/sources, en parallèle) → `diagnose` (croise
+  produits et symptômes pour proposer des causes) → `recommend` (propose les ajustements
+  de routine). Un nom de produit ambigu met l'analyse en pause après `research` ; un
+  signe à montrer à un médecin l'arrête après `diagnose`, sans note. `review` remplace
+  `diagnose` et `recommend` pour « Comparer » un essai à l'analyse de départ. Sortie
+  typée via les modèles Pydantic de `models/`.
 - **Azure AI Foundry** comme fournisseur du modèle, par `langchain-azure-ai`
   (`llm.py`, configuration lue dans l'environnement). `LLM_PROVIDER=openai` bascule sur
   une API au format OpenAI (DeepSeek aujourd'hui) : Chat Completions, sortie structurée
@@ -351,8 +354,7 @@ Première mise en production (à faire une fois, à la main) :
   démarrage sur Fly clôt les tâches `running` comme interrompues : une deuxième machine
   couperait celles de la première. En ajouter une demandera d'abord une vraie file de
   tâches.
-- **512 Mo** : l'image avec Streamlit pesait 220 Mo une fois tout importé ; l'API seule
-  pèse moins.
+- **512 Mo** suffisent à l'API.
 - Côté Supabase, la *Site URL* doit être l'adresse du front web une fois hébergé, sinon
   le lien de confirmation renvoie vers le poste local. `http://localhost:8081` (Expo web)
   va dans les *Redirect URLs* pour le développement.
