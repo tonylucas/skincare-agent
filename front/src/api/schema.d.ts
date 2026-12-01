@@ -382,7 +382,7 @@ export interface components {
             /** Error */
             error: string | null;
             /** Refusal */
-            refusal: "medical_sign" | null;
+            refusal: ("medical_sign" | "off_topic") | null;
             /** Refunded At */
             refunded_at: string | null;
             /** Analysis Id */

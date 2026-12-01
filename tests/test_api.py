@@ -29,6 +29,7 @@ class FakeLLM(ScriptedModel):
     during: object = None
     unclear: dict | None = None  # typed name -> the category the research answers for it
     medical_sign: str = ""
+    off_topic: bool = False
     score: int = 6
 
     def with_structured_output(self, schema, **kwargs):
@@ -783,6 +784,20 @@ def test_a_sign_for_a_doctor_fails_the_analysis_with_its_refusal_and_gives_the_c
     assert (job.status, job.refusal, job.error) == ("failed", "medical_sign", llm.medical_sign)
     assert job.refunded_at is not None and db.used["analyses"] == 0
     assert db.stored_analyses == {}  # no score, nothing a review could start from
+
+
+def test_a_request_off_topic_fails_the_analysis_with_its_refusal_and_keeps_the_credit(
+    client, db, llm
+):
+    seed(db, "Cleanser")
+    llm.off_topic = True
+
+    assert start_analysis(client, db, {"kind": "symptoms"}).status_code == 202
+
+    job = db.jobs[0]
+    assert (job.status, job.refusal, job.error) == ("failed", "off_topic", jobs.OFF_TOPIC)
+    assert job.refunded_at is None and db.used["analyses"] == 1
+    assert db.stored_analyses == {}
 
 
 def test_an_unclear_product_pauses_the_analysis_before_the_diagnosis(client, db, llm):

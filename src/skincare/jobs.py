@@ -15,7 +15,7 @@ import openai
 from langchain_openai.chat_models.base import OpenAIRefusalError
 
 from skincare.account import Account, Refused
-from skincare.agent import MAX_PRODUCTS, MedicalSign, ProductsUnclear, run_analysis
+from skincare.agent import MAX_PRODUCTS, MedicalSign, OffTopic, ProductsUnclear, run_analysis
 from skincare.llm import REFUSAL_CODES, Models, paused
 from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
@@ -26,6 +26,7 @@ INTERRUPTED = "L’analyse a été interrompue. Réessaie."
 SATURATED = "Service saturé, réessaie dans une minute."
 UNAVAILABLE = "Service indisponible. Réessaie dans un instant."
 FILTERED = "Ta saisie a été refusée par le filtre de contenu. Reformule-la."
+OFF_TOPIC = "Ce que tu as décrit ne parle pas de ta peau ni de ta routine."
 # Well past the longest run: a first analysis researches up to 30 uncached products, a
 # few at a time, each with a web search. A job older than this is an orphan, and its
 # credit goes back: closing a live run would make its analysis free.
@@ -270,6 +271,12 @@ def run(
         # Not the person's fault, nor ours: no score, and the credit goes back (3 a day).
         try:
             fail(db, job_id, sign.sentence, refusal="medical_sign")
+        except Exception:
+            logger.exception("Impossible de clore l'analyse refusée.")
+    except OffTopic:
+        # The person's doing: the credit stays spent, or the model would be free to use.
+        try:
+            fail(db, job_id, OFF_TOPIC, refund=False, refusal="off_topic")
         except Exception:
             logger.exception("Impossible de clore l'analyse refusée.")
     except ProductsUnclear as unclear:

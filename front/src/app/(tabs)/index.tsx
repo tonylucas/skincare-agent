@@ -137,7 +137,7 @@ export default function Home() {
       {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
       {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
         job.refusal ? (
-          <FailedAnalysis error={job.error} label="Modifier mes symptômes" icon="doctor" onRetry={() => setSheet({})} />
+          <FailedAnalysis error={job.error} label="Modifier mes symptômes" icon={job.refusal === "medical_sign" ? "doctor" : "help"} onRetry={() => setSheet({})} />
         ) : (
           <FailedAnalysis error={job.error} onRetry={analyse} />
         )

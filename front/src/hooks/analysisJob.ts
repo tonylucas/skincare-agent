@@ -57,9 +57,10 @@ export function useLatestJob() {
     queryFn: () => fetchLatestJob(queryClient),
   });
   const job = query.data;
-  // Followed while it runs, and a refusal until its refund lands: the job fails first, the
-  // credit goes back in a second update, which the refusal screen shows.
-  const awaitingRefund = job?.status === "failed" && !!job.refusal && !job.refunded_at;
+  // Followed while it runs, and a medical refusal until its refund lands: the job fails
+  // first, the credit goes back in a second update, which the refusal screen shows. An
+  // off-topic refusal keeps its credit: nothing more to wait for.
+  const awaitingRefund = job?.status === "failed" && job.refusal === "medical_sign" && !job.refunded_at;
   const running = jobStatus(job) === "running" || awaitingRefund ? job?.id : undefined;
   // One topic per subscriber: Ma peau and the waiting screen are mounted together, and
   // realtime-js hands back the existing channel for a topic already open.
