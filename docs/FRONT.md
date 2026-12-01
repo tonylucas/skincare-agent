@@ -126,7 +126,7 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
 
 ## Langues
 
-Les textes affichés sont dans `front/src/i18n/fr.json`, lus par i18next (`useTranslation`
+Les textes affichés sont dans `front/src/i18n/fr-FR.json`, lus par i18next (`useTranslation`
 dans un composant, `i18n.t` à l'appel ailleurs, jamais au chargement d'un module). Les
 clés sont typées : une clé inconnue fait échouer le typecheck. Les langues viennent de
 l'API (`Language` dans `models/common.py`, type `Language` du front) : `resources` dans
@@ -155,7 +155,7 @@ traduit, sa ligne dans `resources`.
   (entière, jamais relue : une analyse ne change pas). Cache
   par ressource, détail dans [STOCKAGE.md](STOCKAGE.md).
 - Chaque refus de l'API porte un `code` stable, que le front traduit
-  (`errors.server.<code>`, `front/src/i18n/fr.json`) ; `detail` en garde le texte
+  (`errors.server.<code>`, `front/src/i18n/fr-FR.json`) ; `detail` en garde le texte
   français, en repli. Les deux 503 se distinguent par `code` : `service_busy` (plafond
   global du jour atteint) contre service suspendu (`analyses_paused`, `paused` pour le
   chat).

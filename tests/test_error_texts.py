@@ -34,5 +34,5 @@ def test_every_code_written_has_its_french_text():
 
 
 def test_the_front_file_holds_the_server_texts_in_i18next_form():
-    front = json.loads((ROOT / "front/src/i18n/fr.json").read_text())["errors"]["server"]
+    front = json.loads((ROOT / "front/src/i18n/fr-FR.json").read_text())["errors"]["server"]
     assert front == {code: re.sub(r"\{(\w+)\}", r"{{\1}}", text) for code, text in FRENCH.items()}

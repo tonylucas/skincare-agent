@@ -766,7 +766,7 @@ ce qui suit.
 
 - [ ] **App multilingue : français, anglais (US), portugais (Brésil)** (TAC-200, commencé
       le 01/12/2026). Une pile de PR, une étape chacune :
-  - [x] Front traduisible, en français seul : i18next, un `front/src/i18n/fr.json`, clés
+  - [x] Front traduisible, en français seul : i18next, un `front/src/i18n/fr-FR.json`, clés
         typées (une clé inconnue fait échouer le typecheck), dates selon la langue. Trois
         PR : compte et connexion, accueil/routine/produits, analyse/essai/chat.
   - [x] Messages du serveur en codes, traduits par le front (texte français gardé en
@@ -774,7 +774,7 @@ ce qui suit.
         (`PydanticCustomError`, code dans `detail[].type`), `RUN_ERROR` du chat, et la
         colonne `error` d'une analyse échouée, qui garde un code pour les tâches nouvelles
         (les anciennes lignes restent lisibles telles quelles). Table unique
-        `error_texts.FRENCH`, recopiée dans `fr.json` sous `errors.server`
+        `error_texts.FRENCH`, recopiée dans `fr-FR.json` sous `errors.server`
         (`test_error_texts.py` vérifie les deux). Non vérifié en vrai : que le runtime
         CopilotKit transmet `params` du `RUN_ERROR` (sans eux, le front montre le texte
         français du serveur).

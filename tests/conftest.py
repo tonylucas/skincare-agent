@@ -52,7 +52,7 @@ class FakeDatabase(Account):
         self.chat_refunds = 0
         self.health_consent = True
         self.deleted = False
-        self.language = "fr"
+        self.language = "fr-FR"
 
     def detached(self) -> FakeDatabase:
         return self

@@ -1172,10 +1172,10 @@ def test_a_chat_refusal_sends_the_params_of_its_text(client, db):
 
 
 def test_the_language_is_one_the_app_speaks(client, db):
-    assert client.put("/account/language", json={"language": "fr"}).status_code == 204
-    assert db.language == "fr"
+    assert client.put("/account/language", json={"language": "fr-FR"}).status_code == 204
+    assert db.language == "fr-FR"
     assert client.put("/account/language", json={"language": "klingon"}).status_code == 422
-    assert db.language == "fr"
+    assert db.language == "fr-FR"
 
 
 @pytest.mark.parametrize(
@@ -1184,8 +1184,8 @@ def test_the_language_is_one_the_app_speaks(client, db):
 )
 def test_an_unknown_or_missing_language_reads_as_french(metadata):
     # Accounts older than the choice, or metadata written by hand: the person can.
-    assert language_of(metadata) == "fr"
+    assert language_of(metadata) == "fr-FR"
 
 
 def test_a_known_language_is_read_from_the_metadata():
-    assert language_of({"language": "fr", "health_data_consent_at": "x"}) == "fr"
+    assert language_of({"language": "fr-FR", "health_data_consent_at": "x"}) == "fr-FR"

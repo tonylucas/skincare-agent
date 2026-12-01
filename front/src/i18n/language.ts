@@ -5,7 +5,7 @@ import type { Language } from "@/api/types";
 import { LANGUAGES } from ".";
 
 /** When the device speaks none of the app's languages. */
-export const FALLBACK_LANGUAGE: Language = "fr";
+export const FALLBACK_LANGUAGE: Language = "fr-FR";
 
 /**
  * The first of the device's languages the app speaks, compared on the language alone:
@@ -32,5 +32,5 @@ export function deviceLanguage(): Language {
  */
 export function accountLanguage(metadata: Record<string, unknown> | undefined): Language {
   const value = metadata?.language;
-  return LANGUAGES.find((language) => language === value) ?? "fr";
+  return LANGUAGES.find((language) => language === value) ?? "fr-FR";
 }

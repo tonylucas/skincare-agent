@@ -1,6 +1,6 @@
 """Every text the API sends the person, by code: the contract with the front.
 
-The front translates by code (`errors.server.<code>` in `front/src/i18n/fr.json`, the
+The front translates by code (`errors.server.<code>` in `front/src/i18n/fr-FR.json`, the
 same texts in i18next form, checked against this table by `tests/test_error_texts.py`);
 the French text below rides along as the fallback, for an old client or a code it does
 not know yet. A `{name}` is a parameter sent next to the code (`params`).

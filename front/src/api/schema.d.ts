@@ -540,7 +540,7 @@ export interface components {
              * Language
              * @constant
              */
-            language: "fr";
+            language: "fr-FR";
         };
         /**
          * PendingProduct
