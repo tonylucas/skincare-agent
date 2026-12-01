@@ -1,7 +1,9 @@
-.PHONY: install api copilot test test-db e2e eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
+.PHONY: install api copilot web test test-db e2e eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
+	cd copilot && SCARF_ANALYTICS=false npm ci
+	cd front && npm ci
 
 api:
 	uv run uvicorn skincare.api:app --reload
@@ -10,6 +12,10 @@ api:
 # calls `make api` on 127.0.0.1:8000, accepts the Expo web origin (localhost:8081).
 copilot:
 	cd copilot && (test -d node_modules || SCARF_ANALYTICS=false npm ci) && COPILOTKIT_TELEMETRY_DISABLED=true node server.mjs
+
+# The Expo web front on localhost:8081, against `make api` and `make copilot`.
+web:
+	cd front && npm run web
 
 test:
 	uv run pytest -q

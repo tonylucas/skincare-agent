@@ -30,7 +30,8 @@ Le fichier `.env` est chargé au démarrage (`python-dotenv`) et n'est pas versi
 
 | Commande | Effet |
 | --- | --- |
-| `make install` | `uv sync` — installe les dépendances |
+| `make install` | Installe les dépendances : Python (`uv sync`), runtime CopilotKit et front (`npm ci`) |
+| `make web` | Lance le front Expo web sur `http://localhost:8081` |
 | `make api` | Lance l'API FastAPI (`uvicorn`, rechargement à chaud), documentation sur `/docs` |
 | `make test` | `pytest` |
 | `make lint` | `ruff check .` |
