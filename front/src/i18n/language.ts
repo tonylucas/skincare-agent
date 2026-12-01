@@ -5,7 +5,7 @@ import type { Language } from "@/api/types";
 import { LANGUAGES } from ".";
 
 /** When the device speaks none of the app's languages. */
-export const FALLBACK_LANGUAGE: Language = "fr-FR";
+export const FALLBACK_LANGUAGE: Language = "en-US";
 
 /**
  * The first of the device's languages the app speaks, compared on the language alone:

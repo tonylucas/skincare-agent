@@ -1,0 +1,970 @@
+{
+  "language": {
+    "name": "English"
+  },
+  "versions": {
+    "day_ordinal_one": "{{count}}",
+    "day_ordinal_two": "{{count}}",
+    "day_ordinal_few": "{{count}}",
+    "day_ordinal_other": "{{count}}",
+    "since": "Since {{month}} {{day}}",
+    "period": "{{fromMonth}} {{from}} – {{toMonth}} {{to}}",
+    "periodSameMonth": "{{month}} {{from}} – {{to}}"
+  },
+  "auth": {
+    "back": "Back",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "passwordLabel": "Password",
+    "receiveLink": "Send me the link",
+    "alreadyHaveAccount": "I already have an account",
+    "checkInbox": {
+      "title": "Confirm your email address.",
+      "resend": "Resend the link",
+      "resendCountdown": "Resend the link · {{seconds}}s",
+      "nothingReceived": "Nothing yet? Check your spam folder.",
+      "newLinkSent": "New link sent."
+    },
+    "confirmEmail": {
+      "openMail": "Open my email",
+      "confirmedSignIn": "I've confirmed, sign me in",
+      "sent": "We sent a link to <strong>{{email}}</strong>. Open it on this device and you'll come right back here."
+    },
+    "signIn": {
+      "submit": "Sign in",
+      "createAccount": "Create an account",
+      "title": "Welcome back.",
+      "intro": "Sign in with your email and password.",
+      "guestMerge": "Products you added without an account get added to yours. Your routine and profile won't be replaced."
+    },
+    "join": {
+      "close": "Close, maybe later",
+      "title": "Create your account to start the analysis",
+      "saved_zero": "Your routine and profile are saved. They'll move to your account.",
+      "saved_one": "Your product, routine, and profile are saved. They'll move to your account.",
+      "saved_other": "Your {{count}} products, routine, and profile are saved. They'll move to your account.",
+      "withAccount": "With an account",
+      "features": {
+        "skin": {
+          "title": "An analysis of your symptoms",
+          "detail": "Possible causes in your routine, ranked by priority."
+        },
+        "sliders": {
+          "title": "Concrete adjustments",
+          "detail": "Which product to drop, move, or use less often."
+        },
+        "flask": {
+          "title": "Try a change",
+          "detail": "Each trial is compared to your current routine."
+        },
+        "chat": {
+          "title": "Your questions",
+          "detail": "The chat answers based on your analysis."
+        },
+        "phone": {
+          "title": "On all your devices",
+          "detail": "Without an account, everything stays on this phone."
+        }
+      },
+      "emailLabel": "Your email",
+      "fine": "We'll send you a link to confirm your address, then you'll choose a password. Free, no name or phone number needed."
+    },
+    "linkAccount": {
+      "title": "Create your account.",
+      "intro": "Your products, routine, and profile stay just as they are. Start with your email: we'll send you a link to confirm it, then you'll choose a password.",
+      "sent": "We sent a link to <strong>{{email}}</strong>. Open it on this device and you'll come back here to choose your password.",
+      "editAddress": "Change the address"
+    },
+    "setPassword": {
+      "submit": "Save my password",
+      "title": "Address confirmed.",
+      "intro": "Choose a password: it's how you'll sign back in, here or anywhere else.",
+      "hint": "At least {{min}} characters"
+    },
+    "password": {
+      "hide": "Hide password",
+      "show": "Show password"
+    },
+    "consent": {
+      "statement": "I agree that my symptoms, which are health data, may be processed to produce my analyses.",
+      "note": "Required. You can withdraw your consent and delete everything from your account."
+    }
+  },
+  "account": {
+    "back": "My skin",
+    "title": "Account",
+    "today": {
+      "title": "Today",
+      "footnote": "Resets every day at midnight. Bonus credits kick in once you hit the limit.",
+      "analyses": "Analyses",
+      "messages": "Messages",
+      "credits": "Bonus credits"
+    },
+    "quotas": {
+      "analysesLeft_one": "{{count}} of {{limit}} left",
+      "analysesLeft_other": "{{count}} of {{limit}} left",
+      "messagesLeft_one": "{{count}} of {{limit}} left",
+      "messagesLeft_other": "{{count}} of {{limit}} left",
+      "analyses_one": "{{count}} analysis",
+      "analyses_other": "{{count}} analyses",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages"
+    },
+    "profile": {
+      "sectionTitle": "Skin profile · optional",
+      "sectionFootnote": "Every answer sharpens the advice. Never your name or contact details.",
+      "row": "My profile",
+      "unspecified": "Not specified",
+      "sheetTitle": "Skin profile",
+      "sheetIntro": "Every detail sharpens the advice. Never your name or contact details.",
+      "save": "Save"
+    },
+    "profileFields": {
+      "label": "Skin profile",
+      "guide": "Your skin type, what makes it react (a product, the sun, the cold), and whether you're pregnant or breastfeeding.",
+      "placeholder": "Combination skin, flushes in the cold, can't handle fragrance",
+      "cityLabel": "City or region",
+      "cityHint": "Climate and hard water affect your skin.",
+      "cityPlaceholder": "Denver"
+    },
+    "birthDate": {
+      "sectionTitle": "Date of birth",
+      "born": "Born",
+      "label": "Your date of birth",
+      "day": {
+        "label": "Day of birth",
+        "placeholder": "DD"
+      },
+      "month": {
+        "label": "Month of birth",
+        "placeholder": "MM"
+      },
+      "year": {
+        "label": "Year of birth",
+        "placeholder": "YYYY"
+      }
+    },
+    "theme": {
+      "title": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "data": {
+      "title": "My data",
+      "export": "Export my data"
+    },
+    "createAccount": "Create my account",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{email}}",
+    "anonymousNote": "No account: your data can only be opened from this device.",
+    "delete": {
+      "row": "Delete my account",
+      "sheetTitle": "Delete my account?",
+      "warning": "Permanently erases the account, routines, analyses, and conversations. This can't be undone.",
+      "confirm": "Delete permanently",
+      "cancel": "Cancel"
+    },
+    "minor": {
+      "title": "For ages 18 and up.",
+      "body": "Routine analysis and the chat are only available to adults.",
+      "contact": "To delete your account or correct your date of birth, email {{contact}}."
+    },
+    "language": {
+      "title": "Language"
+    }
+  },
+  "legal": {
+    "privacy": {
+      "title": "Privacy",
+      "paragraphs": [
+        {
+          "label": "Data controller",
+          "body": "Tony Lucas, private individual. Contact: {{contact}}."
+        },
+        {
+          "label": "What is stored",
+          "body": "your email address (to sign in), your date of birth, your routine, your symptoms, the free text of your profile, your analyses, and your conversations. Nothing else: don't enter a name, address, or contact details in the free-text fields."
+        },
+        {
+          "label": "Why, and on what legal basis",
+          "body": "to produce your analyses and answer your questions, and nothing else — no advertising, no resale, no profiling. Your symptoms and profile may count as health data: they are processed only with your explicit consent, given at sign-up (GDPR, Art. 9(2)(a)). Everything else is used to run the account you opened (Art. 6(1)(b)). Your date of birth is used only to restrict analysis and the chat to people aged 18 and over; once entered, it can't be changed."
+        },
+        {
+          "label": "Who has access",
+          "body": "only you. Data is isolated per user: by the database, and by the server for chat conversations."
+        },
+        {
+          "label": "How long",
+          "body": "as long as your account exists. Deleting it erases everything, immediately and permanently."
+        },
+        {
+          "label": "Processors",
+          "body": "Supabase (database, hosted in Dublin), Fly.io (application server, in Paris), Microsoft Azure AI Foundry (the model that writes the analyses, resource in Sweden, processing limited to the EU Data Boundary), Langfuse (technical monitoring of model calls, hosted in the EU), Sentry (tracking of technical server errors, hosted in the EU, without any of your text). Supabase, Fly.io, and Sentry are companies based outside the European Union, but your data is hosted and processed within the Union. What you write — symptoms, profile, questions — is masked before it reaches Langfuse; the text the model writes from that information is sent there, however, because that's what lets us check the quality of the analyses."
+        },
+        {
+          "label": "Product search",
+          "body": "the product names you enter and the product details found online are shared across all accounts, so each product is only looked up once. These entries aren't linked to any account — so they aren't erased when you delete yours. Don't enter anything other than a product name in these fields."
+        },
+        {
+          "label": "Your rights",
+          "body": "access and portability (\"Export my data\" under \"Account\"), rectification (everything can be edited in the app except your date of birth: email us to correct it), erasure and withdrawal of consent (\"Delete my account\"). For any other request: {{contact}}. You can also file a complaint with the CNIL, the French data protection authority (cnil.fr)."
+        },
+        {
+          "label": "Storage on your device",
+          "body": "your session, so you don't have to sign in every time you open the app, and your appearance setting (light or dark). They're kept in the browser or on the device, are strictly necessary for the service, and aren't used for any tracking, which is why no banner asks for your consent."
+        }
+      ]
+    },
+    "legalNotice": {
+      "title": "Legal notice",
+      "paragraphs": [
+        {
+          "label": "Publisher and publication director",
+          "body": "Tony Lucas, private individual. Contact: {{contact}}."
+        },
+        {
+          "label": "Application hosting",
+          "body": "Fly.io, Inc., 2261 Market Street #4990, San Francisco, CA 94114, United States — legal@fly.io. Server located in Paris."
+        },
+        {
+          "label": "Data hosting",
+          "body": "Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapore 049513 — legal@supabase.io. Data located in Dublin (Ireland)."
+        },
+        {
+          "label": "Nature of the service",
+          "body": "a free, ad-free tool that suggests cosmetic options. It is not a medical device and does not replace the advice of a dermatologist."
+        }
+      ]
+    }
+  },
+  "errors": {
+    "fallback": "Something went wrong. Try again in a moment.",
+    "offline": "Can't connect. Check your network and try again.",
+    "readFailed": "Your data couldn't be loaded. Try again.",
+    "quotasLoadFailed": "Your limits couldn't be loaded. Try again.",
+    "deleteAccountFailed": "Deletion failed; your account is intact. Try again later.",
+    "exportFailed": "The export failed. Try again.",
+    "auth": {
+      "invalid_credentials": "Incorrect email or password.",
+      "email_not_confirmed": "Confirm your email address first.",
+      "user_already_exists": "An account already exists with this address.",
+      "email_exists": "An account already exists with this address.",
+      "weak_password": "Password too weak: at least {{minPassword}} characters.",
+      "email_address_invalid": "This email address isn't valid.",
+      "validation_failed": "Check your email and password.",
+      "over_email_send_rate_limit": "Too many emails sent. Try again in a few minutes.",
+      "over_request_rate_limit": "Too many attempts. Try again in a few minutes.",
+      "signup_disabled": "Sign-ups are closed for now.",
+      "captcha_failed": "The bot check failed. Try again."
+    },
+    "server": {
+      "service_busy": "The free service has hit its daily limit. Come back tomorrow.",
+      "analysis_quota_exhausted": "You've reached the limit of {{limit}} analyses a day. Come back tomorrow.",
+      "quota_exhausted": "You've reached the limit of {{limit}} messages a day. Come back tomorrow.",
+      "analyses_paused": "Analyses are paused for now. Try again later.",
+      "paused": "The chat is paused for now.",
+      "rate_limited": "Too many requests. Try again in a minute.",
+      "body_too_large": "Request too large.",
+      "unauthenticated": "Sign-in required.",
+      "session_expired": "Session expired. Please sign in again.",
+      "signup_required": "Create your account to ask a question.",
+      "signup_required_for_analysis": "Create your account to start an analysis.",
+      "guest_session_expired": "Guest session expired: nothing to pick up.",
+      "not_a_guest_session": "Only a guest session can be picked up.",
+      "birth_date_already_set": "Your date of birth is already saved.",
+      "birth_date_invalid": "This date of birth isn't valid.",
+      "birth_date_required": "Enter your date of birth first.",
+      "under_18": "Only for people 18 and over.",
+      "consent_required": "First, agree to the processing of your health data.",
+      "not_found": "Version not found.",
+      "stale_routine": "Your routine changed in the meantime: check it before you continue.",
+      "routine_too_long": "Up to {{max_items}} products per time of day and {{max_name}} characters per name.",
+      "versions_per_day_exhausted": "Up to {{max}} routine versions a day. Come back tomorrow.",
+      "only_trials_deletable": "Only a trial can be deleted: your past routines stay.",
+      "too_many_products": "Up to {{max}} products: remove some from My products to add more.",
+      "product_name_empty": "The product name is empty.",
+      "product_in_use": "This product is still in your routine or a trial: remove it from there first.",
+      "stale_analysis": "A more recent analysis was run in the meantime.",
+      "analysis_already_running": "An analysis is already running.",
+      "analysis_not_found": "Analysis not found.",
+      "analysis_not_paused": "This analysis is no longer paused.",
+      "products_unanswered": "Clarify each product before resuming the analysis.",
+      "product_full_name_required": "Enter the full name of each product, or remove it.",
+      "no_more_renames": "We've already searched three times: remove the products we couldn't find to finish the analysis.",
+      "routine_empty": "Add at least one active product to your routine.",
+      "analysis_too_many_products": "The analysis reads up to {{max}} products: turn off or remove the extras.",
+      "symptoms_required": "First, describe what you're noticing: the analysis starts from your symptoms.",
+      "symptoms_on_current_routine": "A symptom analysis looks at your current routine.",
+      "symptoms_analysis_required": "Run a symptom analysis first: we need to know what this routine is supposed to help with.",
+      "routine_unchanged": "This is the routine from your starting analysis: change at least one product to compare it.",
+      "analysis_failed": "The analysis failed. Try again in a moment.",
+      "analysis_interrupted": "The analysis was interrupted. Try again.",
+      "service_saturated": "Service overloaded. Try again in a minute.",
+      "service_unavailable": "Service unavailable. Try again in a moment.",
+      "input_filtered": "Your text was blocked by the content filter. Try rephrasing it.",
+      "off_topic": "What you described isn't about your skin or your routine.",
+      "forbidden": "This conversation isn't yours.",
+      "analysis_required": "Run an analysis first: the conversation builds on its findings.",
+      "invalid": "Type your question ({{max}} characters max).",
+      "failed": "The answer failed. Try again in a moment.",
+      "refused": "This question can't be handled. Try rephrasing it."
+    }
+  },
+  "common": {
+    "days": {
+      "monday": {
+        "letter": "M",
+        "name": "Monday"
+      },
+      "tuesday": {
+        "letter": "T",
+        "name": "Tuesday"
+      },
+      "wednesday": {
+        "letter": "W",
+        "name": "Wednesday"
+      },
+      "thursday": {
+        "letter": "T",
+        "name": "Thursday"
+      },
+      "friday": {
+        "letter": "F",
+        "name": "Friday"
+      },
+      "saturday": {
+        "letter": "S",
+        "name": "Saturday"
+      },
+      "sunday": {
+        "letter": "S",
+        "name": "Sunday"
+      }
+    },
+    "moments": {
+      "morning": "Morning",
+      "evening": "Evening"
+    },
+    "concerns": {
+      "breakouts": "Breakouts",
+      "blackheads": "Blackheads",
+      "shine": "Shiny skin",
+      "redness": "Redness",
+      "tightness": "Tightness",
+      "stinging": "Stinging, burning",
+      "peeling": "Peeling skin",
+      "dry_patches": "Dry patches",
+      "dull": "Dull complexion"
+    },
+    "currentTag": "Current",
+    "scoreStrip": {
+      "progress": "Analysis progress",
+      "score": "Score {{score}} out of 10"
+    },
+    "steps": {
+      "label": "Step {{number}}, {{state}}: {{label}}{{caption}}",
+      "action": "{{action}}: {{label}}",
+      "states": {
+        "todo": "up next",
+        "current": "in progress",
+        "done": "done",
+        "paused": "needs your input"
+      }
+    },
+    "tabs": {
+      "home": "My skin",
+      "routine": "Routine",
+      "chat": "Chat"
+    },
+    "close": "Close",
+    "undo": {
+      "action": "Undo",
+      "label": "Undo: {{change}}"
+    },
+    "score": {
+      "suffix": "out of 10",
+      "outOfTen": "{{score}} out of 10",
+      "outOfTenStrong": "<strong>{{score}}</strong> out of 10"
+    },
+    "versionSelector": {
+      "title": "All your versions",
+      "version": "V{{version}}",
+      "currentVersion": "V{{version}}, your current routine",
+      "notAnalysed": "not analyzed yet",
+      "adoptedOnly": "Only routines you've adopted show up here."
+    },
+    "save": "Save",
+    "edit": "Edit",
+    "loading": "Loading",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "levels": {
+      "toReview": "Needs work",
+      "toAdjust": "Needs tweaks",
+      "healthy": "Healthy",
+      "worse": "Worse",
+      "notBetter": "No better",
+      "better": "Better"
+    }
+  },
+  "home": {
+    "observed": {
+      "withNote": "{{chips}}, plus a note",
+      "title": "What you're noticing",
+      "empty": "Nothing noted yet",
+      "label": "What you're noticing: {{observed}}. Edit"
+    },
+    "seeAnalysis": "See the analysis",
+    "context": {
+      "title": "Edit what you're noticing",
+      "note": "Anything else to add?",
+      "noteGuide": "Optional. For example: dark spots, wrinkles, when it happens, what you've already tried.",
+      "profile": "Skin profile · optional"
+    },
+    "demo": {
+      "label": "Don't have your products handy? See the analysis of a sample routine",
+      "title": "Don't have your products handy?",
+      "caption": "See a full analysis of a sample routine, no typing needed.",
+      "products": "4 products"
+    },
+    "failed": {
+      "message": "Your last analysis didn't go through.",
+      "retry": "Run the analysis again"
+    },
+    "firstAdjustment": {
+      "title": "Do this first",
+      "label": "Do this first, {{when}}: {{change}}"
+    },
+    "empty": {
+      "routine": "Your base routine",
+      "see": "See",
+      "describe": "Describe",
+      "firstAnalysis": "Your first analysis",
+      "duration": "About 1 minute",
+      "welcome": "Welcome",
+      "describeTitle": "How's your skin doing? Describe what you're noticing.",
+      "describeText": "The analysis starts from what you see, then looks at what your routine could change.",
+      "routineTitle": "How's your skin doing? Let's start with your routine.",
+      "routineText": "List the products you use almost every day. Exceptions, like a Sunday face mask, come later."
+    },
+    "footer": {
+      "resume": "See the analysis in progress",
+      "oneAtATime": "One analysis at a time: its result will show up here.",
+      "upToDate": "Nothing has changed since your last analysis. Edit your routine or what you're noticing to run it again.",
+      "analyse": "Analyze my skin",
+      "needsProduct": "Add at least one active product to your routine to run an analysis."
+    },
+    "latest": {
+      "title": "Latest analysis",
+      "dated": "Latest analysis, {{date}}"
+    },
+    "paused": {
+      "title_one": "Analysis paused: {{count}} product to clarify",
+      "title_other": "Analysis paused: {{count}} products to clarify",
+      "label": "{{title}}. Open",
+      "caption": "Your analysis is waiting for your answer to continue."
+    },
+    "unsaved": {
+      "message": "Your routine has unsaved changes. The analysis will use the saved version.",
+      "seeRoutine": "See my routine"
+    },
+    "account": "Account",
+    "fillFirst": "First, describe what you're noticing: the analysis starts from your symptoms.",
+    "addProducts": "Add my products",
+    "editSymptoms": "Edit my symptoms",
+    "change": {
+      "both": "Your routine and what's bothering you have changed since your last analysis.",
+      "routine": "Your routine has changed since your last analysis.",
+      "observed": "What's bothering you has changed since your last analysis."
+    },
+    "routineCaption": {
+      "products_one": "{{count}} product",
+      "products_other": "{{count}} products",
+      "morning": "{{products}} in the morning",
+      "both": "{{products}} in the morning, {{evening}} in the evening",
+      "evening": "{{products}} in the evening"
+    }
+  },
+  "routine": {
+    "exception": {
+      "added": "+ {{products}}",
+      "removed": "without {{product}}",
+      "reordered": "in a different order",
+      "dayMoment": "{{moment}}: {{changes}}"
+    },
+    "savedDay": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "date": "on {{date}}"
+    },
+    "loading": "Loading your routine",
+    "title": "My routine",
+    "analysedOn": "Analyzed on {{date}}",
+    "savedNotAnalysed": "Edited {{day}}, not analyzed yet",
+    "tryChange": "Try a change",
+    "stale": "Your routine was changed elsewhere while you were editing. Check it before saving.",
+    "editHint": "Drag the handle to reorder. Everything you change here makes a single new version.",
+    "adopted": "This is your new routine. V{{version}} stays in your history.",
+    "productsCount": "My products, {{count}}",
+    "cancel": {
+      "title": "Discard your changes?",
+      "message": "Your routine stays as it was. No version is created.",
+      "stay": "Keep editing",
+      "drop": "Discard changes"
+    },
+    "offer": {
+      "title": "Routine saved",
+      "added_one": "+{{count}} added",
+      "added_other": "+{{count}} added",
+      "removed_one": "−{{count}} removed",
+      "removed_other": "−{{count}} removed",
+      "message": "Analyze your skin with this routine to see what it changes.",
+      "later": "Later",
+      "duration": "About 1 minute.",
+      "durationLeft_one": "About 1 minute. You have {{count}} analysis left today.",
+      "durationLeft_other": "About 1 minute. You have {{count}} analyses left today."
+    },
+    "dayScope": {
+      "label": "Showing: {{day}}. Change day",
+      "everyDay": "Every day",
+      "reset": "Back to every day",
+      "dayHint": "Anything that changes on that day is flagged.",
+      "changedDays_one": "{{count}} day adjusted",
+      "changedDays_other": "{{count}} days adjusted",
+      "base": "Your base, morning and evening",
+      "pickerTitle": "Which day do you want to see?",
+      "shownDay": "Day shown",
+      "rowLabel": "{{day}}, has exceptions: {{changes}}",
+      "pickerHint": "Pick a day to see or change what's different from your base."
+    },
+    "firstLaunch": {
+      "morning": "Add my morning products",
+      "evening": "Start with the evening"
+    },
+    "list": {
+      "empty": "No products",
+      "only": "{{day}} only"
+    },
+    "editor": {
+      "move": "Move {{product}}, step {{step}} of {{total}}",
+      "moveDown": "Move down",
+      "moveUp": "Move up",
+      "addTo": {
+        "morning": "Add a product to the morning",
+        "evening": "Add a product to the evening"
+      },
+      "add": "Add a product",
+      "badge": {
+        "removed": "Removed",
+        "new": "New",
+        "skipped": "Skipped",
+        "day": "{{day}}"
+      },
+      "toast": {
+        "restored": "{{product}} back on {{day}}",
+        "removed": "{{product}} removed on {{day}}",
+        "skipped": "{{product}} skipped on {{day}}"
+      },
+      "stepLabel": {
+        "removed": "{{product}}, removed, not saved yet. Tap to put it back",
+        "base": "{{product}}. Tap to remove it from the routine",
+        "skipped": "{{product}}, skipped on {{day}}. Tap to put it back",
+        "only": "{{product}}, {{day}} only. Tap to remove it",
+        "active": "{{product}}. Tap to turn it off on {{day}}",
+        "inactive": "{{product}}, turned off. Tap to turn it back on for {{day}}"
+      },
+      "removeLabel": {
+        "base": "Remove {{product}}",
+        "only": "Remove {{product}} on {{day}}",
+        "skip": "Skip {{product}} on {{day}}"
+      },
+      "dayHint": "{{day}} only: your other days stay the same. Tap a product from your base to skip it that day.",
+      "restore": "Put back",
+      "removedStays": "A removed product stays in My products."
+    }
+  },
+  "products": {
+    "days": {
+      "everyDay": "every day",
+      "except": "except {{days}}"
+    },
+    "title": "My products",
+    "inRoutine": "In your routine",
+    "outOfRoutine": "Not in your routine",
+    "add": {
+      "where": {
+        "morning": "morning",
+        "evening": "evening",
+        "both": "morning and evening"
+      },
+      "title": "Add to {{where}}",
+      "name": "Product name",
+      "clear": "Clear",
+      "yours": "Your products",
+      "usedLabel": "{{product}}, {{at}}",
+      "chooseLabel": "Choose {{product}}, {{caption}}",
+      "asIs": "Add \"{{name}}\" as is",
+      "asIsCaption": "We'll look up the product at the next analysis",
+      "when": "When",
+      "days": "Which days",
+      "onlyDay": "{{day}} only",
+      "step": "{{where}}, step {{step}}",
+      "already": "Already used: {{where}}",
+      "alreadyBoth": "Already used: {{first}} and {{second}}"
+    },
+    "product": {
+      "addToMoment": "Add to a time of day",
+      "disown": "Remove from my products",
+      "inUse": "It's used in your routine: remove it from there first.",
+      "loading": "Loading the product",
+      "gone": "This product is no longer in your products.",
+      "uses": "Where you use it",
+      "unused": "Not in any routine yet.",
+      "info": "What we know about it",
+      "noInfo": "We'll look up this product at the next analysis."
+    },
+    "use": {
+      "step": "{{moment}}, step {{step}}",
+      "disabled": "{{moment}}, turned off",
+      "days": "Your routine, {{days}}"
+    },
+    "list": {
+      "caption": "Everything you have at home, in your routine or not.",
+      "searchLabel": "Search my products",
+      "searchPlaceholder": "Search for a product",
+      "loading": "Loading your products",
+      "noMatch": "None of your products has that name.",
+      "empty": "Your products will show up here once you set up your first routine."
+    },
+    "own": {
+      "title": "Add to my products",
+      "hint": "It won't join any routine. You can add it to your routine or a trial whenever you want."
+    }
+  },
+  "analysis": {
+    "loading": "Loading the analysis",
+    "loadJobFailed": "Your analysis status couldn't be loaded. Try again.",
+    "retryLater": "Try again in a moment.",
+    "mySkin": "My skin",
+    "collapse": "Collapse",
+    "editSymptoms": "Edit my symptoms",
+    "backHome": "Back to home",
+    "trialCompared": "Trial compared to your current routine",
+    "meta": {
+      "analysis": "Analysis",
+      "demo": "Sample routine",
+      "review": "Review of your routine",
+      "reviewVersion": "Review of your routine V{{version}}",
+      "symptoms": "Analysis of your symptoms, routine",
+      "symptomsVersion": "Analysis of your symptoms, routine V{{version}}"
+    },
+    "steps": {
+      "research": "Looking up products",
+      "compareRoutine": "Comparing with your current routine",
+      "compareSymptoms": "Comparing with your symptoms",
+      "remainingChanges": "What's left to change",
+      "changes": "What to change",
+      "sheets_one": "{{count}} of {{total}} product sheets",
+      "sheets_other": "{{count}} of {{total}} product sheets",
+      "sheetsToSpecify_one": "{{count}} of {{total}} product sheets, {{pending}} to clarify",
+      "sheetsToSpecify_other": "{{count}} of {{total}} product sheets, {{pending}} to clarify"
+    },
+    "waiting": {
+      "title": "We're reading your products one by one.",
+      "trialFootnote": "About a minute. Stay on this screen: next, you'll choose whether to adopt this trial or drop it.",
+      "footnote": "About a minute. You can leave this screen: the result will be saved in My skin.",
+      "background": "Continue in the background"
+    },
+    "error": {
+      "offlineTitle": "You're offline.",
+      "offlineLine": "Analyses and chat will resume once you're back online.",
+      "sessionExpiredTitle": "Your session has expired.",
+      "rateLimitedTitle": "Too many requests at once.",
+      "quotaTitle": "You've used up today's analyses.",
+      "quotaTitleWithLimit": "You've used up your {{limit}} analyses for today.",
+      "quotaLine": "You can run the next one tomorrow, starting at midnight.",
+      "busyTitle": "The free service is in high demand today.",
+      "busyLine": "It's not about your usage: your remaining analyses are untouched.",
+      "pausedTitle": "Analyses and chat are paused.",
+      "pausedLine": "You can still view and edit your routine. Everything will pick back up without you having to redo anything.",
+      "notYetTitle": "Not possible yet.",
+      "failedTitle": "The analysis didn't go through.",
+      "actions": {
+        "retry": "Run the analysis again",
+        "retryNow": "Try again now",
+        "home": "Back to home",
+        "chat": "Ask a question instead",
+        "signIn": "Sign in again"
+      }
+    },
+    "medical": {
+      "title": "This is something to show a doctor.",
+      "explanation": "A skincare routine doesn't explain it, and a score wouldn't make sense here.",
+      "doctor": "Your doctor or a dermatologist can tell you what's going on. You can run another analysis for the rest of your skin.",
+      "notCounted": "This analysis wasn't counted against your limit."
+    },
+    "offTopic": {
+      "title": "I can only analyze your skin.",
+      "body": "Describe what you're noticing on your skin (redness, breakouts, tightness…) so I can connect it to your routine. This analysis was counted against your limit."
+    },
+    "paused": {
+      "footnote": "No extra credit used. If you leave this screen, the analysis is dropped.",
+      "finishWithout": "Finish the analysis without them",
+      "resume": "Resume the analysis",
+      "stillNotFoundTitle": "Still can't find them.",
+      "stillNotFoundBody": "We searched three times with no luck. The analysis will finish without them: they're removed from your routine. You can add them back with the name on the bottle and run a new analysis.",
+      "title": "A few products to clarify.",
+      "lastTry": "Last try: copy the exact name from the bottle, or remove the product.",
+      "writeFullName": "Enter their full names: without them, the analysis would be less accurate.",
+      "why": {
+        "ambigu": "Several products have this name.",
+        "introuvable": "We couldn't find this product."
+      },
+      "productName": "\"{{name}}\"",
+      "notFoundLabel": "{{name}}, not found",
+      "removedLabel": "{{name}}, removed from your routine",
+      "removed": "Removed from your routine.",
+      "undoRemoveLabel": "Undo removing \"{{name}}\"",
+      "undo": "Undo",
+      "toSpecifyLabel": "Product to clarify: {{name}}",
+      "removeLabel": "Remove \"{{name}}\" from your routine",
+      "fullName": "Full name",
+      "fullNameLabel": "Full name of {{name}}",
+      "fullNamePlaceholder": "E.g., brand and name on the bottle",
+      "abandonTitle": "Drop the analysis?",
+      "abandonBody": "The credit you used won't be refunded.",
+      "keepSpecifying": "Keep clarifying",
+      "abandon": "Drop it"
+    },
+    "stored": {
+      "unavailable": "Analysis unavailable.",
+      "notFound": "Analysis not found.",
+      "notFoundBody": "It isn't in your data. Go back to My skin to find your analyses."
+    },
+    "result": {
+      "example": "Example",
+      "allVersions": "All your versions",
+      "addMyProducts": "Add my products",
+      "askQuestion": "Ask a question",
+      "demoNote": "A made-up routine, analyzed as an example: nothing is saved. Add your products to get an analysis of your own skin."
+    },
+    "likelihood": {
+      "probable": "Likely",
+      "possible": "Possible"
+    },
+    "comparison": {
+      "improves": "What it improves",
+      "remainingChanges": "What's left to change",
+      "disclaimer": "Cosmetic advice, not medical advice."
+    },
+    "symptoms": {
+      "changes": "What to change",
+      "disclaimer": "Cosmetic advice, not medical advice. A spot that changes, bleeds, or hurts should be shown to a doctor.",
+      "tapForWhy": "Tap a tip to see why.",
+      "details": "Analysis details",
+      "detailsCauses": "what explains it",
+      "detailsProducts_one": "your {{count}} product",
+      "detailsProducts_other": "your {{count}} products",
+      "causes": "What explains it",
+      "products": "Your products",
+      "keyIngredients": "Key ingredients",
+      "warnings": "Things to watch",
+      "fact": "{{label}}: "
+    },
+    "trialActions": {
+      "adopt": "Adopt",
+      "abandon": "Drop the trial"
+    },
+    "demo": {
+      "symptoms": "Enlarged pores, a few breakouts on the chin, leftover marks that take a long time to fade.",
+      "profile": "Combination, acne-prone skin, slightly sensitive, with enlarged pores and leftover marks.",
+      "routineText": [
+        "Morning: CeraVe Gel Moussant Nettoyant, The Ordinary Acide Glycolique 7 % Tonique Exfoliant, Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante, The Ordinary Niacinamide 10 % + Zinc 1 %.",
+        "Evening: La Roche-Posay Effaclar Gel Purifiant, CeraVe Crème Hydratante Visage, Geek & Gorgeous A-Game 10, La Roche-Posay Effaclar Duo+M."
+      ],
+      "headline": "Good actives, but too many exfoliants and no sun protection.",
+      "summary": "Your routine targets breakouts and pores well. But AHA, BHA, and retinal every day, with no sunscreen in the morning, irritate sensitive skin and darken marks instead of fading them.",
+      "adjustments": [
+        {
+          "when": "Every morning",
+          "change": "Finish with an SPF 50 sunscreen, even when it's cloudy.",
+          "reason": "AHA, BHA, and retinal make skin sensitive to the sun: without protection, leftover marks get darker."
+        },
+        {
+          "when": "Every morning",
+          "change": "Drop the glycolic acid and the BHA in the morning.",
+          "reason": "Two acids every morning plus retinal at night is too much for skin that flushes easily."
+        },
+        {
+          "when": "Tuesday and Friday evenings",
+          "change": "Use the BHA on those evenings instead of the retinal.",
+          "reason": "BHA clears out pores without stacking on top of the retinal, which keeps the other five evenings."
+        },
+        {
+          "when": "Every evening",
+          "change": "Apply the CeraVe moisturizer after the retinal, not before.",
+          "reason": "Applied first, it buffers the retinal; keep that order only for the first few weeks if it stings."
+        }
+      ],
+      "causes": [
+        {
+          "label": "AHA and BHA in the morning, retinal at night",
+          "detail": "Three exfoliants every day thin out the skin barrier: skin reacts with redness and breakouts."
+        },
+        {
+          "label": "No sun protection in the morning",
+          "detail": "UV rays keep old breakout marks pigmented, even more so on exfoliated skin."
+        },
+        {
+          "label": "Doubled-up niacinamide with Effaclar Duo+M",
+          "detail": "The 10% serum adds to what's already in the cream: a dose that can sting sensitive skin."
+        }
+      ],
+      "products": [
+        {
+          "name": "CeraVe Gel Moussant Nettoyant",
+          "keyIngredients": [
+            "Ceramides",
+            "Niacinamide",
+            "Hyaluronic acid"
+          ],
+          "notes": "Gentle, soap-free cleanser for combination to oily skin. A good fit for the morning."
+        },
+        {
+          "name": "The Ordinary Acide Glycolique 7 % Tonique Exfoliant",
+          "keyIngredients": [
+            "Glycolic acid 7%",
+            "Aloe vera"
+          ],
+          "notes": "AHA that smooths skin texture and fades marks. Increases sun sensitivity, so better at night."
+        },
+        {
+          "name": "Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante",
+          "keyIngredients": [
+            "Salicylic acid 2%",
+            "Green tea"
+          ],
+          "notes": "BHA that gets into pores: works well on blackheads, go easy on sensitive skin."
+        },
+        {
+          "name": "The Ordinary Niacinamide 10 % + Zinc 1 %",
+          "keyIngredients": [
+            "Niacinamide 10%",
+            "Zinc PCA 1%"
+          ],
+          "notes": "Regulates oil and makes pores look smaller. Concentrated: may sting at first."
+        },
+        {
+          "name": "La Roche-Posay Effaclar Gel Purifiant",
+          "keyIngredients": [
+            "Zinc PCA",
+            "Thermal spring water"
+          ],
+          "notes": "Foaming cleanser for oily, blemish-prone skin. Gentle, doesn't strip."
+        },
+        {
+          "name": "CeraVe Crème Hydratante Visage",
+          "keyIngredients": [
+            "Ceramides",
+            "Hyaluronic acid",
+            "Niacinamide"
+          ],
+          "notes": "Lightweight moisturizer that repairs the skin barrier. Non-comedogenic."
+        },
+        {
+          "name": "Geek & Gorgeous A-Game 10",
+          "keyIngredients": [
+            "Retinal 0.1%"
+          ],
+          "notes": "A retinoid that works faster than retinol, on breakouts and marks alike. Nighttime only."
+        },
+        {
+          "name": "La Roche-Posay Effaclar Duo+M",
+          "keyIngredients": [
+            "Niacinamide",
+            "Salicylic acid",
+            "LHA",
+            "Zinc PCA"
+          ],
+          "notes": "Blemish treatment that also exfoliates: it stacks with the retinal on the same night."
+        }
+      ]
+    }
+  },
+  "trial": {
+    "loading": "Loading the trial",
+    "badge": "Trial",
+    "back": "Routine",
+    "unchangedHint": "Change at least one product or its order to compare it to your routine.",
+    "compare": "Compare",
+    "note": "Trial — your current routine doesn't change",
+    "editHint": "Tap a product to remove it from the trial, drag the handle to reorder.",
+    "quit": {
+      "title": "Leave the trial?",
+      "body": "Your changes in this trial won't be kept. Your current routine doesn't change.",
+      "stay": "Continue the trial",
+      "leave": "Leave without saving"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "loading": "Loading",
+    "goToMySkin": "Go to My skin",
+    "labels": {
+      "inputPlaceholder": "Your question",
+      "dictate": "Dictate",
+      "cancelDictation": "Cancel",
+      "finishDictation": "Done",
+      "addFile": "Add a photo or file",
+      "tools": "Tools",
+      "copyCode": "Copy",
+      "codeCopied": "Copied",
+      "copyAnswer": "Copy answer",
+      "helpful": "Helpful answer",
+      "notHelpful": "Not helpful",
+      "readAloud": "Read aloud",
+      "regenerate": "Regenerate",
+      "copyQuestion": "Copy question",
+      "editQuestion": "Edit",
+      "welcome": "Ask a question about your routine: the chat answers based on your analysis."
+    },
+    "openers": {
+      "whereToStart": "Where do I start?",
+      "inSummer": "What about in summer?"
+    },
+    "stopAnswer": "Stop the answer",
+    "send": "Send",
+    "searching": "Looking it up, one moment…",
+    "fullProductName": "The product's full name",
+    "scrollToBottom": "Scroll to bottom",
+    "errors": {
+      "failed": "The answer failed. Try again in a moment.",
+      "unreachable": "Can't reach the chat. Try again in a moment.",
+      "oneAtATime": "One question at a time: wait for the answer to finish."
+    },
+    "empty": {
+      "title": "Run an analysis first.",
+      "body": "The chat builds on the findings of an analysis of your routine. Run one from My skin, then come back here with your questions."
+    },
+    "picker": {
+      "chip": "Analysis from {{date}}",
+      "chipLabel": "Analysis from {{date}}, routine V{{version}}. Change analysis",
+      "title": "Which analysis do you want to discuss?",
+      "optionLabel": "Analysis from {{date}}, routine V{{version}}",
+      "routine": "Routine V{{version}}"
+    },
+    "tools": {
+      "seeking": "Looking up this product's details…",
+      "owned": "in My products, not in your routine",
+      "add": "Add",
+      "addLabel": "Add {{name}} to my routine",
+      "noCommercialLink": "Picked for your skin and routine, with no commercial ties.",
+      "sheetRead": "Product details read: {{name}}",
+      "nameTooVague": "Name too vague: {{name}}",
+      "sheetNotFound": "Product details not found: {{name}}",
+      "webSearchQuery": "Searching the web: \"{{query}}\"",
+      "webSearch": "Web search"
+    }
+  }
+}
