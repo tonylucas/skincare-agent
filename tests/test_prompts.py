@@ -116,3 +116,38 @@ def test_quoting_neutralises_a_marker_written_by_the_user():
 
     assert quoted.count(">>>") == 1
     assert quoted.endswith(">>>")
+
+
+# -- the account's language ------------------------------------------------------------------
+
+
+def in_language(name: str) -> str:
+    return prompts.LANGUAGE_INSTRUCTION.format(language=name)
+
+
+def test_the_language_instruction_ends_the_local_prompt_without_a_new_variable():
+    plain = prompts.template("x", "Bonjour {{name}}")
+    spoken = prompts.template("x", "Bonjour {{name}}", language="fr-FR")
+
+    assert spoken.input_variables == plain.input_variables == ["name"]
+    assert spoken.format(name="Tony").endswith("Bonjour Tony\n\n" + in_language("français"))
+    assert "français" not in plain.format(name="Tony")
+
+
+def test_the_language_instruction_ends_the_langfuse_prompt_too(monkeypatch: pytest.MonkeyPatch):
+    """A remote prompt cannot drop it, and gains no variable from it: the check still holds."""
+    remote = FakePrompt("Bonjour {name}, ça va ?")
+    monkeypatch.setattr(prompts, "_fetch", lambda name: remote)
+    monkeypatch.setitem(prompts.LANGUAGE_NAMES, "pt-BR", "portugais du Brésil")
+
+    rendered = prompts.template("x", "Bonjour {{name}}", language="pt-BR")
+
+    assert rendered.metadata["langfuse_prompt"] is remote
+    assert rendered.input_variables == ["name"]
+    assert rendered.format(name="Tony").endswith("ça va ?\n\n" + in_language("portugais du Brésil"))
+
+
+@pytest.mark.parametrize("name", sorted(set(prompts.FALLBACKS) - {"skincare/product-research"}))
+def test_no_prompt_written_for_the_person_names_a_language_of_its_own(name: str):
+    """The code says which one; a fixed one in the text would contradict it."""
+    assert "en français" not in prompts.FALLBACKS[name]

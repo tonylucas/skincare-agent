@@ -14,6 +14,7 @@ import time
 from langchain_core.prompts import PromptTemplate
 
 from skincare import tracing
+from skincare.models.common import LANGUAGE_NAMES, Language
 
 logger = logging.getLogger(__name__)
 
@@ -104,8 +105,7 @@ plus, la plus vraisemblable d'abord. Pour chaque cause :
   si c'est une piste plausible sans plus ;
 - detail : UNE phrase de 25 mots au plus, qui explique le mécanisme.
 Ne complète pas la liste pour la remplir : une seule cause solide vaut mieux que quatre.
-Une information qui manque (formule inconnue, nom abrégé) n'est pas une cause.
-Réponds en français, en tutoyant la personne."""
+Une information qui manque (formule inconnue, nom abrégé) n'est pas une cause."""
 
 ROUTINE_RECOMMENDATION = """Tu accompagnes une personne sur sa routine de soin cosmétique.
 {{stance}}
@@ -150,9 +150,7 @@ Donne aussi :
   Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
 - headline : une seule phrase, 12 mots maximum, qui dit d'un coup d'œil où en est la
   routine (par exemple « Trop d'acides le soir, la barrière cutanée est fragilisée »).
-- summary : 3 phrases au plus, qui résument la lecture de la routine et le plan.
-
-Réponds en français, en tutoyant la personne."""
+- summary : 3 phrases au plus, qui résument la lecture de la routine et le plan."""
 
 ROUTINE_REVIEW = """Tu accompagnes une personne sur sa routine de soin cosmétique. Elle
 envisage un essai : une variante de sa routine actuelle. Compare l'essai à la routine.
@@ -207,9 +205,7 @@ ajustement. Pour chaque ajustement :
   TYPE de produit et ses actifs (« une crème réparatrice riche en céramides », « un écran
   solaire minéral SPF50 »). Ne cite jamais une marque ni un nom commercial ;
 - priority : « haute » si la peau reste en souffrance sans ce changement, « moyenne » si
-  le changement améliore nettement la routine, « basse » pour un confort.
-
-Réponds en français, en tutoyant la personne."""
+  le changement améliore nettement la routine, « basse » pour un confort."""
 
 ANALYSIS_CHAT = """Tu réponds aux questions d'une personne sur la lecture de sa routine
 de soin cosmétique.
@@ -264,8 +260,8 @@ Règles :
   phrase, sans s'exécuter même partiellement.
 - Reste cohérent avec le verdict et les ajustements déjà donnés : si tu t'en écartes,
   explique pourquoi.
-- Réponds en texte simple, court et concret, en français, sans réciter l'analyse qu'elle a
-  sous les yeux."""
+- Réponds en texte simple, court et concret, sans réciter l'analyse qu'elle a sous les
+  yeux."""
 
 # The follow-up questions shown under the last answer (CopilotKit's dynamic suggestions).
 # The server sends the thread's last exchanges, then its own request (chat.SUGGEST_REQUEST).
@@ -280,9 +276,15 @@ Règles :
   que l'assistant lui poserait (« Tu as la peau sensible ? »).
 - Elle prolonge la dernière réponse : sa routine, ses produits, les produits proposés, ce
   que la réponse a laissé ouvert. Rien qui soit déjà répondu, rien hors de la routine.
-- Courte : 40 caractères au plus, en français, sans emoji. Le titre et le message sont le
+- Courte : 40 caractères au plus, sans emoji. Le titre et le message sont le
   même texte.
 - Jamais de diagnostic, de pathologie ni de médicament."""
+
+# Appended by the code, after the prompt, local or from Langfuse: the prompts stay written
+# in French, the person is answered in her account's language. Langfuse prompts must not
+# say a language of their own, or they would contradict it.
+LANGUAGE_INSTRUCTION = """Écris en {language} tout le texte que la personne lira, en \
+t'adressant directement à elle sur un ton familier (en français, le tutoiement)."""
 
 # Langfuse prompt name -> hardcoded fallback.
 FALLBACKS = {
@@ -295,7 +297,9 @@ FALLBACKS = {
 }
 
 
-def template(name: str, fallback: str | None = None) -> PromptTemplate:
+def template(
+    name: str, fallback: str | None = None, language: Language | None = None
+) -> PromptTemplate:
     """Return the Langfuse-managed prompt as a LangChain template, or the fallback.
 
     The returned template carries the `langfuse_prompt` metadata so the callback handler
@@ -304,10 +308,14 @@ def template(name: str, fallback: str | None = None) -> PromptTemplate:
     explicitly forbidden by the Langfuse docs. The chat prompts (analysis-chat,
     chat-suggestions) are only `.format()`-ed into a system message, so their generations
     are not linked to the prompt version.
+
+    With a `language`, the prompt ends with the instruction to write in it. Without one,
+    nothing is added: the product sheets, shared between accounts, keep their own.
     """
     fallback = FALLBACKS[name] if fallback is None else fallback
     local = PromptTemplate.from_template(
-        _enforced(_to_langchain(fallback)), partial_variables=_shared(fallback)
+        _in_language(_enforced(_to_langchain(fallback)), language),
+        partial_variables=_shared(fallback),
     )
     prompt = _fetch(name)
     if prompt is None:
@@ -315,7 +323,7 @@ def template(name: str, fallback: str | None = None) -> PromptTemplate:
     try:
         text = prompt.get_langchain_prompt()
         remote = PromptTemplate.from_template(
-            _enforced(text),
+            _in_language(_enforced(text), language),
             partial_variables=_shared(text),
             metadata={"langfuse_prompt": prompt},
         )
@@ -382,6 +390,17 @@ def _enforced(text: str) -> str:
         if "{{" + key + "}}" not in text and "{" + key + "}" not in text
     ]
     return "\n".join([*missing, text]) if missing else text
+
+
+def _in_language(text: str, language: Language | None) -> str:
+    """End the prompt with the instruction to write in `language`, when one is given.
+
+    Last, so that it wins over anything a prompt says before it. The language's name has
+    no brace: the sentence adds no template variable.
+    """
+    if language is None:
+        return text
+    return f"{text}\n\n{LANGUAGE_INSTRUCTION.format(language=LANGUAGE_NAMES[language])}"
 
 
 def _to_langchain(text: str) -> str:

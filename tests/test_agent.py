@@ -6,6 +6,7 @@ from typing import ClassVar
 import pytest
 from langchain_core.runnables import RunnableLambda
 
+from skincare import prompts
 from skincare.agent import (
     MAX_MEDICAL_SIGN,
     Diagnosis,
@@ -375,3 +376,19 @@ def test_the_fake_provider_runs_an_analysis_to_completion(db, monkeypatch):
 
     assert analysis.score == 7 and analysis.headline and analysis.causes and analysis.adjustments
     assert [p.name for p in analysis.products] == ["Cleanser", "Retinol"]  # none renamed
+
+
+def test_the_analysis_is_written_in_the_accounts_language(db, monkeypatch: pytest.MonkeyPatch):
+    """The product sheets, shared between accounts, are not: only the reasoning nodes."""
+    monkeypatch.setitem(prompts.LANGUAGE_NAMES, "pt-BR", "portugais du Brésil")
+    db.language = "pt-BR"
+    llm = FakeLLM()
+
+    first = run_analysis(db, routine(), "rougeurs", llm=llm)
+    run_analysis(db, routine(), "", llm=llm, baseline=first)
+
+    *research, diagnosis, recommendation = llm.prompts[:-1]
+    instruction = prompts.LANGUAGE_INSTRUCTION.format(language="portugais du Brésil")
+    for prompt in (diagnosis, recommendation, llm.prompts[-1]):  # the last one, the review
+        assert prompt.endswith(instruction)
+    assert research and not any("Brésil" in prompt for prompt in research)

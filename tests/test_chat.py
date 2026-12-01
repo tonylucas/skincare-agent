@@ -576,3 +576,43 @@ def test_the_proposals_end_the_answer_with_their_introduction_above(db):
 
     assert text_of(events) == "Tu as déjà ce qu'il faut :"
     assert len(model.sent) == 1  # no model turn after the cards
+
+
+def test_the_chat_and_its_suggestions_speak_the_accounts_language(db, monkeypatch):
+    monkeypatch.setitem(chat.prompts.LANGUAGE_NAMES, "pt-BR", "portugais du Brésil")
+    db.language = "pt-BR"
+    instruction = chat.prompts.LANGUAGE_INSTRUCTION.format(language="portugais du Brésil")
+    model = ScriptedModel(replies=[AIMessage("Espace le rétinol.")])
+
+    ask(db, model, "Et le rétinol ?")
+    run = RunAgentInput(
+        thread_id="s",
+        run_id="r",
+        state={},
+        messages=[
+            UserMessage(id="q", role="user", content="Et le soir ?"),
+            AssistantMessage(id="a", role="assistant", content="Espace le rétinol."),
+            UserMessage(id="i", role="user", content="Suggest."),
+        ],
+        tools=[],
+        context=[],
+        forwarded_props={},
+    )
+
+    async def collect():
+        return [e async for e in chat.suggest(db, model, run, THREAD, 2000)]
+
+    asyncio.run(collect())
+
+    # CopilotKit's middleware adds its own context after the prompt.
+    answer, suggestions = model.sent
+    assert instruction in answer[0].content and instruction in suggestions[0].content
+
+
+def test_the_chats_web_search_looks_where_the_language_is_spoken(db):
+    db.language = "pt-BR"
+
+    *_, search = chat._tools(db, ScriptedModel(), set(), ScriptedModel())
+
+    assert search["user_location"]["country"] == "BR"
+    assert chat.WEB_SEARCH["user_location"]["country"] == "FR"  # the shared sheets keep it

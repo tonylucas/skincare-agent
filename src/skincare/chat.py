@@ -53,7 +53,7 @@ from skincare import prompts, tracing
 from skincare.account import Refused
 from skincare.agent import products_text, research_product
 from skincare.error_texts import french
-from skincare.llm import REFUSAL_CODES, WEB_SEARCH, openai_format, web_search
+from skincare.llm import REFUSAL_CODES, WEB_SEARCH, openai_format, search_country, web_search
 from skincare.models import (
     Analysis,
     ChatMessage,
@@ -302,7 +302,9 @@ def _tools(db: Account, llm, owned: set[str], research_llm) -> list:
 
     if not openai_format(llm):
         # Azure's own web search finds the products to propose; product_sheet checks each.
-        return [product_sheet, propose_products, WEB_SEARCH]
+        # Products sold where she lives: the country follows her language.
+        location = {"type": "approximate", "country": search_country(db.language)}
+        return [product_sheet, propose_products, WEB_SEARCH | {"user_location": location}]
 
     @tool("web_search", parse_docstring=True)
     async def search(query: str) -> str:
@@ -340,7 +342,7 @@ def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis, resear
     owned = owned_outside(db, version)
     # ponytail: the system text comes from Langfuse but the prompt/trace link is skipped
     # here. Linking requires chaining a PromptTemplate, which does not fit a message list.
-    system = prompts.template("skincare/analysis-chat").format(
+    system = prompts.template("skincare/analysis-chat", language=db.language).format(
         context=build_context(version, analysis, owned)
     )
     return create_agent(
@@ -606,7 +608,9 @@ async def suggest(
         yield RunFinishedEvent(type=EventType.RUN_FINISHED, **ids)
         return
     # Langfuse's prompt fetch is synchronous: off the event loop.
-    template = await asyncio.to_thread(prompts.template, "skincare/chat-suggestions")
+    template = await asyncio.to_thread(
+        prompts.template, "skincare/chat-suggestions", language=db.language
+    )
     graph = create_agent(
         llm,
         [],
