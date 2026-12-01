@@ -20,9 +20,17 @@ from langchain_openai import ChatOpenAI
 WEB_SEARCH = {
     "type": "web_search",
     "search_context_size": "low",
-    # French pages first: the brands' own French sites carry the exact INCI.
+    # French pages first: the brands' own French sites carry the exact INCI. The product
+    # sheets are shared between accounts, so they keep it; the chat's search, which finds
+    # products to buy, takes the account's country (search_country).
     "user_location": {"type": "approximate", "country": "FR"},
 }
+
+
+def search_country(language: str) -> str:
+    """The web search's country for a language: its region (`pt-BR` -> BR)."""
+    return language.partition("-")[2]
+
 
 # Error codes of a question the model's provider refuses: Azure's content filter, and
 # the model's own cybersecurity classifier, which prompt injections trip.

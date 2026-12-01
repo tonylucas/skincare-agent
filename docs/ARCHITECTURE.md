@@ -108,6 +108,15 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   génération. Le texte reste en dur dans `prompts.py` : Langfuse
   ne fait que le surcharger. Variables incohérentes, accolade orpheline, API injoignable ou
   clés absentes → repli silencieux sur le texte local.
+- **Langue de la réponse ajoutée par le code** (`prompts.template(..., language=)`) : les
+  prompts restent écrits en français ; le code ajoute à leur fin, local comme Langfuse, une
+  phrase qui demande d'écrire dans la langue du compte (`Account.language`, nom tiré de
+  `LANGUAGE_NAMES`), sans nouvelle variable. Le diagnostic, l'essai, la recommandation, le
+  chat et ses suggestions la reçoivent ; pas la recherche produit, dont les fiches sont
+  partagées entre les comptes et restent en français, recherche web en France. La
+  recherche web du chat cherche dans le pays de la langue (`llm.search_country`). Les
+  prompts Langfuse ne doivent donc plus dire de langue (« Réponds en français ») : à
+  republier sans avant d'ouvrir une autre langue.
 - **Positionnement non médical et garde-fous d'injection** (`prompts.py`) : le cadrage
   (« pas de diagnostic, pas de pathologie, pas de médicament ») et la consigne sur le
   texte utilisateur sont écrits une fois et injectés dans chaque prompt. Tout champ libre

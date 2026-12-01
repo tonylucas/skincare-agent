@@ -183,7 +183,7 @@ def build_graph(llm, db: Account, research_llm=None):
 
     def diagnose(state: _State) -> _State:
         get_stream_writer()({"stage": DIAGNOSIS})
-        template = prompts.template("skincare/routine-diagnosis")
+        template = prompts.template("skincare/routine-diagnosis", language=db.language)
         result = (template | _structured(llm, Diagnosis)).invoke(
             {
                 "routine": state["version"].as_text(),
@@ -206,7 +206,7 @@ def build_graph(llm, db: Account, research_llm=None):
         nothing is imputed to it."""
         get_stream_writer()({"stage": DIAGNOSIS})
         baseline = state["baseline"]
-        template = prompts.template("skincare/routine-review")
+        template = prompts.template("skincare/routine-review", language=db.language)
         result = (template | _structured(llm, Review)).invoke(
             {
                 "routine": state["version"].as_text(),
@@ -225,7 +225,7 @@ def build_graph(llm, db: Account, research_llm=None):
 
     def recommend(state: _State) -> _State:
         get_stream_writer()({"stage": RECOMMENDATION})
-        template = prompts.template("skincare/routine-recommendation")
+        template = prompts.template("skincare/routine-recommendation", language=db.language)
         result = (template | _structured(llm, Recommendation)).invoke(
             {
                 "routine": state["version"].as_text(),

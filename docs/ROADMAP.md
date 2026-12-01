@@ -784,7 +784,14 @@ ce qui suit.
         pas là, `en-US` ensuite. Chaque langue s'affiche dans sa propre langue par la clé
         `language.name` de son fichier plutôt qu'`Intl.DisplayNames`, pas garanti sur
         Hermes.
-  - [ ] Agent et chat dans la langue du compte.
+  - [x] Agent et chat dans la langue du compte (01/12/2026) : `prompts.template` ajoute en
+        fin de prompt la consigne de langue, tirée de `LANGUAGE_NAMES` ; les lignes
+        « en français » sortent des textes de repli. Recherche produit laissée en
+        français (fiches partagées). La recherche web du chat cherche dans le pays de la
+        langue (`pt-BR` → BR). Reste : republier sur Langfuse `routine-diagnosis`,
+        `routine-review`, `routine-recommendation`, `analysis-chat` et `chat-suggestions`
+        sans leurs lignes de langue, avant d'ouvrir l'anglais, puis `make eval` et
+        `make eval-chat`.
   - [ ] E-mails d'auth dans la langue du compte (modèles Go sur `.Data.language`).
   - [ ] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals
         dans chaque langue.
