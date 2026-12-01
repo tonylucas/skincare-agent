@@ -169,7 +169,7 @@ Copier `.env.example` en `.env` et renseigner :
 | --- | --- |
 | `AZURE_AI_INFERENCE_ENDPOINT` | Endpoint Azure AI Foundry (`https://<resource>.services.ai.azure.com/openai/v1`) |
 | `AZURE_AI_INFERENCE_API_KEY` | Clé d'API |
-| `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6-luna`) |
+| `AZURE_AI_INFERENCE_MODEL` | Nom du déploiement (défaut : `gpt-6.1-terra`, retenu par le [benchmark](docs/benchmarks/2026-11-12-modeles.pdf)) |
 | `LLM_PROVIDER` | `azure` (défaut) ou `openai` : la route au format OpenAI ci-dessous |
 | `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | API au format OpenAI de `LLM_PROVIDER=openai` (`https://api.deepseek.com/v1`, `deepseek-flash`). La recherche web passe par `OPENAI_BASE_URL/tools/search`, propre à DeepSeek |
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Projet Supabase (Project Settings → API Keys). La clé `sb_publishable_…` remplace la clé `anon`, dépréciée fin 2026 : c'est la seule qu'un front puisse détenir |

@@ -91,7 +91,7 @@ def get_llm(model: str | None = None, *, provider: str | None = None) -> ChatOpe
     return AzureAIOpenAIApiChatModel(
         endpoint=endpoint,
         credential=api_key,
-        model=model or os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6-luna"),
+        model=model or os.getenv("AZURE_AI_INFERENCE_MODEL", "gpt-6.1-terra"),
         # The Responses API keeps every answer on Azure by default: prompts carry
         # symptoms and profiles, nothing is to be kept outside our own database.
         store=False,
