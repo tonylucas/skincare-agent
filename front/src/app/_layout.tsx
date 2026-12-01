@@ -46,17 +46,23 @@ export default function RootLayout() {
   return (
     // The routine's drag and drop (react-native-sortables) needs the gesture root.
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <CaptchaProvider>
-              <SessionProvider>
-                <RootStack />
-              </SessionProvider>
-            </CaptchaProvider>
-          </ThemeProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
+      {/* A phone-width column: on a desktop browser the app is framed, not stretched; on a
+          phone it fills the screen as before. */}
+      <View className="flex-1 bg-sunken">
+        <View className="w-full max-w-[480px] flex-1 self-center overflow-hidden bg-bg md:border-x md:border-line">
+          <SafeAreaProvider>
+            <QueryClientProvider client={queryClient}>
+              <ThemeProvider>
+                <CaptchaProvider>
+                  <SessionProvider>
+                    <RootStack />
+                  </SessionProvider>
+                </CaptchaProvider>
+              </ThemeProvider>
+            </QueryClientProvider>
+          </SafeAreaProvider>
+        </View>
+      </View>
     </GestureHandlerRootView>
   );
 }
@@ -74,10 +80,19 @@ function RootStack() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="add-product" options={{ presentation: "transparentModal", animation: "fade" }} />
-          <Stack.Screen name="join" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen
+            name="add-product"
+            options={{ presentation: "transparentModal", animation: "fade" }}
+          />
+          <Stack.Screen
+            name="join"
+            options={{ presentation: "fullScreenModal" }}
+          />
           <Stack.Screen name="link-account" />
-          <Stack.Screen name="analysis" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen
+            name="analysis"
+            options={{ presentation: "fullScreenModal" }}
+          />
           <Stack.Screen name="trial" />
           <Stack.Screen name="account" />
           <Stack.Screen name="products" />
