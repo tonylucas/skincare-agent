@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/Button";
 import { Header } from "@/components/Header";
@@ -10,6 +11,7 @@ const add = (moment: Moment) => router.push({ pathname: "/add-product", params: 
 
 /** Empty routine: the first-launch state (Etat-premier-lancement), same copy as Ma peau. */
 export function FirstLaunch() {
+  const { t } = useTranslation();
   return (
     <Screen
       bottomInset={false}
@@ -17,8 +19,8 @@ export function FirstLaunch() {
       contentClassName="pt-9"
       footer={
         <>
-          <Button label="Ajouter mes produits du matin" onPress={() => add("morning")} />
-          <Button label="Commencer par le soir" variant="quiet" onPress={() => add("evening")} />
+          <Button label={t("routine.firstLaunch.morning")} onPress={() => add("morning")} />
+          <Button label={t("routine.firstLaunch.evening")} variant="quiet" onPress={() => add("evening")} />
         </>
       }
     >

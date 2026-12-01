@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 import { sameWeek, type Week } from "@/lib/routine";
@@ -12,6 +13,7 @@ const SHOWN_MS = 5000;
  * Render `toast` in the screen's footer: it floats just above it.
  */
 export function useUndo(week: Week, edit: (week: Week) => void) {
+  const { t } = useTranslation();
   const [last, setLast] = useState<{ label: string; before: Week; after: Week } | null>(null);
   useEffect(() => {
     if (!last) return;
@@ -36,14 +38,14 @@ export function useUndo(week: Week, edit: (week: Week) => void) {
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Annuler : ${live.label}`}
+          accessibilityLabel={t("common.undo.label", { change: live.label })}
           onPress={() => {
             edit(live.before);
             setLast(null);
           }}
           className="min-h-12 justify-center px-4 active:opacity-70"
         >
-          <Text className="font-sans-bold text-[15px] leading-5 text-on-ink underline">Annuler</Text>
+          <Text className="font-sans-bold text-[15px] leading-5 text-on-ink underline">{t("common.undo.action")}</Text>
         </Pressable>
       </View>
     ) : null,

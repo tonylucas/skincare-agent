@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { Adjustment } from "@/api/types";
@@ -18,16 +19,17 @@ type FirstAdjustmentProps = {
 
 /** The plate "À faire en premier": the top-priority adjustment (Ma peau, the result). */
 export function FirstAdjustment({ adjustment, onPress, children }: FirstAdjustmentProps) {
+  const { t } = useTranslation();
   return (
     <Plate>
       <PlateItem
         onPress={onPress}
-        accessibilityLabel={`À faire en premier, ${adjustment.when} : ${adjustment.change}`}
+        accessibilityLabel={t("home.firstAdjustment.label", { when: adjustment.when, change: adjustment.change })}
       >
         <View className="flex-row items-center justify-between gap-2">
           <PriorityBars
             priority={adjustment.priority}
-            label="À faire en premier"
+            label={t("home.firstAdjustment.title")}
           />
           <AdjustmentMoment adjustment={adjustment} />
         </View>

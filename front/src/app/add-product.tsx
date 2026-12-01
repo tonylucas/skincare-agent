@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Keyboard, Text, View } from "react-native";
 
 import type { Day } from "@/api/types";
@@ -10,6 +11,7 @@ import { IconButton } from "@/components/IconButton";
 import { PlateRow } from "@/components/PlateRow";
 import { ChoiceGroup } from "@/components/routine/ChoiceGroup";
 import { Sheet } from "@/components/Sheet";
+import i18n from "@/i18n";
 import { useProducts } from "@/hooks/useProducts";
 import { useRoutineWeek } from "@/hooks/useRoutineWeek";
 import { useDraftState } from "@/lib/routineDraft";
@@ -20,13 +22,12 @@ import { MOMENTS, addItem, baseOf, type Moment, type Scope, type Week } from "@/
 // Must match the API's MAX_NAME.
 const MAX_NAME = 120;
 
-const WHERE: Record<string, string> = { morning: "au matin", evening: "au soir", both: "matin et soir" };
-
 /** Monday-first index of today, for "Seulement le …" when opened from the everyday view. */
 const today = () => DAYS[(new Date().getDay() + 6) % 7];
 
 /** V2-Ajout-produit: presented as a transparent modal over the routine. */
 export default function AddProduct() {
+  const { t } = useTranslation();
   // ?trial=1 (from the trial editor) adds to the trial's draft instead of the routine's;
   // ?name= (from a product's page) starts with that product.
   const params = useLocalSearchParams<{ moment?: Moment; day?: Day; trial?: string; name?: string }>();
@@ -43,7 +44,7 @@ export default function AddProduct() {
   const [moments, setMoments] = useState<Moment[]>([params.moment === "evening" ? "evening" : "morning"]);
   const [scope, setScope] = useState<Scope>(fromDay?.day ?? "all");
 
-  const where = WHERE[moments.length === 2 ? "both" : moments[0]];
+  const where = t(`products.add.where.${moments.length === 2 ? "both" : moments[0]}`);
   const label = name.trim();
   // Never build on a routine that has not loaded: saving it would erase the stored one.
   const ready = !!routine.versions.data && (!params.trial || !!trial) && !!label;
@@ -56,11 +57,11 @@ export default function AddProduct() {
     if (params.name) router.dismissTo("/routine");
     else router.back();
   };
-  const query = label.toLocaleLowerCase("fr");
+  const query = label.toLocaleLowerCase(i18n.language);
   // Those used nowhere first: they are the ones to reach for.
   const mine = groups
     ? [...groups.unused, ...groups.routine]
-        .filter((p) => p.name.toLocaleLowerCase("fr").includes(query))
+        .filter((p) => p.name.toLocaleLowerCase(i18n.language).includes(query))
         // ponytail: the first 4 matches, so the sheet fits a phone; typing narrows it.
         .slice(0, 4)
     : [];
@@ -73,21 +74,21 @@ export default function AddProduct() {
     );
 
   return (
-    <Sheet title={`Ajouter ${where}`} onClose={() => router.back()}>
+    <Sheet title={t("products.add.title", { where })} onClose={() => router.back()}>
       <Field
         icon="search"
-        accessibilityLabel="Nom du produit"
-        placeholder="Nom du produit"
+        accessibilityLabel={t("products.add.name")}
+        placeholder={t("products.add.name")}
         value={name}
         onChangeText={setName}
         maxLength={MAX_NAME}
         autoFocus
         returnKeyType="done"
-        trailing={name ? <IconButton icon="close" label="Effacer" size={18} onPress={() => setName("")} /> : null}
+        trailing={name ? <IconButton icon="close" label={t("products.add.clear")} size={18} onPress={() => setName("")} /> : null}
       />
       {mine.length ? (
         <View className="-mt-1.5 gap-2">
-          <Text className="font-sans-semibold text-[14px] leading-5 text-ink2">Tes produits</Text>
+          <Text className="font-sans-semibold text-[14px] leading-5 text-ink2">{t("products.add.yours")}</Text>
           <View className="overflow-hidden rounded-[18px] bg-bg">
             {mine.map((product) => {
               const at = stepAt(target.week, product.name, moments, scope);
@@ -109,7 +110,11 @@ export default function AddProduct() {
                     setName(product.name);
                     Keyboard.dismiss();
                   }}
-                  accessibilityLabel={at ? `${product.name}, ${at}` : `Choisir ${product.name}, ${captionOf(product)}`}
+                  accessibilityLabel={
+                    at
+                      ? t("products.add.usedLabel", { product: product.name, at })
+                      : t("products.add.chooseLabel", { product: product.name, caption: captionOf(product) })
+                  }
                 />
               );
             })}
@@ -119,8 +124,8 @@ export default function AddProduct() {
       {label && !exact ? (
         <View className="-mt-1.5 overflow-hidden rounded-[18px] bg-bg">
           <PlateRow
-            title={`Ajouter « ${label} » tel quel`}
-            caption="On cherchera le produit à la prochaine analyse"
+            title={t("products.add.asIs", { name: label })}
+            caption={t("products.add.asIsCaption")}
             trailing={<Icon name="plus" size={20} className="text-accent" />}
             // Confirms the name only: the save stays on the button, after Quand and Quels jours.
             onPress={Keyboard.dismiss}
@@ -128,29 +133,29 @@ export default function AddProduct() {
         </View>
       ) : null}
       <ChoiceGroup
-        label="Quand"
+        label={t("products.add.when")}
         choices={MOMENTS.map((m) => ({
-          label: m === "morning" ? "Matin" : "Soir",
+          label: t(`common.moments.${m}`),
           icon: m === "morning" ? "sun" : "moon",
           selected: moments.includes(m),
           onPress: () => toggleMoment(m),
         }))}
       />
       <ChoiceGroup
-        label="Quels jours"
+        label={t("products.add.days")}
         choices={[
-          { label: "Chaque jour", selected: scope === "all", onPress: () => setScope("all") },
-          { label: `Seulement le ${other.name}`, selected: scope !== "all", onPress: () => setScope(other.day) },
+          { label: t("routine.dayScope.everyDay"), selected: scope === "all", onPress: () => setScope("all") },
+          { label: t("products.add.onlyDay", { day: other.name }), selected: scope !== "all", onPress: () => setScope(other.day) },
         ]}
       />
-      <Button label={`Ajouter ${where}`} onPress={submit} disabled={!ready || !!already} />
+      <Button label={t("products.add.title", { where })} onPress={submit} disabled={!ready || !!already} />
     </Sheet>
   );
 }
 
 /** Where a product of mine is used, as its row says it. */
 function captionOf(product: Product): string {
-  return product.uses.length ? "Dans ta routine" : "Hors routine";
+  return product.uses.length ? i18n.t("products.inRoutine") : i18n.t("products.outOfRoutine");
 }
 
 /** "Déjà au soir, étape 2" when the product is already at every chosen moment. */
@@ -158,7 +163,10 @@ function stepAt(week: Week, name: string, moments: Moment[], scope: Scope): stri
   const found = moments.map((m) => {
     const items = scope === "all" ? baseOf(week, m) : week[scope][m];
     const index = items.filter((i) => i.active).findIndex((i) => i.name === name);
-    return index < 0 ? null : `${m === "morning" ? "au matin" : "au soir"}, étape ${index + 1}`;
+    return index < 0 ? null : i18n.t("products.add.step", { where: i18n.t(`products.add.where.${m}`), step: index + 1 });
   });
-  return found.every(Boolean) ? `Déjà ${found.join(" et ")}` : null;
+  if (!found.every(Boolean)) return null;
+  return found.length === 2
+    ? i18n.t("products.add.alreadyBoth", { first: found[0], second: found[1] })
+    : i18n.t("products.add.already", { where: found[0] });
 }

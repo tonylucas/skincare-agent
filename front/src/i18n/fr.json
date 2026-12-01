@@ -250,5 +250,328 @@
       "signup_disabled": "Les inscriptions sont fermées pour le moment.",
       "captcha_failed": "La vérification anti-robot a échoué. Réessaie."
     }
+  },
+  "common": {
+    "days": {
+      "monday": {
+        "letter": "L",
+        "name": "lundi"
+      },
+      "tuesday": {
+        "letter": "M",
+        "name": "mardi"
+      },
+      "wednesday": {
+        "letter": "M",
+        "name": "mercredi"
+      },
+      "thursday": {
+        "letter": "J",
+        "name": "jeudi"
+      },
+      "friday": {
+        "letter": "V",
+        "name": "vendredi"
+      },
+      "saturday": {
+        "letter": "S",
+        "name": "samedi"
+      },
+      "sunday": {
+        "letter": "D",
+        "name": "dimanche"
+      }
+    },
+    "moments": {
+      "morning": "Matin",
+      "evening": "Soir"
+    },
+    "concerns": {
+      "breakouts": "Boutons",
+      "blackheads": "Points noirs",
+      "shine": "Peau qui brille",
+      "redness": "Rougeurs",
+      "tightness": "Tiraillements",
+      "stinging": "Picotements, brûlures",
+      "peeling": "Peau qui pèle",
+      "dry_patches": "Zones sèches",
+      "dull": "Teint terne"
+    },
+    "currentTag": "Actuelle",
+    "scoreStrip": {
+      "progress": "Progression de l’analyse",
+      "score": "Note {{score}} sur 10"
+    },
+    "steps": {
+      "label": "Étape {{number}}, {{state}} : {{label}}{{caption}}",
+      "action": "{{action}} : {{label}}",
+      "states": {
+        "todo": "à venir",
+        "current": "en cours",
+        "done": "terminée",
+        "paused": "à compléter"
+      }
+    },
+    "tabs": {
+      "home": "Ma peau",
+      "routine": "Routine",
+      "chat": "Chat"
+    },
+    "close": "Fermer",
+    "undo": {
+      "action": "Annuler",
+      "label": "Annuler : {{change}}"
+    },
+    "score": {
+      "suffix": "sur 10",
+      "outOfTen": "{{score}} sur 10",
+      "outOfTenStrong": "<strong>{{score}}</strong> sur 10"
+    },
+    "versionSelector": {
+      "title": "Toutes tes versions",
+      "version": "V{{version}}",
+      "currentVersion": "V{{version}}, ta routine actuelle",
+      "notAnalysed": "pas encore analysée",
+      "adoptedOnly": "Seules les routines que tu as adoptées apparaissent ici."
+    },
+    "save": "Enregistrer",
+    "edit": "Modifier",
+    "loading": "Chargement",
+    "retry": "Réessayer",
+    "cancel": "Annuler"
+  },
+  "home": {
+    "observed": {
+      "withNote": "{{chips}}, et une précision",
+      "title": "Ce que tu observes",
+      "empty": "Rien de noté pour l’instant",
+      "label": "Ce que tu observes : {{observed}}. Modifier"
+    },
+    "seeAnalysis": "Voir l’analyse",
+    "context": {
+      "title": "Modifier ce que tu observes",
+      "note": "Autre chose à ajouter ?",
+      "noteGuide": "Facultatif. Par exemple : des taches, des rides, quand ça arrive, ce que tu as déjà essayé.",
+      "profile": "Profil de peau · facultatif"
+    },
+    "demo": {
+      "label": "Pas tes produits sous la main ? Voir l’analyse d’une routine d’exemple",
+      "title": "Pas tes produits sous la main ?",
+      "caption": "Vois une analyse complète sur une routine d’exemple, sans rien remplir.",
+      "products": "4 produits"
+    },
+    "failed": {
+      "message": "La dernière analyse n’a pas abouti.",
+      "retry": "Relancer l’analyse"
+    },
+    "firstAdjustment": {
+      "title": "À faire en premier",
+      "label": "À faire en premier, {{when}} : {{change}}"
+    },
+    "empty": {
+      "routine": "Ta routine de base",
+      "see": "Voir",
+      "describe": "Décrire",
+      "firstAnalysis": "Ta première analyse",
+      "duration": "Environ 1 minute",
+      "welcome": "Bienvenue",
+      "describeTitle": "Où en est ta peau ? Décris ce que tu observes.",
+      "describeText": "L’analyse part de ce que tu vois, puis regarde ce que ta routine peut y changer.",
+      "routineTitle": "Où en est ta peau ? Commençons par ta routine.",
+      "routineText": "Note les produits que tu utilises presque tous les jours. Les exceptions, comme un masque le dimanche, viendront après."
+    },
+    "footer": {
+      "resume": "Voir l’analyse en cours",
+      "oneAtATime": "Une analyse à la fois : son résultat s’affichera ici.",
+      "upToDate": "Rien n’a changé depuis ta dernière analyse. Modifie ta routine ou ce que tu observes pour la relancer.",
+      "analyse": "Analyser ma peau",
+      "needsProduct": "Ajoute au moins un produit actif à ta routine pour lancer une analyse."
+    },
+    "latest": {
+      "title": "Dernière analyse",
+      "dated": "Dernière analyse, le {{date}}"
+    },
+    "paused": {
+      "title_one": "Analyse en pause : {{count}} produit à préciser",
+      "title_other": "Analyse en pause : {{count}} produits à préciser",
+      "label": "{{title}}. Ouvrir",
+      "caption": "Ton analyse attend ta réponse pour continuer."
+    },
+    "unsaved": {
+      "message": "Ta routine a des modifications non enregistrées. L’analyse se fera sur la version enregistrée.",
+      "seeRoutine": "Voir ma routine"
+    },
+    "account": "Compte",
+    "fillFirst": "Décris d’abord ce que tu observes : l’analyse part de tes symptômes.",
+    "addProducts": "Ajouter mes produits",
+    "editSymptoms": "Modifier mes symptômes",
+    "change": {
+      "both": "Ta routine et ce qui te gêne ont changé depuis ta dernière analyse.",
+      "routine": "Ta routine a changé depuis ta dernière analyse.",
+      "observed": "Ce qui te gêne a changé depuis ta dernière analyse."
+    },
+    "routineCaption": {
+      "products_one": "{{count}} produit",
+      "products_other": "{{count}} produits",
+      "morning": "{{products}} le matin",
+      "both": "{{products}} le matin, {{evening}} le soir",
+      "evening": "{{products}} le soir"
+    }
+  },
+  "routine": {
+    "exception": {
+      "added": "+ {{products}}",
+      "removed": "sans {{product}}",
+      "reordered": "dans un autre ordre",
+      "dayMoment": "{{moment}} : {{changes}}"
+    },
+    "savedDay": {
+      "today": "aujourd’hui",
+      "yesterday": "hier",
+      "date": "le {{date}}"
+    },
+    "loading": "Chargement de ta routine",
+    "title": "Ma routine",
+    "analysedOn": "Analysée le {{date}}",
+    "savedNotAnalysed": "Modifiée {{day}}, pas encore analysée",
+    "tryChange": "Essayer un changement",
+    "stale": "Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.",
+    "editHint": "Glisse la poignée pour changer l’ordre. Tout ce que tu changes ici fera une seule nouvelle version.",
+    "adopted": "C’est ta nouvelle routine. La V{{version}} reste dans ton historique.",
+    "productsCount": "Mes produits, {{count}}",
+    "cancel": {
+      "title": "Annuler tes changements ?",
+      "message": "Ta routine reste comme elle était. Aucune version n’est créée.",
+      "stay": "Continuer à modifier",
+      "drop": "Annuler les changements"
+    },
+    "offer": {
+      "title": "Routine enregistrée",
+      "added_one": "+{{count}} ajouté",
+      "added_other": "+{{count}} ajoutés",
+      "removed_one": "−{{count}} retiré",
+      "removed_other": "−{{count}} retirés",
+      "message": "Analyse ta peau avec cette routine pour voir ce qu’elle change.",
+      "later": "Plus tard",
+      "duration": "Environ 1 minute.",
+      "durationLeft_one": "Environ 1 minute. Il te reste {{count}} analyse aujourd’hui.",
+      "durationLeft_other": "Environ 1 minute. Il te reste {{count}} analyses aujourd’hui."
+    },
+    "dayScope": {
+      "label": "Jour affiché : {{day}}. Changer de jour",
+      "everyDay": "Chaque jour",
+      "reset": "Revenir à chaque jour",
+      "dayHint": "Ce qui change ce jour-là est signalé.",
+      "changedDays_one": "{{count}} jour adapté",
+      "changedDays_other": "{{count}} jours adaptés",
+      "base": "Ta base, matin et soir",
+      "pickerTitle": "Quel jour veux-tu voir ?",
+      "shownDay": "Jour affiché",
+      "rowLabel": "{{day}}, a des exceptions : {{changes}}",
+      "pickerHint": "Choisis un jour pour voir ou changer ce qui diffère de ta base."
+    },
+    "firstLaunch": {
+      "morning": "Ajouter mes produits du matin",
+      "evening": "Commencer par le soir"
+    },
+    "list": {
+      "empty": "Aucun produit",
+      "only": "seulement le {{day}}"
+    },
+    "editor": {
+      "move": "Déplacer {{product}}, étape {{step}} sur {{total}}",
+      "moveDown": "Descendre",
+      "moveUp": "Monter",
+      "addTo": {
+        "morning": "Ajouter un produit au matin",
+        "evening": "Ajouter un produit au soir"
+      },
+      "add": "Ajouter un produit",
+      "badge": {
+        "removed": "Retiré",
+        "new": "Nouveau",
+        "skipped": "Sauté",
+        "day": "Le {{day}}"
+      },
+      "toast": {
+        "restored": "{{product}} remis le {{day}}",
+        "removed": "{{product}} retiré le {{day}}",
+        "skipped": "{{product}} sauté le {{day}}"
+      },
+      "stepLabel": {
+        "removed": "{{product}}, retiré, pas encore enregistré. Toucher pour le remettre",
+        "base": "{{product}}. Toucher pour le retirer de la routine",
+        "skipped": "{{product}}, sauté le {{day}}. Toucher pour le remettre",
+        "only": "{{product}}, seulement le {{day}}. Toucher pour le retirer",
+        "active": "{{product}}. Toucher pour le désactiver le {{day}}",
+        "inactive": "{{product}}, désactivé. Toucher pour le réactiver le {{day}}"
+      },
+      "removeLabel": {
+        "base": "Retirer {{product}}",
+        "only": "Retirer {{product}} le {{day}}",
+        "skip": "Sauter {{product}} le {{day}}"
+      },
+      "dayHint": "Seulement le {{day}} : tes autres jours ne bougent pas. Touche un produit de ta base pour le sauter ce jour-là.",
+      "restore": "Remettre",
+      "removedStays": "Un produit retiré reste dans Mes produits."
+    }
+  },
+  "products": {
+    "days": {
+      "everyDay": "chaque jour",
+      "except": "sauf {{days}}"
+    },
+    "title": "Mes produits",
+    "inRoutine": "Dans ta routine",
+    "outOfRoutine": "Hors routine",
+    "add": {
+      "where": {
+        "morning": "au matin",
+        "evening": "au soir",
+        "both": "matin et soir"
+      },
+      "title": "Ajouter {{where}}",
+      "name": "Nom du produit",
+      "clear": "Effacer",
+      "yours": "Tes produits",
+      "usedLabel": "{{product}}, {{at}}",
+      "chooseLabel": "Choisir {{product}}, {{caption}}",
+      "asIs": "Ajouter « {{name}} » tel quel",
+      "asIsCaption": "On cherchera le produit à la prochaine analyse",
+      "when": "Quand",
+      "days": "Quels jours",
+      "onlyDay": "Seulement le {{day}}",
+      "step": "{{where}}, étape {{step}}",
+      "already": "Déjà {{where}}",
+      "alreadyBoth": "Déjà {{first}} et {{second}}"
+    },
+    "product": {
+      "addToMoment": "Ajouter à un moment",
+      "disown": "Retirer de mes produits",
+      "inUse": "Il est utilisé dans ta routine : retire-le d’abord de là.",
+      "loading": "Chargement du produit",
+      "gone": "Ce produit ne figure plus dans tes produits.",
+      "uses": "Où tu l’utilises",
+      "unused": "Dans aucune routine pour l’instant.",
+      "info": "Ce qu’on en sait",
+      "noInfo": "On cherchera ce produit à la prochaine analyse."
+    },
+    "use": {
+      "step": "{{moment}}, étape {{step}}",
+      "disabled": "{{moment}}, désactivé",
+      "days": "Ta routine, {{days}}"
+    },
+    "list": {
+      "caption": "Tout ce que tu as chez toi, dans ta routine ou pas.",
+      "searchLabel": "Chercher dans mes produits",
+      "searchPlaceholder": "Chercher un produit",
+      "loading": "Chargement de tes produits",
+      "noMatch": "Aucun de tes produits ne porte ce nom.",
+      "empty": "Tes produits apparaîtront ici dès ta première routine."
+    },
+    "own": {
+      "title": "Ajouter à mes produits",
+      "hint": "Il ne rejoint aucune routine. Tu pourras l’ajouter à ta routine ou à un essai quand tu voudras."
+    }
   }
 }

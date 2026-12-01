@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal, Text as NativeText, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -16,40 +17,39 @@ type AnalyseOfferSheetProps = {
   onClose: () => void;
 };
 
-const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
-
 /** V2-Proposer-feuille: right after « Enregistrer », Ma peau's one action, « Analyser ma peau », in one tap. */
 export function AnalyseOfferSheet({ saved: { added, removed }, onAnalyse, onClose }: AnalyseOfferSheetProps) {
   const { session } = useSession();
+  const { t } = useTranslation();
   const quotas = useAccountQuotas(!session?.user.is_anonymous);
   // Credits are spent once the day's quota is used up.
   const left = quotas.data && quotas.data.analyses.remaining + quotas.data.analyses.credits;
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Sheet title="Routine enregistrée" onClose={onClose}>
+      <Sheet title={t("routine.offer.title")} onClose={onClose}>
         {added || removed ? (
           <View className="flex-row gap-2">
-            {added ? <Count tone="add" label={`+${added} ${plural(added, "ajouté")}`} /> : null}
-            {removed ? <Count tone="rem" label={`−${removed} ${plural(removed, "retiré")}`} /> : null}
+            {added ? <Count tone="add" label={t("routine.offer.added", { count: added })} /> : null}
+            {removed ? <Count tone="rem" label={t("routine.offer.removed", { count: removed })} /> : null}
           </View>
         ) : null}
         <Text variant="callout" tone="ink2">
-          Analyse ta peau avec cette routine pour voir ce qu’elle change.
+          {t("routine.offer.message")}
         </Text>
         <View className="gap-1">
           <Button
-            label="Analyser ma peau"
+            label={t("home.footer.analyse")}
             onPress={() => {
               onClose();
               onAnalyse();
             }}
           />
-          <Button label="Plus tard" variant="quiet" onPress={onClose} />
+          <Button label={t("routine.offer.later")} variant="quiet" onPress={onClose} />
         </View>
         <Fine className="-mt-2 justify-center" textClassName="text-center">
           {left === undefined
-            ? "Environ 1 minute."
-            : `Environ 1 minute. Il te reste ${left} ${plural(left, "analyse")} aujourd’hui.`}
+            ? t("routine.offer.duration")
+            : t("routine.offer.durationLeft", { count: left })}
         </Fine>
       </Sheet>
     </Modal>

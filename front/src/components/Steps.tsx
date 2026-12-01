@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, Text as NativeText, View } from "react-native";
 
 import { Icon } from "./Icon";
@@ -11,22 +12,21 @@ export type Step = {
   action?: { label: string; onPress: () => void };
 };
 
-const STATE_WORDS: Record<Step["state"], string> = {
-  todo: "à venir",
-  current: "en cours",
-  done: "terminée",
-  paused: "à compléter",
-};
-
 /** The mockup's .steps: numbered stages of a running analysis. */
 export function Steps({ steps }: { steps: readonly Step[] }) {
+  const { t } = useTranslation();
   return (
     <View className="gap-0.5">
       {steps.map((step, i) => (
         <View key={step.label} className="min-h-14 flex-row items-center">
           <View
             accessible
-            accessibilityLabel={`Étape ${i + 1}, ${STATE_WORDS[step.state]} : ${step.label}${step.caption ? `, ${step.caption}` : ""}`}
+            accessibilityLabel={t("common.steps.label", {
+              number: i + 1,
+              state: t(`common.steps.states.${step.state}`),
+              label: step.label,
+              caption: step.caption ? `, ${step.caption}` : "",
+            })}
             className="flex-1 flex-row items-center gap-3.5"
           >
             <Marker index={i + 1} state={step.state} />
@@ -44,7 +44,7 @@ export function Steps({ steps }: { steps: readonly Step[] }) {
           {step.action ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${step.action.label} : ${step.label}`}
+              accessibilityLabel={t("common.steps.action", { action: step.action.label, label: step.label })}
               onPress={step.action.onPress}
               className="min-h-11 justify-center pl-2 active:opacity-60"
             >

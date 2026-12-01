@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { Analysis } from "@/api/types";
@@ -14,6 +15,7 @@ type VerdictProps = {
 
 /** The mockup's .verdict: strip, score out of 10, level badge. Hidden without a level. */
 export function Verdict({ analysis, compared = false }: VerdictProps) {
+  const { t } = useTranslation();
   const before = compared && analysis.verdict ? analysis.before_score : null;
   const label = before != null ? analysis.verdict : analysis.level;
   const tone = levelTone(label);
@@ -28,7 +30,7 @@ export function Verdict({ analysis, compared = false }: VerdictProps) {
         <Text className="font-sans-semibold text-[30px] leading-[30px] tabular-nums">
           {analysis.score ?? 0}
         </Text>
-        <Text variant="cap">sur 10</Text>
+        <Text variant="cap">{t("common.score.suffix")}</Text>
       </View>
       <LevelBadge level={label} />
     </View>

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text as NativeText, View } from "react-native";
 
 import { BackLink } from "@/components/BackLink";
@@ -8,7 +9,7 @@ import { Fine } from "@/components/Fine";
 import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { Plate } from "@/components/Plate";
-import { UseStamp } from "@/components/products/UseStamp";
+import { UseStamp, spokenUse } from "@/components/products/UseStamp";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useDisownProduct, useProductInfo, useProducts } from "@/hooks/useProducts";
@@ -19,6 +20,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/produ
 /** V4-Produit: where a product sits, what the research found, what can be done with it. */
 export default function ProductScreen() {
   const { name = "" } = useLocalSearchParams<{ name?: string }>();
+  const { t } = useTranslation();
   const { groups, keyOf } = useProducts();
   const info = useProductInfo(name, keyOf(name));
   const disown = useDisownProduct();
@@ -29,7 +31,7 @@ export default function ProductScreen() {
     <Screen
       header={
         <Header back>
-          <BackLink label="Mes produits" onPress={leave} />
+          <BackLink label={t("products.title")} onPress={leave} />
         </Header>
       }
       contentClassName="gap-4 pt-1 pb-3"
@@ -37,7 +39,7 @@ export default function ProductScreen() {
         product ? (
           <>
             <Button
-              label="Ajouter à un moment"
+              label={t("products.product.addToMoment")}
               icon="plus"
               variant="soft"
               onPress={() => router.push({ pathname: "/add-product", params: { name } })}
@@ -45,7 +47,7 @@ export default function ProductScreen() {
             <ErrorText error={disown.error} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retirer de mes produits"
+              accessibilityLabel={t("products.product.disown")}
               accessibilityState={{ disabled: inUse || disown.isPending }}
               disabled={inUse || disown.isPending}
               onPress={() => disown.mutate(name, { onSuccess: leave })}
@@ -53,12 +55,12 @@ export default function ProductScreen() {
             >
               <Icon name="trash" size={20} className={inUse ? "text-ink3" : "text-low"} />
               <NativeText className={`font-sans-medium text-[16px] ${inUse ? "text-ink3" : "text-low"}`}>
-                Retirer de mes produits
+                {t("products.product.disown")}
               </NativeText>
             </Pressable>
             {inUse ? (
               <Fine textClassName="text-center" className="justify-center">
-                Il est utilisé dans ta routine : retire-le d’abord de là.
+                {t("products.product.inUse")}
               </Fine>
             ) : null}
           </>
@@ -67,13 +69,13 @@ export default function ProductScreen() {
     >
       <Text variant="title">{name}</Text>
       {!groups ? (
-        <ActivityIndicator accessibilityLabel="Chargement du produit" className="text-ink2" />
+        <ActivityIndicator accessibilityLabel={t("products.product.loading")} className="text-ink2" />
       ) : !product ? (
-        <Text tone="ink2">Ce produit ne figure plus dans tes produits.</Text>
+        <Text tone="ink2">{t("products.product.gone")}</Text>
       ) : (
         <>
           <View className="shrink-0 gap-2.5">
-            <Text variant="head">Où tu l’utilises</Text>
+            <Text variant="head">{t("products.product.uses")}</Text>
             {product.uses.length ? (
               <Plate>
                 {product.uses.map((use) => (
@@ -82,12 +84,12 @@ export default function ProductScreen() {
               </Plate>
             ) : (
               <Text variant="callout" tone="ink2">
-                Dans aucune routine pour l’instant.
+                {t("products.product.unused")}
               </Text>
             )}
           </View>
           <View className="shrink-0 gap-2.5">
-            <Text variant="head">Ce qu’on en sait</Text>
+            <Text variant="head">{t("products.product.info")}</Text>
             {info.data?.key_ingredients?.length ? (
               <View className="flex-row flex-wrap gap-1.5">
                 {info.data.key_ingredients.map((ingredient) => (
@@ -100,7 +102,7 @@ export default function ProductScreen() {
               </View>
             ) : null}
             <Text variant="callout" tone="ink2">
-              {info.data?.notes || (info.isPending ? "" : "On cherchera ce produit à la prochaine analyse.")}
+              {info.data?.notes || (info.isPending ? "" : t("products.product.noInfo"))}
             </Text>
           </View>
         </>
@@ -110,13 +112,13 @@ export default function ProductScreen() {
 }
 
 function UseRow({ use }: { use: Use }) {
-  const moment = use.moment === "morning" ? "Matin" : "Soir";
+  const { t } = useTranslation();
   return (
     <View className="min-h-14 flex-row items-center gap-3 px-4 py-2.5">
       <UseStamp use={use} />
       <View className="flex-1 gap-0.5">
-        <Text strong>{use.step ? `${moment}, étape ${use.step}` : `${moment}, désactivé`}</Text>
-        <Text variant="cap">{`Ta routine, ${daysText(use.days)}`}</Text>
+        <Text strong>{spokenUse(use)}</Text>
+        <Text variant="cap">{t("products.use.days", { days: daysText(use.days) })}</Text>
       </View>
     </View>
   );

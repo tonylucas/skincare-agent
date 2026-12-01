@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import Sortable from "react-native-sortables";
 
@@ -58,6 +59,7 @@ type OrderedBandProps = {
  */
 export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLabel, removeLabel, onAdd, restoreLabel }: OrderedBandProps) {
   const style = STYLES[moment];
+  const { t } = useTranslation();
   const numbers = new Map<string, number>();
   for (const step of steps) if (step.active && !step.removed) numbers.set(step.name, numbers.size + 1);
   const move = (from: number, to: number) => {
@@ -68,7 +70,7 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
   };
 
   return (
-    <Band moment={moment === "morning" ? "am" : "pm"} title={moment === "morning" ? "Matin" : "Soir"} caption={caption}>
+    <Band moment={moment === "morning" ? "am" : "pm"} title={t(`common.moments.${moment}`)} caption={caption}>
       <View className="w-full gap-1.5">
         <Sortable.Grid
           columns={1}
@@ -135,10 +137,10 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
                       <View
                         accessible
                         accessibilityRole="adjustable"
-                        accessibilityLabel={`Déplacer ${step.name}, étape ${index + 1} sur ${steps.length}`}
+                        accessibilityLabel={t("routine.editor.move", { product: step.name, step: index + 1, total: steps.length })}
                         accessibilityActions={[
-                          { name: "decrement", label: "Descendre" },
-                          { name: "increment", label: "Monter" },
+                          { name: "decrement", label: t("routine.editor.moveDown") },
+                          { name: "increment", label: t("routine.editor.moveUp") },
                         ]}
                         onAccessibilityAction={(e) => move(index, index + (e.nativeEvent.actionName === "increment" ? -1 : 1))}
                         className="h-11 w-10 items-center justify-center opacity-75"
@@ -154,14 +156,14 @@ export function OrderedBand({ moment, caption, steps, onReorder, onPress, stepLa
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={moment === "morning" ? "Ajouter un produit au matin" : "Ajouter un produit au soir"}
+          accessibilityLabel={t(`routine.editor.addTo.${moment}`)}
           onPress={onAdd}
           className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] active:opacity-70 ${
             moment === "morning" ? "border-dawn-ink" : "border-night-ink"
           }`}
         >
           <Icon name="plus" size={18} className={style.band} />
-          <Text className={`font-sans-semibold text-[15px] leading-5 ${style.band}`}>Ajouter un produit</Text>
+          <Text className={`font-sans-semibold text-[15px] leading-5 ${style.band}`}>{t("routine.editor.add")}</Text>
         </Pressable>
       </View>
     </Band>

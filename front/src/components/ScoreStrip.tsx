@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import Animated, {
   cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming,
@@ -24,13 +25,14 @@ type ScoreStripProps = {
 
 /** The mockup's .strip: the score in 10 segments. */
 export function ScoreStrip({ value, variant, small }: ScoreStripProps) {
+  const { t } = useTranslation();
   const filled = Math.max(0, Math.min(10, Math.round(value)));
   const running = variant === "run";
   return (
     <View
       className={`flex-row ${small ? "gap-0.5" : "gap-1"}`}
       accessibilityRole={running ? "progressbar" : "image"}
-      accessibilityLabel={running ? "Progression de l’analyse" : `Note ${filled} sur 10`}
+      accessibilityLabel={running ? t("common.scoreStrip.progress") : t("common.scoreStrip.score", { score: filled })}
       accessibilityValue={running ? { min: 0, max: 10, now: filled } : undefined}
     >
       {Array.from({ length: 10 }, (_, i) =>

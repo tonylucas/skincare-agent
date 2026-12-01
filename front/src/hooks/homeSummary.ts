@@ -1,4 +1,5 @@
 import type { Adjustment, RoutineVersion, StoredAnalysis } from "@/api/types";
+import i18n from "@/i18n";
 import { describeSymptoms } from "@/lib/concerns";
 import { activeNames, MOMENTS, toWeek } from "@/lib/routine";
 
@@ -59,18 +60,20 @@ export function changeNote(
   const observed =
     norm(latest.symptoms) !== norm(describeSymptoms(context.concerns, context.symptoms)) ||
     norm(latest.profile ?? "") !== norm(context.profile);
-  if (routine && observed) return "Ta routine et ce qui te gêne ont changé depuis ta dernière analyse.";
-  if (routine) return "Ta routine a changé depuis ta dernière analyse.";
-  if (observed) return "Ce qui te gêne a changé depuis ta dernière analyse.";
+  if (routine && observed) return i18n.t("home.change.both");
+  if (routine) return i18n.t("home.change.routine");
+  if (observed) return i18n.t("home.change.observed");
   return null;
 }
 
-const products = (n: number) => `${n} produit${n > 1 ? "s" : ""}`;
+const products = (count: number) => i18n.t("home.routineCaption.products", { count });
 
 /** "4 produits le matin, 3 le soir": the distinct active products of each moment, over the week. */
 export function routineCaption(version: RoutineVersion | undefined): string {
   const days = Object.values(toWeek(version?.days));
   const [morning, evening] = MOMENTS.map((moment) => new Set(days.flatMap((day) => activeNames(day[moment]))).size);
-  if (!evening) return morning ? `${products(morning)} le matin` : "";
-  return morning ? `${products(morning)} le matin, ${evening} le soir` : `${products(evening)} le soir`;
+  if (!evening) return morning ? i18n.t("home.routineCaption.morning", { products: products(morning) }) : "";
+  return morning
+    ? i18n.t("home.routineCaption.both", { products: products(morning), evening })
+    : i18n.t("home.routineCaption.evening", { products: products(evening) });
 }
