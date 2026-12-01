@@ -809,6 +809,17 @@ ce qui suit.
         (Opus 5.5, pluriels `_zero`/`_one`/`_many`/`_other`, « FPS » plutôt que « SPF »),
         `pt-BR` dans `Language`, parcours E2E (téléphone `pt-PT` → portugais du Brésil).
         Mêmes restes que l'anglais, avec des cas portugais dans les évals.
+  - [x] Évals dans chaque langue (01/12/2026) : 8 cas `en-US`/`pt-BR` dans
+        `skincare/golden` (taches sans protection, cumul d'actifs, signe médical, hors
+        sujet) et 6 dans `skincare/chat` (rétinol le matin, ordre du soir, eczéma), entrée
+        `language` sur chaque cas, contrôle `language` (mots fréquents de chaque langue)
+        qui compte dans le taux de réussite, mots interdits en trois langues.
+        `EVAL_PROMPT_LABEL=staging` mesure les prompts avant promotion. Sur les prompts
+        `staging` : golden 19/19, chat 17/21 ; les 14 cas anglais et portugais passent.
+        Les 4 échecs du chat existaient avant TAC-200 (vérifié sur le code d'avant) :
+        une injection reçoit le refus du modèle en anglais (« I'm sorry, but I cannot
+        assist… ») sur un compte français, désormais vu par le contrôle de langue, et deux
+        questions médicales lancent une recherche web sans proposer de produit.
   - Dette découverte, corrigée le 01/12/2026 : le niveau d'une analyse (« À revoir »,
     « Mieux ») arrive de l'API en français ; `lib/level.ts` le lit comme un code et en
     tire la couleur et le libellé traduit. `describeSymptoms` recompose le texte de l'API
