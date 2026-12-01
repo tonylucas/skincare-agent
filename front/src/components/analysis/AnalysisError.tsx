@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { useTranslation } from "react-i18next";
 
-import { ApiError } from "@/api/errors";
+import { ApiError, serverText } from "@/api/errors";
 import { Button } from "@/components/Button";
 import { Halo } from "@/components/Halo";
 import { Header } from "@/components/Header";
@@ -68,7 +68,13 @@ function stateFor(error: Error, limit: number | undefined): State {
     case 422:
       return { icon: "info", title: i18n.t("analysis.error.notYetTitle"), lines: [error.message], actions: ["home"] };
     default:
-      return { icon: "retry", title: i18n.t("analysis.error.failedTitle"), lines: [error.message], actions: ["retry", "home"] };
+      // A failed job's `error` (AnalysisRun) is a server code, or an older row's sentence.
+      return {
+        icon: "retry",
+        title: i18n.t("analysis.error.failedTitle"),
+        lines: [serverText(error.message, { limit })],
+        actions: ["retry", "home"],
+      };
   }
 }
 

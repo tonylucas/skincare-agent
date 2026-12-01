@@ -1,24 +1,5 @@
+import { isServerCode, serverCodeText, type ServerParams } from "@/api/errors";
 import i18n from "@/i18n";
-
-// The codes the API sends with RUN_ERROR (api.CodedError / account.Refused codes, chat.FAILED /
-// chat.REFUSED), its message already in French.
-const API_CODES = new Set([
-  "unauthenticated",
-  "rate_limited",
-  "signup_required",
-  "paused",
-  "forbidden",
-  "not_found",
-  "analysis_required",
-  "birth_date_required",
-  "under_18",
-  "quota_exhausted",
-  "service_busy",
-  "invalid",
-  "refused",
-  "failed",
-]);
-
 
 type ChatErrorEvent = { error: Error; code: string; context: Record<string, unknown> };
 
@@ -31,7 +12,11 @@ export function chatErrorMessage({ error, code, context }: ChatErrorEvent): stri
     case "agent_run_error_event": {
       const runtimeCode = context.runtimeErrorCode;
       if (runtimeCode === "STOPPED" || runtimeCode === "abort") return null;
-      return typeof runtimeCode === "string" && API_CODES.has(runtimeCode) ? error.message : i18n.t("chat.errors.failed");
+      // A code of the API's (api.CodedError, account.Refused, chat.FAILED / REFUSED): its text
+      // here, or the server's French message when a blank's params did not come through.
+      if (typeof runtimeCode !== "string" || !isServerCode(runtimeCode)) return i18n.t("chat.errors.failed");
+      const params = (context.event as { params?: ServerParams } | undefined)?.params;
+      return serverCodeText(runtimeCode, params) ?? error.message;
     }
     case "agent_thread_locked":
       return i18n.t("chat.errors.oneAtATime");
