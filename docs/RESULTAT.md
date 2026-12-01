@@ -1,7 +1,7 @@
 # Structurer le résultat de l'analyse
 
 Chantier : passer d'une réponse en prose à une réponse structurée, pour que l'écran de
-résultat des [maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk) s'affiche
+résultat des maquettes s'affiche
 sans rien deviner. Référence : la page **V2** (écrans « Résultat », « Évaluation d'une
 routine », « Refus : signe médical »). Écrit le 25/09/2026.
 Suivi d'avancement dans [ROADMAP.md](ROADMAP.md).
@@ -102,7 +102,7 @@ et une liste vide s'affiche « Cette routine n'ajoute aucun nouveau problème »
 
 ## La comparaison d'un essai
 
-*Depuis le 16/10/2026 (TAC-169), la revue ne sert plus qu'à « Comparer » un essai à la
+*Depuis le 16/10/2026, la revue ne sert plus qu'à « Comparer » un essai à la
 routine actuelle, et sa sortie suit l'écran « Comparaison » (V2F-05).* Le modèle ne rend
 plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs restent dans
 `Analysis`, avec leur valeur par défaut, pour relire les revues déjà enregistrées.
@@ -143,12 +143,11 @@ plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs re
 ## Lien avec les garde-fous
 
 Les garde-fous ([GUARDRAILS.md](GUARDRAILS.md)) passent par le même schéma : `category`
-sur la fiche produit (TAC-181, puis TAC-174), et `medical_sign` sur le diagnostic
-(TAC-171). Un refus n'est **pas** un résultat : sans note, il ne doit devenir ni la
+sur la fiche produit et `medical_sign` sur le diagnostic. Un refus n'est **pas** un résultat : sans note, il ne doit devenir ni la
 dernière analyse ni le point de départ d'un essai. Il reste sur la tâche
 (`analysis_jobs.refusal`, la phrase dans `error`), dont l'échec rend le crédit. Le hors
-sujet (TAC-176) prendra le même chemin avec un autre motif ; l'âge ne se lit que sur la
-date de naissance (TAC-173).
+sujet prendra le même chemin avec un autre motif ; l'âge ne se lit que sur la
+date de naissance.
 
 ## Questions ouvertes
 

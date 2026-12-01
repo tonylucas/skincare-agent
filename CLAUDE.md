@@ -14,7 +14,6 @@ Les préférences globales (langue, uv) s'appliquent ; ce fichier les précise.
   travail qu'il suit : cocher, corriger, ajouter la dette découverte, dater.
 - `docs/RESULTAT.md` : schéma du résultat structuré. `docs/GUARDRAILS.md` : cas où une
   analyse ne doit pas aboutir. `docs/STOCKAGE.md` : le stockage par tables et pourquoi.
-  Maquettes : https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk (page V2).
 
 ## Commandes
 

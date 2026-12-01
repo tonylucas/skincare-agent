@@ -1,7 +1,7 @@
 # Front V2 — Expo + NativeWind
 
 Le vrai front, qui remplace Streamlit, d'après la page **V2** des
-[maquettes](https://claude.ai/artifact/HGganS6o7qvB12Mng98oNk). Écrit le 26/09/2026.
+maquettes. Écrit le 26/09/2026.
 Suivi d'avancement dans la section « Front V2 » de [ROADMAP.md](ROADMAP.md).
 
 ## Principes
@@ -204,7 +204,7 @@ vers `components/analysis/` (`AnalysisRun`, `AnalysisStored`, `AnalysisRefused`)
 - **États** : pas d'écran hors ligne général ; l'analyse et les erreurs de chargement
   signalent l'absence de réseau. « Utiliser un crédit offert », « Me prévenir… » et le
   panneau de progression partielle ne sont pas construits (pas d'endpoint ; la
-  progression est en base depuis TAC-179, le panneau reste à faire).
+  progression est en base, le panneau reste à faire).
 - **Analyse en cours** : aucune étape n'est cochée pendant l'attente, l'appel ne rapporte
   rien avant la fin ; le pied de page ne promet pas de notification.
 - **Connexion** : un écran de connexion sans maquette, calqué sur l'inscription ; pas de
