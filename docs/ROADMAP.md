@@ -764,6 +764,25 @@ ce qui suit.
 
 ## Fonctionnalités à venir, pas encore planifiées
 
+- [ ] **App multilingue : français, anglais (US), portugais (Brésil)** (TAC-200, commencé
+      le 01/12/2026). Une pile de PR, une étape chacune :
+  - [x] Front traduisible, en français seul : i18next, un `front/src/i18n/fr.json`, clés
+        typées (une clé inconnue fait échouer le typecheck), dates selon la langue. Trois
+        PR : compte et connexion, accueil/routine/produits, analyse/essai/chat.
+  - [ ] Messages du serveur en codes, traduits par le front (texte français gardé en
+        repli).
+  - [ ] Langue du compte (`user_metadata.language`), sélecteur, langue de l'appareil par
+        défaut (`en-GB` → `en-US`, `fr-CA` → `fr`, `pt-PT` → `pt-BR`, sinon `en-US`).
+  - [ ] Agent et chat dans la langue du compte.
+  - [ ] E-mails d'auth dans la langue du compte (modèles Go sur `.Data.language`).
+  - [ ] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals
+        dans chaque langue.
+  - Dette découverte : `lib/level.ts` choisit la couleur d'après le libellé français du
+    niveau (« À revoir », « Mieux ») envoyé par l'API, et `describeSymptoms`
+    (`lib/concerns.ts`) recompose le texte de l'API pour savoir si la dernière analyse est
+    à jour. Les deux casseront dans une autre langue : l'API doit envoyer un code et
+    l'indicateur déjà calculé (étape des codes serveur).
+
 - [x] **Le chat va chercher un produit qu'on lui cite** (18/10/2026) : outil
       `product_sheet`, qui passe par la même recherche que l'analyse
       (`agent.research_product` : cache `products` d'abord, sinon recherche web, nom flou
