@@ -778,8 +778,12 @@ ce qui suit.
         (`test_error_texts.py` vérifie les deux). Non vérifié en vrai : que le runtime
         CopilotKit transmet `params` du `RUN_ERROR` (sans eux, le front montre le texte
         français du serveur).
-  - [ ] Langue du compte (`user_metadata.language`), sélecteur, langue de l'appareil par
-        défaut (`en-GB` → `en-US`, `fr-CA` → `fr`, `pt-PT` → `pt-BR`, sinon `en-US`).
+  - [x] Langue du compte (`user_metadata.language`, `PUT /account/language`), sélecteur
+        dans Compte, langue de l'appareil pour une session nouvelle (`en-GB` → `en-US`,
+        `fr-CA` → `fr`, `pt-PT` → `pt-BR`). Repli en français tant que l'anglais n'est
+        pas là, `en-US` ensuite. Chaque langue s'affiche dans sa propre langue par la clé
+        `language.name` de son fichier plutôt qu'`Intl.DisplayNames`, pas garanti sur
+        Hermes.
   - [ ] Agent et chat dans la langue du compte.
   - [ ] E-mails d'auth dans la langue du compte (modèles Go sur `.Data.language`).
   - [ ] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals

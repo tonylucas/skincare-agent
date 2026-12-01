@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
 import { ApiError, unwrap } from "@/api/errors";
+import type { Language } from "@/api/types";
 import i18n from "@/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
@@ -25,5 +26,16 @@ export function useSetBirthDate() {
       await unwrap(api.PUT("/account/birth-date", { body: { birth_date: birthDate } }));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+  });
+}
+
+/** PUT /account/language, then a refreshed session: its metadata carries the language. */
+export function useSetLanguage() {
+  return useMutation({
+    mutationFn: async (language: Language) => {
+      await unwrap(api.PUT("/account/language", { body: { language } }));
+      // The refreshed session reaches SessionProvider, which switches the app's language.
+      await supabase.auth.refreshSession();
+    },
   });
 }

@@ -30,6 +30,20 @@ Day = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
 Moment = Literal["morning", "evening", "both"]
 MOMENT_LABELS: dict[str, str] = {"morning": "Matin", "evening": "Soir"}
 
+# The languages the app speaks, as the person picks them (`user_metadata.language`). The
+# front has one translation file per entry: a language added here without its file fails
+# its typecheck. The name tells the model which language to answer in.
+Language = Literal["fr"]
+LANGUAGE_NAMES: dict[str, str] = {"fr": "français"}
+# Accounts created before the choice existed were all French.
+DEFAULT_LANGUAGE: Language = "fr"
+
+
+def language_of(metadata: dict | None) -> Language:
+    """The account's language from its auth metadata, which the person can write freely."""
+    value = (metadata or {}).get("language")
+    return value if value in LANGUAGE_NAMES else DEFAULT_LANGUAGE
+
 
 # "Ce que tu observes": the chips the person checks, stored as these keys (the
 # `profiles.concerns` check lists them too), labelled for the person and the model.

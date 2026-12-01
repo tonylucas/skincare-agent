@@ -45,7 +45,7 @@ from skincare.error_texts import FRENCH, french
 load_dotenv()
 from skincare import jobs
 from skincare.llm import Models, get_models, paused
-from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Store
+from skincare.models import DAYS, AnalysisJob, Concern, Day, DayRoutine, Language, Store
 
 logger = logging.getLogger(__name__)
 
@@ -441,6 +441,16 @@ def save_context(body: ContextIn, db: DB) -> None:
 def set_birth_date(body: BirthDateIn, db: DB) -> None:
     """Declared once, with the e-mail at account creation: 400 once set."""
     db.set_birth_date(body.birth_date)
+
+
+class LanguageIn(BaseModel):
+    language: Language
+
+
+@app.put("/account/language", status_code=204)
+def set_language(body: LanguageIn, db: DB) -> None:
+    """The language the app and the model speak, one of those the front has a file for."""
+    db.write_language(body.language)
 
 
 @app.post("/account/take-over", status_code=204)

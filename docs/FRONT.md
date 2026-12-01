@@ -124,6 +124,21 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
 `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL`,
 `EXPO_PUBLIC_COPILOT_URL` (facultative : le runtime local par défaut).
 
+## Langues
+
+Les textes affichés sont dans `front/src/i18n/fr.json`, lus par i18next (`useTranslation`
+dans un composant, `i18n.t` à l'appel ailleurs, jamais au chargement d'un module). Les
+clés sont typées : une clé inconnue fait échouer le typecheck. Les langues viennent de
+l'API (`Language` dans `models/common.py`, type `Language` du front) : `resources` dans
+`i18n/index.ts` doit avoir un fichier pour chacune, sinon le typecheck échoue.
+
+La langue est celle du compte (`user_metadata.language`, écrite par `PUT
+/account/language`), et celle de l'appareil pour une session nouvelle ou sans compte :
+la première langue de l'appareil que l'app parle, comparée sur la langue seule (`en-GB`
+trouve `en-US`). Un compte sans langue, plus ancien que le choix, est en français.
+Ajouter une langue : son nom dans `LANGUAGE_NAMES`, `make types`, son fichier JSON
+traduit, sa ligne dans `resources`.
+
 ## Client API typé
 
 - Les routes FastAPI déclarent leur modèle de réponse (`Store` pour l'export,

@@ -1,4 +1,7 @@
 {
+  "language": {
+    "name": "Français"
+  },
   "versions": {
     "day_ordinal_one": "1er",
     "day_ordinal_other": "{{count}}",
@@ -164,6 +167,9 @@
       "title": "Réservé aux 18 ans et plus.",
       "body": "L’analyse de ta routine et le chat sont réservés aux personnes majeures.",
       "contact": "Pour supprimer ton compte ou corriger ta date de naissance, écris à {{contact}}."
+    },
+    "language": {
+      "title": "Langue"
     }
   },
   "legal": {

@@ -21,6 +21,7 @@ from skincare.models import (
     Analysis,
     AnalysisJob,
     DayRoutine,
+    Language,
     RoutineVersion,
 )
 
@@ -51,9 +52,13 @@ class FakeDatabase(Account):
         self.chat_refunds = 0
         self.health_consent = True
         self.deleted = False
+        self.language = "fr"
 
     def detached(self) -> FakeDatabase:
         return self
+
+    def write_language(self, language: Language) -> None:
+        self.language = language
 
     def context(self) -> tuple[str, str, list[str]]:
         return self.symptoms, self.profile, list(self.concerns)

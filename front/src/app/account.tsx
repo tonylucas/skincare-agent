@@ -7,6 +7,7 @@ import { AccountSection } from "@/components/account/AccountSection";
 import { DeleteSheet } from "@/components/account/DeleteSheet";
 import { ProfileSheet } from "@/components/account/ProfileSheet";
 import { analysesLabel, creditsLabel, messagesLabel } from "@/components/account/quotaLabels";
+import { LanguageChoice } from "@/components/account/LanguageChoice";
 import { ThemeChoice } from "@/components/account/ThemeChoice";
 import { BackLink } from "@/components/BackLink";
 import { ErrorText } from "@/components/ErrorText";
@@ -85,6 +86,10 @@ export default function Account() {
           <AccountRow label={t("account.birthDate.born")} value={born ? formatBirthDate(born) : "…"} />
         </AccountSection>
       )}
+
+      <AccountSection title={t("account.language.title")}>
+        <LanguageChoice />
+      </AccountSection>
 
       <AccountSection title={t("account.theme.title")}>
         <ThemeChoice />

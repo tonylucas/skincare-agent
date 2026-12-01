@@ -18,10 +18,12 @@ from zoneinfo import ZoneInfo
 from skincare import product_cache
 from skincare.error_texts import french
 from skincare.models import (
+    DEFAULT_LANGUAGE,
     MOMENTS,
     Analysis,
     AnalysisJob,
     DayRoutine,
+    Language,
     PendingProduct,
     RoutineVersion,
     Store,
@@ -72,6 +74,12 @@ class Account(ABC):
     anonymous: bool = False
     # The health-data consent (GDPR art. 9), given before any symptom or profile is kept.
     health_consent: bool = False
+    # The language the app and the model speak to the person.
+    language: Language = DEFAULT_LANGUAGE
+
+    @abstractmethod
+    def write_language(self, language: Language) -> None:
+        """Keep the chosen language in the account's auth metadata, read back by the e-mails."""
 
     @abstractmethod
     def detached(self) -> Account:
