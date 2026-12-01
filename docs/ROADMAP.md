@@ -606,6 +606,9 @@ Règles déjà tranchées :
   - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
 - [x] Refus pour signe médical (TAC-171, 17/11/2026) : voir « Garde-fous de l'analyse ».
 - [ ] *Plus tard* : suggestions de produits à la saisie.
+- [x] **Colonne de largeur téléphone sur ordinateur** (01/12/2026) : l'app tient dans une
+      colonne centrée de 480 px au plus, encadrée sur grand écran ; sur téléphone elle
+      remplit l'écran comme avant. Les modales restent dans la colonne.
 
 ## Lot 2 — La boucle d'itération
 
