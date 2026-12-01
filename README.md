@@ -139,8 +139,6 @@ make lint
   ordonnance saisi dans la routine (isotrétinoïne, corticoïde) est analysé comme un soin,
   un objet ou un aliment aussi. Le refus est prévu, voir
   [docs/GUARDRAILS.md](docs/GUARDRAILS.md).
-- **L'analyse ne refuse pas encore le hors sujet.** « Mon chat a des plaques » obtient
-  une note au lieu d'un refus poli (le chat, lui, refuse déjà ce qui sort du sujet).
 - **Les fiches produits ne sont pas relues.** Le modèle cherche chaque produit en ligne
   et résume les pages trouvées, sources citées à l'appui. Si une page est incomplète ou
   décrit une ancienne formule du produit, la fiche l'est aussi.
