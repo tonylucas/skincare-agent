@@ -25,7 +25,8 @@ export function demoAnalysis(): StoredAnalysis {
     profile: text.profile,
     routine_text: text.routineText.join("\n"),
     score: 4,
-    level: text.level,
+    // A code, like the API's: LevelBadge translates it.
+    level: "À revoir",
     verdict: null,
     headline: text.headline,
     summary: text.summary,
