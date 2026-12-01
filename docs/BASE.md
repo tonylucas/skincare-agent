@@ -56,8 +56,18 @@ par défaut de `supabase init`, prévues pour le développement local, et les po
 désactiverait la confirmation par e-mail et remettrait la Site URL sur `127.0.0.1:3000`.
 `supabase config diff` montre l'écart.
 
-Le modèle de l'e-mail de confirmation est versionné dans
-`supabase/templates/confirmation.html`, à coller dans Authentication → Emails → Templates
-→ Confirm signup.
+Les modèles d'e-mail sont versionnés dans `supabase/templates/`, à coller dans
+Authentication → Emails → Templates, avec leur sujet (copié de `config.toml`, section
+`[auth.email.template.*]`, qui les branche aussi sur la base locale) :
+
+- `email-change.html` → Change email address. C'est celui que reçoit une session sans
+  compte qui ajoute son e-mail (`join`, `link-account`), c'est-à-dire chaque création de
+  compte de l'app (vérifié sur la base locale, Mailpit).
+- `confirmation.html` → Confirm signup.
+
+Chaque modèle parle la langue du compte (`{{ .Data.language }}`, écrite par l'app dans
+`user_metadata`) : une branche par langue, le français dans le `else`, qui sert aussi aux
+comptes sans langue. Une langue ajoutée à l'app ajoute sa branche aux deux modèles et aux
+deux sujets.
 
 La base locale (Docker) est décrite dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).

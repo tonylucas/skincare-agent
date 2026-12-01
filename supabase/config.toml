@@ -251,6 +251,17 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# The two e-mails the app sends, in the account's language (`.Data.language`). Local only:
+# production takes them from the dashboard (docs/BASE.md), never from `config push`.
+[auth.email.template.confirmation]
+subject = "{{ if eq .Data.language \"en-US\" }}Confirm your email address{{ else if eq .Data.language \"pt-BR\" }}Confirme seu endereço de e-mail{{ else }}Confirme ton adresse e-mail{{ end }}"
+content_path = "./supabase/templates/confirmation.html"
+
+# An anonymous session adding its e-mail (join, link-account) gets this one, not the above.
+[auth.email.template.email_change]
+subject = "{{ if eq .Data.language \"en-US\" }}Confirm your email address{{ else if eq .Data.language \"pt-BR\" }}Confirme seu endereço de e-mail{{ else }}Confirme ton adresse e-mail{{ end }}"
+content_path = "./supabase/templates/email-change.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
