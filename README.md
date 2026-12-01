@@ -137,9 +137,10 @@ make lint
 
 - **Un mauvais alias produit contamine tout le monde.** Le cache est mutualisé et les
   tables n'autorisent pas la réécriture : corriger demande une intervention en base.
-- **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
-  le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
-  être incomplètes ou datées.
+- **Les fiches produits ne sont pas relues.** Le modèle cherche chaque produit en ligne
+  et résume les pages trouvées, sources citées à l'appui ; une page incomplète ou datée
+  donne une fiche incomplète ou datée, et personne ne la vérifie avant qu'elle entre
+  dans le cache partagé.
 - **Rien ne purge l'historique.** Versions, analyses et fils du chat (schéma `chat`)
   s'accumulent sans durée de conservation ; seul le fil d'une version supprimée ou d'un
   essai abandonné est purgé (et tout part avec le compte). `analysis_jobs` grandit de

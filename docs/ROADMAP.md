@@ -1153,8 +1153,10 @@ ce qui suit.
       de coût (une recherche par produit pour tout le monde), mais la table d'alias devient
       partagée aussi : un mauvais rapprochement contaminerait tous les utilisateurs. À
       auditer ou versionner.
-- [ ] **La recherche web est déléguée au modèle** (commentaire `ponytail:` dans
-      `agent.py`). Brancher un vrai outil de recherche si la qualité des sources déçoit.
+- [x] **Une vraie recherche web pour les fiches produits** (constaté le 01/12/2026) :
+      l'outil `web_search` de la Responses API d'Azure, ou la search API de DeepSeek sur
+      la route `openai` (`llm.py`). Le modèle ne répond plus de mémoire ; reste qu'aucune
+      fiche n'est relue avant d'entrer dans le cache.
 - [ ] `LANGFUSE_BASE_URL` est lu par le SDK, mais la doc Langfuse parle de
       `LANGFUSE_HOST`. Sans conséquence aujourd'hui, à renommer avant tout passage sur une
       instance auto-hébergée.
