@@ -18,11 +18,13 @@
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
+    "i18next": "^27.2.10",
     "lucide-react-native": "^1.48.0",
     "nativewind": "^4.2.7",
     "openapi-fetch": "^0.17.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "react-i18next": "^18.0.3",
     "react-native": "0.86.3",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-reanimated": "4.5.1",
@@ -73,6 +75,9 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/e2e/"
+    ],
+    "setupFiles": [
+      "./src/i18n/index.ts"
     ]
   }
 }

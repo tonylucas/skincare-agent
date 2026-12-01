@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 
 import { api } from "@/api/client";
 import { unwrap } from "@/api/errors";
+import i18n from "@/i18n";
 
 /** GDPR portability: the whole account (GET /export) as JSON, downloaded on web, shared on native. */
 export async function exportAccount(): Promise<void> {
@@ -23,5 +24,5 @@ export async function exportAccount(): Promise<void> {
   if (file.exists) file.delete();
   file.create();
   file.write(json);
-  await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Exporter mes données" });
+  await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: i18n.t("account.data.export") });
 }

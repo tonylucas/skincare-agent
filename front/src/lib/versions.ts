@@ -1,4 +1,5 @@
 import type { RoutineVersion, StoredAnalysis } from "@/api/types";
+import i18n from "@/i18n";
 
 // Which version is the routine: read from `adopted_at`, as the API decides it (latest
 // adopted = the routine). Only adopted versions reach the front: a trial never is listed.
@@ -21,17 +22,19 @@ export function latestByVersion(analyses: readonly StoredAnalysis[]): Map<number
   return latest;
 }
 
-const day = (d: Date) => (d.getDate() === 1 ? "1er" : String(d.getDate()));
-const month = (d: Date) => d.toLocaleDateString("fr-FR", { month: "short" });
+const day = (d: Date) => i18n.t("versions.day", { count: d.getDate(), ordinal: true });
+const month = (d: Date) => d.toLocaleDateString(i18n.language, { month: "short" });
 
 /** "Depuis le 14 oct.", "Du 1er au 14 oct.", "Du 24 sept. au 1er oct.": a version's time as the routine. */
 export function adoptedPeriod(from: string, to?: string): string {
   const start = new Date(from);
-  if (!to) return `Depuis le ${day(start)} ${month(start)}`;
+  if (!to) return i18n.t("versions.since", { day: day(start), month: month(start) });
   const end = new Date(to);
   // ponytail: the year is never shown; add it when a history spans more than a year.
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  return `Du ${day(start)}${sameMonth ? "" : ` ${month(start)}`} au ${day(end)} ${month(end)}`;
+  return sameMonth
+    ? i18n.t("versions.periodSameMonth", { from: day(start), to: day(end), month: month(end) })
+    : i18n.t("versions.period", { from: day(start), fromMonth: month(start), to: day(end), toMonth: month(end) });
 }
 
 export type Adopted = { version: RoutineVersion; period: string };

@@ -1,0 +1,254 @@
+{
+  "versions": {
+    "day_ordinal_one": "1er",
+    "day_ordinal_other": "{{count}}",
+    "since": "Depuis le {{day}} {{month}}",
+    "period": "Du {{from}} {{fromMonth}} au {{to}} {{toMonth}}",
+    "periodSameMonth": "Du {{from}} au {{to}} {{month}}"
+  },
+  "auth": {
+    "back": "Retour",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "ton@adresse.fr",
+    "passwordLabel": "Mot de passe",
+    "receiveLink": "Recevoir le lien",
+    "alreadyHaveAccount": "J’ai déjà un compte",
+    "checkInbox": {
+      "title": "Confirme ton adresse e-mail.",
+      "resend": "Renvoyer le lien",
+      "resendCountdown": "Renvoyer le lien · {{seconds}} s",
+      "nothingReceived": "Rien reçu ? Regarde dans les indésirables.",
+      "newLinkSent": "Nouveau lien envoyé."
+    },
+    "confirmEmail": {
+      "openMail": "Ouvrir ma messagerie",
+      "confirmedSignIn": "J’ai confirmé, me connecter",
+      "sent": "On t’a envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur cet appareil : tu reviendras directement ici."
+    },
+    "signIn": {
+      "submit": "Me connecter",
+      "createAccount": "Créer un compte",
+      "title": "Content de te revoir.",
+      "intro": "Connecte-toi avec ton e-mail et ton mot de passe.",
+      "guestMerge": "Les produits saisis sans compte s’ajoutent aux tiens. Ta routine et ton profil ne sont pas remplacés."
+    },
+    "join": {
+      "close": "Fermer, plus tard",
+      "title": "Crée ton compte pour lancer l’analyse",
+      "saved_zero": "Ta routine et ton profil sont enregistrés. Ils passent dans ton compte.",
+      "saved_one": "Ton produit, ta routine et ton profil sont enregistrés. Ils passent dans ton compte.",
+      "saved_other": "Tes {{count}} produits, ta routine et ton profil sont enregistrés. Ils passent dans ton compte.",
+      "withAccount": "Avec un compte",
+      "features": {
+        "skin": {
+          "title": "L’analyse de tes symptômes",
+          "detail": "Les causes possibles dans ta routine, par priorité."
+        },
+        "sliders": {
+          "title": "Des ajustements concrets",
+          "detail": "Quel produit retirer, déplacer ou espacer."
+        },
+        "flask": {
+          "title": "Essayer un changement",
+          "detail": "Chaque essai est comparé à ta routine actuelle."
+        },
+        "chat": {
+          "title": "Tes questions",
+          "detail": "Le chat répond à partir de ton analyse."
+        },
+        "phone": {
+          "title": "Sur tous tes appareils",
+          "detail": "Sans compte, tout reste sur ce téléphone."
+        }
+      },
+      "emailLabel": "Ton e-mail",
+      "fine": "On t’envoie un lien pour confirmer l’adresse, puis tu choisis ton mot de passe. Gratuit, sans nom ni téléphone."
+    },
+    "linkAccount": {
+      "title": "Crée ton compte.",
+      "intro": "Tes produits, ta routine et ton profil restent tels quels. Commence par ton e-mail : on t’envoie un lien pour le confirmer, puis tu choisis ton mot de passe.",
+      "sent": "On t’a envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur cet appareil : tu reviendras ici choisir ton mot de passe.",
+      "editAddress": "Modifier l’adresse"
+    },
+    "setPassword": {
+      "submit": "Enregistrer mon mot de passe",
+      "title": "Adresse confirmée.",
+      "intro": "Choisis un mot de passe : c’est lui qui te reconnectera, ici ou ailleurs.",
+      "hint": "{{min}} caractères minimum"
+    },
+    "password": {
+      "hide": "Masquer le mot de passe",
+      "show": "Afficher le mot de passe"
+    },
+    "consent": {
+      "statement": "J’accepte que mes symptômes, qui sont des données de santé, soient traités pour produire mes analyses.",
+      "note": "Obligatoire. Tu peux retirer ton accord et tout supprimer depuis ton compte."
+    }
+  },
+  "account": {
+    "back": "Ma peau",
+    "title": "Compte",
+    "today": {
+      "title": "Aujourd’hui",
+      "footnote": "Remis à zéro chaque jour à minuit. Les crédits offerts servent une fois le quota atteint.",
+      "analyses": "Analyses",
+      "messages": "Messages",
+      "credits": "Crédits offerts"
+    },
+    "quotas": {
+      "analysesLeft_one": "{{count}} sur {{limit}} restante",
+      "analysesLeft_other": "{{count}} sur {{limit}} restantes",
+      "messagesLeft_one": "{{count}} sur {{limit}} restant",
+      "messagesLeft_other": "{{count}} sur {{limit}} restants",
+      "analyses_one": "{{count}} analyse",
+      "analyses_other": "{{count}} analyses",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages"
+    },
+    "profile": {
+      "sectionTitle": "Profil de peau · facultatif",
+      "sectionFootnote": "Chaque réponse affine les conseils. Jamais de nom ni de coordonnées.",
+      "row": "Mon profil",
+      "unspecified": "Non précisé",
+      "sheetTitle": "Profil de peau",
+      "sheetIntro": "Chaque précision affine les conseils. Jamais de nom ni de coordonnées.",
+      "save": "Enregistrer"
+    },
+    "profileFields": {
+      "label": "Profil de peau",
+      "guide": "Ton type de peau, ce qui la fait réagir (un produit, le soleil, le froid), une grossesse ou un allaitement en cours.",
+      "placeholder": "Peau mixte, rougit au froid, ne supporte pas les parfums",
+      "cityLabel": "Ville ou région",
+      "cityHint": "Le climat et le calcaire de l’eau jouent sur la peau.",
+      "cityPlaceholder": "Lyon"
+    },
+    "birthDate": {
+      "sectionTitle": "Date de naissance",
+      "born": "Né(e)",
+      "label": "Ta date de naissance",
+      "day": {
+        "label": "Jour de naissance",
+        "placeholder": "JJ"
+      },
+      "month": {
+        "label": "Mois de naissance",
+        "placeholder": "MM"
+      },
+      "year": {
+        "label": "Année de naissance",
+        "placeholder": "AAAA"
+      }
+    },
+    "theme": {
+      "title": "Apparence",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "data": {
+      "title": "Mes données",
+      "export": "Exporter mes données"
+    },
+    "createAccount": "Créer mon compte",
+    "signOut": "Se déconnecter",
+    "signedInAs": "Connexion : {{email}}",
+    "anonymousNote": "Sans compte : tes données ne s’ouvrent que depuis cet appareil.",
+    "delete": {
+      "row": "Supprimer mon compte",
+      "sheetTitle": "Supprimer mon compte ?",
+      "warning": "Efface définitivement le compte, les routines, les analyses et les conversations. C’est irréversible.",
+      "confirm": "Supprimer définitivement",
+      "cancel": "Annuler"
+    },
+    "minor": {
+      "title": "Réservé aux 18 ans et plus.",
+      "body": "L’analyse de ta routine et le chat sont réservés aux personnes majeures.",
+      "contact": "Pour supprimer ton compte ou corriger ta date de naissance, écris à {{contact}}."
+    }
+  },
+  "legal": {
+    "privacy": {
+      "title": "Confidentialité",
+      "paragraphs": [
+        {
+          "label": "Responsable du traitement",
+          "body": "Tony Lucas, particulier. Contact : {{contact}}."
+        },
+        {
+          "label": "Ce qui est stocké",
+          "body": "ton adresse e-mail (pour la connexion), ta date de naissance, ta routine, tes symptômes, le texte libre de ton profil, les analyses et les conversations. Rien d’autre : ne mets ni nom, ni adresse, ni coordonnées dans les champs libres."
+        },
+        {
+          "label": "Pourquoi, et sur quelle base",
+          "body": "pour produire les analyses et répondre à tes questions, rien d’autre — ni publicité, ni revente, ni profilage. Tes symptômes et ton profil peuvent relever des données de santé : ils ne sont traités qu’avec ton consentement explicite, donné à l’inscription (RGPD, art. 9.2.a). Le reste sert à faire fonctionner le compte que tu as ouvert (art. 6.1.b). Ta date de naissance ne sert qu’à réserver l’analyse et le chat aux personnes de 18 ans et plus ; déclarée une fois, elle ne se modifie plus."
+        },
+        {
+          "label": "Qui y a accès",
+          "body": "toi seule ou toi seul. Les données sont cloisonnées par utilisateur : par la base de données, et par le serveur pour les conversations du chat."
+        },
+        {
+          "label": "Combien de temps",
+          "body": "tant que ton compte existe. Sa suppression efface tout, immédiatement et définitivement."
+        },
+        {
+          "label": "Sous-traitants",
+          "body": "Supabase (base de données, hébergée à Dublin), Fly.io (serveur de l’application, à Paris), Microsoft Azure AI Foundry (le modèle qui rédige les analyses, ressource en Suède, traitement limité à la zone de données de l’UE), Langfuse (observation technique des appels au modèle, hébergé dans l’UE), Sentry (suivi des erreurs techniques du serveur, hébergé dans l’UE, sans aucun de tes textes). Supabase, Fly.io et Sentry sont des sociétés établies hors de l’Union européenne, mais tes données sont hébergées et traitées dans l’Union. Ce que tu écris — symptômes, profil, questions — est masqué avant d’arriver chez Langfuse ; le texte que le modèle rédige à partir de ces informations, lui, y est envoyé, car c’est ce qui permet de vérifier la qualité des analyses."
+        },
+        {
+          "label": "Recherche produits",
+          "body": "les noms de produits que tu saisis et les fiches trouvées en ligne sont mutualisés entre tous les comptes, pour ne chercher chaque produit qu’une fois. Ces lignes ne sont rattachées à aucun compte — elles ne sont donc pas effacées par la suppression du tien. N’écris rien d’autre qu’un nom de produit dans ces champs."
+        },
+        {
+          "label": "Tes droits",
+          "body": "accès et portabilité (« Exporter mes données » dans « Compte »), rectification (tout se modifie dans l’app, sauf la date de naissance : écris-nous pour la corriger), effacement et retrait du consentement (« Supprimer mon compte »). Pour toute autre demande : {{contact}}. Tu peux aussi adresser une réclamation à la CNIL (cnil.fr)."
+        },
+        {
+          "label": "Stockage sur ton appareil",
+          "body": "ta session, pour que tu n’aies pas à te reconnecter à chaque ouverture, et ton choix d’apparence (clair ou sombre). Ils sont gardés dans le navigateur ou sur l’appareil, strictement nécessaires au service et ne servent à aucun suivi, c’est pourquoi aucun bandeau ne te les demande."
+        }
+      ]
+    },
+    "legalNotice": {
+      "title": "Mentions légales",
+      "paragraphs": [
+        {
+          "label": "Éditeur et directeur de la publication",
+          "body": "Tony Lucas, particulier. Contact : {{contact}}."
+        },
+        {
+          "label": "Hébergement de l’application",
+          "body": "Fly.io, Inc., 2261 Market Street #4990, San Francisco, CA 94114, États-Unis — legal@fly.io. Serveur situé à Paris."
+        },
+        {
+          "label": "Hébergement des données",
+          "body": "Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513 — legal@supabase.io. Données situées à Dublin (Irlande)."
+        },
+        {
+          "label": "Nature du service",
+          "body": "un outil gratuit, sans publicité, qui propose des pistes cosmétiques. Ce n’est pas un dispositif médical et il ne remplace pas l’avis d’un dermatologue."
+        }
+      ]
+    }
+  },
+  "errors": {
+    "fallback": "Une erreur est survenue. Réessaie dans un instant.",
+    "offline": "Connexion impossible. Vérifie ton réseau et réessaie.",
+    "readFailed": "Tes données n’ont pas pu être chargées. Réessaie.",
+    "quotasLoadFailed": "Tes quotas n'ont pas pu être chargés. Réessaie.",
+    "deleteAccountFailed": "La suppression a échoué, le compte est intact. Réessaie plus tard.",
+    "exportFailed": "L’export a échoué. Réessaie.",
+    "auth": {
+      "invalid_credentials": "E-mail ou mot de passe incorrect.",
+      "email_not_confirmed": "Confirme d’abord ton adresse e-mail.",
+      "user_already_exists": "Un compte existe déjà avec cette adresse.",
+      "email_exists": "Un compte existe déjà avec cette adresse.",
+      "weak_password": "Mot de passe trop faible : {{minPassword}} caractères minimum.",
+      "email_address_invalid": "Cette adresse e-mail n’est pas valide.",
+      "validation_failed": "Vérifie l’e-mail et le mot de passe.",
+      "over_email_send_rate_limit": "Trop d’e-mails envoyés. Réessaie dans quelques minutes.",
+      "over_request_rate_limit": "Trop de tentatives. Réessaie dans quelques minutes.",
+      "signup_disabled": "Les inscriptions sont fermées pour le moment.",
+      "captcha_failed": "La vérification anti-robot a échoué. Réessaie."
+    }
+  }
+}

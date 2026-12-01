@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, Text as NativeText } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -8,18 +9,19 @@ import { useDeleteAccount } from "@/hooks/accountMutations";
 
 /** Confirmation step before erasing the account for good. */
 export function DeleteSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const remove = useDeleteAccount();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Sheet title="Supprimer mon compte ?" onClose={onClose}>
+      <Sheet title={t("account.delete.sheetTitle")} onClose={onClose}>
         <Text variant="callout" tone="ink2">
-          Efface définitivement le compte, les routines, les analyses et les conversations. C’est irréversible.
+          {t("account.delete.warning")}
         </Text>
         <ErrorText error={remove.error} />
         {/* Button has no destructive variant: same .btn geometry, in the low colour. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Supprimer définitivement"
+          accessibilityLabel={t("account.delete.confirm")}
           accessibilityState={{ busy: remove.isPending, disabled: remove.isPending }}
           disabled={remove.isPending}
           onPress={() => remove.mutate()}
@@ -27,10 +29,10 @@ export function DeleteSheet({ onClose }: { onClose: () => void }) {
         >
           {remove.isPending ? <ActivityIndicator className="text-on-ink" /> : null}
           <NativeText className="font-sans-semibold text-[17px] leading-[22px] text-on-ink">
-            Supprimer définitivement
+            {t("account.delete.confirm")}
           </NativeText>
         </Pressable>
-        <Button label="Annuler" variant="quiet" onPress={onClose} />
+        <Button label={t("account.delete.cancel")} variant="quiet" onPress={onClose} />
       </Sheet>
     </Modal>
   );

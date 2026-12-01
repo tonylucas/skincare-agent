@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal } from "react-native";
 
 import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
@@ -16,21 +17,22 @@ type ProfileSheetProps = { context: Profile; onClose: () => void };
 
 /** Edits the free-text skin profile, keeping what the user observes as it is. */
 export function ProfileSheet({ context, onClose }: ProfileSheetProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(() => splitCity(context.profile));
   const save = useSaveContext();
   const needsConsent = !useHealthConsent();
   const [consent, setConsent] = useState(false);
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Sheet title="Profil de peau" onClose={onClose}>
+      <Sheet title={t("account.profile.sheetTitle")} onClose={onClose}>
         <Text variant="callout" tone="ink2">
-          Chaque précision affine les conseils. Jamais de nom ni de coordonnées.
+          {t("account.profile.sheetIntro")}
         </Text>
         <ProfileFields value={draft} onChange={setDraft} />
         {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
         <ErrorText error={save.error} />
         <Button
-          label="Enregistrer"
+          label={t("account.profile.save")}
           disabled={needsConsent && !consent}
           loading={save.isPending}
           onPress={() =>

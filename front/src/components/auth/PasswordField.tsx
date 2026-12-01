@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, type TextInputProps } from "react-native";
 
 import { Field } from "@/components/Field";
@@ -8,8 +9,9 @@ type PasswordFieldProps = TextInputProps & { accessibilityLabel: string };
 
 /** A Field whose trailing eye shows or hides the password. */
 export function PasswordField(props: PasswordFieldProps) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
-  const label = visible ? "Masquer le mot de passe" : "Afficher le mot de passe";
+  const label = visible ? t("auth.password.hide") : t("auth.password.show");
   return (
     <Field
       secureTextEntry={!visible}

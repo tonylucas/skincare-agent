@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { Field } from "@/components/Field";
 import { FormLabel } from "@/components/FormLabel";
 
@@ -12,16 +14,18 @@ type ProfileFieldsProps = {
 };
 
 /** The skin profile, with the questions that make it useful, and the city on its own field. */
-export function ProfileFields({ value, onChange, label = "Profil de peau" }: ProfileFieldsProps) {
+export function ProfileFields({ value, onChange, label: customLabel }: ProfileFieldsProps) {
+  const { t } = useTranslation();
+  const label = customLabel ?? t("account.profileFields.label");
   return (
     <>
       <FormLabel
         label={label}
-        guide="Ton type de peau, ce qui la fait réagir (un produit, le soleil, le froid), une grossesse ou un allaitement en cours."
+        guide={t("account.profileFields.guide")}
       >
         <Field
           accessibilityLabel={label}
-          placeholder="Peau mixte, rougit au froid, ne supporte pas les parfums"
+          placeholder={t("account.profileFields.placeholder")}
           value={value.profile}
           onChangeText={(profile) => onChange({ ...value, profile })}
           multiline
@@ -29,10 +33,10 @@ export function ProfileFields({ value, onChange, label = "Profil de peau" }: Pro
           style={{ minHeight: 88, textAlignVertical: "top" }}
         />
       </FormLabel>
-      <FormLabel label="Ville ou région" hint="Le climat et le calcaire de l’eau jouent sur la peau.">
+      <FormLabel label={t("account.profileFields.cityLabel")} hint={t("account.profileFields.cityHint")}>
         <Field
-          accessibilityLabel="Ville ou région"
-          placeholder="Lyon"
+          accessibilityLabel={t("account.profileFields.cityLabel")}
+          placeholder={t("account.profileFields.cityPlaceholder")}
           value={value.city}
           onChangeText={(city) => onChange({ ...value, city })}
           maxLength={MAX_CITY}

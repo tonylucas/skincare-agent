@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { AccountRow } from "@/components/account/AccountRow";
 import { AccountSection } from "@/components/account/AccountSection";
@@ -23,6 +24,7 @@ import { supabase } from "@/lib/supabase";
 type OpenSheet = "profile" | "delete" | null;
 
 export default function Account() {
+  const { t } = useTranslation();
   const { session } = useSession();
   const context = useProfile();
   const anonymous = session?.user.is_anonymous;
@@ -37,77 +39,77 @@ export default function Account() {
 
   const onExport = () => {
     setExportError(null);
-    exportAccount().catch(() => setExportError(new Error("L’export a échoué. Réessaie.")));
+    exportAccount().catch(() => setExportError(new Error(t("errors.exportFailed"))));
   };
 
   return (
     <Screen
       header={
         <Header back>
-          <BackLink label="Ma peau" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+          <BackLink label={t("account.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
         </Header>
       }
       contentClassName="gap-[26px] pt-1 pb-8"
     >
-      <Text variant="title">Compte</Text>
+      <Text variant="title">{t("account.title")}</Text>
 
       {anonymous ? null : (
         <>
           <AccountSection
-            title="Aujourd’hui"
-            footnote="Remis à zéro chaque jour à minuit. Les crédits offerts servent une fois le quota atteint."
+            title={t("account.today.title")}
+            footnote={t("account.today.footnote")}
           >
-            <AccountRow label="Analyses" value={quotas.data ? analysesLabel(quotas.data.analyses) : "…"} />
-            <AccountRow label="Messages" value={quotas.data ? messagesLabel(quotas.data.chat_messages) : "…"} />
-            <AccountRow label="Crédits offerts" value={quotas.data ? creditsLabel(quotas.data) : "…"} />
+            <AccountRow label={t("account.today.analyses")} value={quotas.data ? analysesLabel(quotas.data.analyses) : "…"} />
+            <AccountRow label={t("account.today.messages")} value={quotas.data ? messagesLabel(quotas.data.chat_messages) : "…"} />
+            <AccountRow label={t("account.today.credits")} value={quotas.data ? creditsLabel(quotas.data) : "…"} />
           </AccountSection>
           <ErrorText error={quotas.error} />
         </>
       )}
 
       <AccountSection
-        title="Profil de peau · facultatif"
-        footnote="Chaque réponse affine les conseils. Jamais de nom ni de coordonnées."
+        title={t("account.profile.sectionTitle")}
+        footnote={t("account.profile.sectionFootnote")}
       >
         {/* One free-text field, not the mockup's four structured rows (âge, type, ville…). */}
         <AccountRow
-          label="Mon profil"
-          value={profile || "Non précisé"}
+          label={t("account.profile.row")}
+          value={profile || t("account.profile.unspecified")}
           valueLines={1}
           onPress={context.data ? () => setSheet("profile") : undefined}
         />
       </AccountSection>
 
       {anonymous ? null : (
-        <AccountSection title="Date de naissance">
-          <AccountRow label="Né(e)" value={born ? formatBirthDate(born) : "…"} />
+        <AccountSection title={t("account.birthDate.sectionTitle")}>
+          <AccountRow label={t("account.birthDate.born")} value={born ? formatBirthDate(born) : "…"} />
         </AccountSection>
       )}
 
-      <AccountSection title="Apparence">
+      <AccountSection title={t("account.theme.title")}>
         <ThemeChoice />
       </AccountSection>
 
-      <AccountSection title="Mes données">
-        <AccountRow label="Exporter mes données" onPress={onExport} />
-        <AccountRow label="Confidentialité" onPress={() => router.push("/privacy")} />
-        <AccountRow label="Mentions légales" onPress={() => router.push("/legal")} />
+      <AccountSection title={t("account.data.title")}>
+        <AccountRow label={t("account.data.export")} onPress={onExport} />
+        <AccountRow label={t("legal.privacy.title")} onPress={() => router.push("/privacy")} />
+        <AccountRow label={t("legal.legalNotice.title")} onPress={() => router.push("/legal")} />
       </AccountSection>
       <ErrorText error={exportError} />
 
       <AccountSection>
         {/* Signing out an anonymous session would lock its data away for good; with no account yet, nothing to delete. */}
         {anonymous ? (
-          <AccountRow label="Créer mon compte" onPress={() => router.push("/link-account")} />
+          <AccountRow label={t("account.createAccount")} onPress={() => router.push("/link-account")} />
         ) : (
-          <AccountRow label="Se déconnecter" onPress={() => supabase.auth.signOut()} />
+          <AccountRow label={t("account.signOut")} onPress={() => supabase.auth.signOut()} />
         )}
-        {anonymous ? null : <AccountRow label="Supprimer mon compte" danger onPress={() => setSheet("delete")} />}
+        {anonymous ? null : <AccountRow label={t("account.delete.row")} danger onPress={() => setSheet("delete")} />}
       </AccountSection>
 
       {email || anonymous ? (
         <Text variant="cap" className="text-center">
-          {email ? `Connexion : ${maskEmail(email)}` : "Sans compte : tes données ne s’ouvrent que depuis cet appareil."}
+          {email ? t("account.signedInAs", { email: maskEmail(email) }) : t("account.anonymousNote")}
         </Text>
       ) : null}
 

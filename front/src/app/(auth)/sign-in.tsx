@@ -2,6 +2,7 @@ import { isAuthError } from "@supabase/supabase-js";
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text as NativeText, View } from "react-native";
 
 import { authErrorMessage } from "@/components/auth/authText";
@@ -20,11 +21,12 @@ import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
 const LEGAL_LINKS = [
-  { label: "Confidentialité", href: "/privacy" },
-  { label: "Mentions légales", href: "/legal" },
+  { labelKey: "legal.privacy.title", href: "/privacy" },
+  { labelKey: "legal.legalNotice.title", href: "/legal" },
 ] as const;
 
 export default function SignIn() {
+  const { t } = useTranslation();
   const { session } = useSession();
   const anonymous = session?.user.is_anonymous;
   // Kept before the sign-in replaces it: its entries join the account (takeOver).
@@ -59,7 +61,7 @@ export default function SignIn() {
       header={
         anonymous ? (
           <Header back>
-            <BackLink label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+            <BackLink label={t("auth.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
           </Header>
         ) : (
           <Header />
@@ -69,42 +71,42 @@ export default function SignIn() {
       footer={
         <>
           <Button
-            label="Me connecter"
+            label={t("auth.signIn.submit")}
             disabled={!email.trim() || !password}
             loading={signIn.isPending}
             onPress={() => signIn.mutate()}
           />
           {anonymous ? (
-            <Button variant="quiet" label="Créer un compte" onPress={() => router.replace("/link-account")} />
+            <Button variant="quiet" label={t("auth.signIn.createAccount")} onPress={() => router.replace("/link-account")} />
           ) : null}
           <View className="flex-row justify-center gap-4">
             {LEGAL_LINKS.map((link) => (
               <Pressable
-                key={link.label}
+                key={link.href}
                 accessibilityRole="link"
                 onPress={() => router.push(link.href)}
                 className="min-h-11 justify-center active:opacity-60"
               >
-                <NativeText className="font-sans-semibold text-[15px] text-accent">{link.label}</NativeText>
+                <NativeText className="font-sans-semibold text-[15px] text-accent">{t(link.labelKey)}</NativeText>
               </Pressable>
             ))}
           </View>
         </>
       }
     >
-      <Text variant="display">Content de te revoir.</Text>
-      <Text tone="ink2">Connecte-toi avec ton e-mail et ton mot de passe.</Text>
+      <Text variant="display">{t("auth.signIn.title")}</Text>
+      <Text tone="ink2">{t("auth.signIn.intro")}</Text>
       {anonymous ? (
         <Text variant="cap">
-          Les produits saisis sans compte s’ajoutent aux tiens. Ta routine et ton profil ne sont pas remplacés.
+          {t("auth.signIn.guestMerge")}
         </Text>
       ) : null}
-      <FormLabel label="E-mail">
+      <FormLabel label={t("auth.emailLabel")}>
         <Field
-          accessibilityLabel="E-mail"
+          accessibilityLabel={t("auth.emailLabel")}
           value={email}
           onChangeText={setEmail}
-          placeholder="ton@adresse.fr"
+          placeholder={t("auth.emailPlaceholder")}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -112,9 +114,9 @@ export default function SignIn() {
           textContentType="emailAddress"
         />
       </FormLabel>
-      <FormLabel label="Mot de passe">
+      <FormLabel label={t("auth.passwordLabel")}>
         <PasswordField
-          accessibilityLabel="Mot de passe"
+          accessibilityLabel={t("auth.passwordLabel")}
           value={password}
           onChangeText={setPassword}
           autoComplete="current-password"
