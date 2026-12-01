@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { View } from "react-native";
 
+import { useTranslation } from "react-i18next";
+
 import { ApiError } from "@/api/errors";
 import { Button } from "@/components/Button";
 import { Halo } from "@/components/Halo";
@@ -9,6 +11,7 @@ import type { IconName } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
+import i18n from "@/i18n";
 import { supabase } from "@/lib/supabase";
 
 type Action = "retry" | "retryNow" | "home" | "chat" | "signIn";
@@ -28,56 +31,52 @@ function stateFor(error: Error, limit: number | undefined): State {
     case 0:
       return {
         icon: "info",
-        title: "Tu es hors ligne.",
-        lines: [error.message, "Analyses et chat reprennent avec le réseau."],
+        title: i18n.t("analysis.error.offlineTitle"),
+        lines: [error.message, i18n.t("analysis.error.offlineLine")],
         actions: ["retry", "home"],
       };
     case 401:
-      return { icon: "info", title: "Ta session a expiré.", lines: [error.message], actions: ["signIn"] };
+      return { icon: "info", title: i18n.t("analysis.error.sessionExpiredTitle"), lines: [error.message], actions: ["signIn"] };
     case 429:
       if (code === "rate_limited")
-        return { icon: "info", title: "Trop de requêtes d’un coup.", lines: [error.message], actions: ["retry", "home"] };
+        return {
+          icon: "info",
+          title: i18n.t("analysis.error.rateLimitedTitle"),
+          lines: [error.message],
+          actions: ["retry", "home"],
+        };
       return {
         icon: "history",
-        title: limit ? `Tu as utilisé tes ${limit} analyses du jour.` : "Tu as utilisé tes analyses du jour.",
-        lines: ["La prochaine sera possible demain, dès minuit."],
+        title: limit ? i18n.t("analysis.error.quotaTitleWithLimit", { limit }) : i18n.t("analysis.error.quotaTitle"),
+        lines: [i18n.t("analysis.error.quotaLine")],
         actions: ["home", "chat"],
       };
     case 503:
       return code === "service_busy"
         ? {
             icon: "info",
-            title: "Le service gratuit est très demandé aujourd’hui.",
-            lines: ["Ce n’est pas lié à ton usage : tes analyses restantes sont intactes."],
+            title: i18n.t("analysis.error.busyTitle"),
+            lines: [i18n.t("analysis.error.busyLine")],
             actions: ["retryNow", "home"],
           }
         : {
             icon: "info",
-            title: "Les analyses et le chat sont en pause.",
-            lines: [
-              "Ta routine reste consultable et modifiable. Tout reprendra sans que tu aies à refaire quoi que ce soit.",
-            ],
+            title: i18n.t("analysis.error.pausedTitle"),
+            lines: [i18n.t("analysis.error.pausedLine")],
             actions: ["home"],
           };
     case 422:
-      return { icon: "info", title: "Pas encore possible.", lines: [error.message], actions: ["home"] };
+      return { icon: "info", title: i18n.t("analysis.error.notYetTitle"), lines: [error.message], actions: ["home"] };
     default:
-      return { icon: "retry", title: "L’analyse n’a pas abouti.", lines: [error.message], actions: ["retry", "home"] };
+      return { icon: "retry", title: i18n.t("analysis.error.failedTitle"), lines: [error.message], actions: ["retry", "home"] };
   }
 }
-
-const LABELS: Record<Action, string> = {
-  retry: "Relancer l’analyse",
-  retryNow: "Réessayer maintenant",
-  home: "Revenir à l’accueil",
-  chat: "Poser plutôt une question",
-  signIn: "Se reconnecter",
-};
 
 type AnalysisErrorProps = { error: Error; meta: string; onRetry: () => void };
 
 /** A failed POST /analyses, by HTTP status (Etat-analyse-echouee, quota, suspendu, hors ligne). */
 export function AnalysisError({ error, meta, onRetry }: AnalysisErrorProps) {
+  const { t } = useTranslation();
   const quotas = useAccountQuotas();
   const state = stateFor(error, quotas.data?.analyses.limit);
   const run: Record<Action, () => void> = {
@@ -100,7 +99,7 @@ export function AnalysisError({ error, meta, onRetry }: AnalysisErrorProps) {
         action ? (
           <Button
             key={action}
-            label={LABELS[action]}
+            label={t(`analysis.error.actions.${action}`)}
             icon={i === 0 && action === "retry" ? "retry" : undefined}
             variant={i === 0 ? "primary" : "quiet"}
             onPress={run[action]}

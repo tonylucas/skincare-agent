@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { api } from "@/api/client";
 import { ApiError, unwrap } from "@/api/errors";
 import type { AnalysisJob } from "@/api/types";
+import i18n from "@/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { useSession } from "@/lib/session";
 
@@ -54,8 +55,8 @@ export function useStartAnalysis() {
 
 /** The waiting and error screens' caption: what is analysed, on which routine version. */
 export function runMeta(kind: AnalysisKind, version: number | undefined): string {
-  const v = version ? ` V${version}` : "";
-  return kind === "review" ? `Évaluation de ta routine${v}` : `Analyse de tes symptômes, routine${v}`;
+  if (kind === "review") return version ? i18n.t("analysis.meta.reviewVersion", { version }) : i18n.t("analysis.meta.review");
+  return version ? i18n.t("analysis.meta.symptomsVersion", { version }) : i18n.t("analysis.meta.symptoms");
 }
 
 /** The last refused start (quota, pause, offline…), for /analysis without a job; null after a reload. */

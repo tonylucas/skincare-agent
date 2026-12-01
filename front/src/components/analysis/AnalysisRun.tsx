@@ -1,6 +1,7 @@
 import { Redirect, router, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import { AnalysisError } from "@/components/analysis/AnalysisError";
 import { AnalysisLoading } from "@/components/analysis/AnalysisLoading";
@@ -17,6 +18,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 /** A run followed through its job: state comes from the database, so a reload resumes it. */
 export function AnalysisRun({ id }: { id: string }) {
+  const { t } = useTranslation();
   const latest = useLatestJob();
   const { versions, queries } = useRoutineState();
   const navigation = useNavigation();
@@ -44,7 +46,7 @@ export function AnalysisRun({ id }: { id: string }) {
   }
   // A failed poll keeps the last job: only an error with nothing to show replaces it.
   if (latest.error && !latest.data) {
-    return <AnalysisError error={latest.error} meta="Analyse" onRetry={() => latest.refetch()} />;
+    return <AnalysisError error={latest.error} meta={t("analysis.meta.analysis")} onRetry={() => latest.refetch()} />;
   }
   // Not the latest job any more (or never this account's): Ma peau shows the current state.
   if (!job || status === "done" || status === "abandoned") return <Redirect href="/" />;
@@ -53,14 +55,14 @@ export function AnalysisRun({ id }: { id: string }) {
   if (status === "failed" && job.refusal === "medical_sign") return <AnalysisMedical job={job} />;
   if (status === "failed" && job.refusal === "off_topic") return <AnalysisOffTopic job={job} />;
   if (status === "failed") {
-    const error = new Error(job.error ?? "Réessaie dans un instant.");
+    const error = new Error(job.error ?? t("analysis.retryLater"));
     return <AnalysisError error={error} meta={meta} onRetry={() => launch(job.kind, job.kind === "review" ? job.routine_version : undefined)} />;
   }
-  if (status === "paused") return <AnalysisPaused job={job} meta={trial ? "Essai comparé à ta routine actuelle" : meta} />;
+  if (status === "paused") return <AnalysisPaused job={job} meta={trial ? t("analysis.trialCompared") : meta} />;
   return (
     <AnalysisWaiting
       kind={job.kind}
-      meta={trial ? "Essai comparé à ta routine actuelle" : meta}
+      meta={trial ? t("analysis.trialCompared") : meta}
       trial={trial}
       stage={job.stage}
       productsDone={job.products_done}

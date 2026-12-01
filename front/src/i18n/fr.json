@@ -573,5 +573,331 @@
       "title": "Ajouter à mes produits",
       "hint": "Il ne rejoint aucune routine. Tu pourras l’ajouter à ta routine ou à un essai quand tu voudras."
     }
+  },
+  "analysis": {
+    "loading": "Chargement de l’analyse",
+    "loadJobFailed": "L’état de ton analyse n’a pas pu être chargé. Réessaie.",
+    "retryLater": "Réessaie dans un instant.",
+    "mySkin": "Ma peau",
+    "collapse": "Réduire",
+    "editSymptoms": "Modifier mes symptômes",
+    "backHome": "Retour à l’accueil",
+    "trialCompared": "Essai comparé à ta routine actuelle",
+    "meta": {
+      "analysis": "Analyse",
+      "demo": "Routine d’exemple",
+      "review": "Évaluation de ta routine",
+      "reviewVersion": "Évaluation de ta routine V{{version}}",
+      "symptoms": "Analyse de tes symptômes, routine",
+      "symptomsVersion": "Analyse de tes symptômes, routine V{{version}}"
+    },
+    "steps": {
+      "research": "Recherche des produits",
+      "compareRoutine": "Comparaison avec ta routine actuelle",
+      "compareSymptoms": "Comparaison avec tes symptômes",
+      "remainingChanges": "Ce qu’il reste à changer",
+      "changes": "Ce qu’il faut changer",
+      "sheets_one": "{{count}} fiche sur {{total}}",
+      "sheets_other": "{{count}} fiches sur {{total}}",
+      "sheetsToSpecify_one": "{{count}} fiche sur {{total}}, {{pending}} à préciser",
+      "sheetsToSpecify_other": "{{count}} fiches sur {{total}}, {{pending}} à préciser"
+    },
+    "waiting": {
+      "title": "On lit tes produits un par un.",
+      "trialFootnote": "Environ une minute. Reste sur cet écran : tu choisiras ensuite d’adopter cet essai ou de l’abandonner.",
+      "footnote": "Environ une minute. Tu peux quitter l’écran : le résultat sera enregistré dans Ma peau.",
+      "background": "Continuer en arrière-plan"
+    },
+    "error": {
+      "offlineTitle": "Tu es hors ligne.",
+      "offlineLine": "Analyses et chat reprennent avec le réseau.",
+      "sessionExpiredTitle": "Ta session a expiré.",
+      "rateLimitedTitle": "Trop de requêtes d’un coup.",
+      "quotaTitle": "Tu as utilisé tes analyses du jour.",
+      "quotaTitleWithLimit": "Tu as utilisé tes {{limit}} analyses du jour.",
+      "quotaLine": "La prochaine sera possible demain, dès minuit.",
+      "busyTitle": "Le service gratuit est très demandé aujourd’hui.",
+      "busyLine": "Ce n’est pas lié à ton usage : tes analyses restantes sont intactes.",
+      "pausedTitle": "Les analyses et le chat sont en pause.",
+      "pausedLine": "Ta routine reste consultable et modifiable. Tout reprendra sans que tu aies à refaire quoi que ce soit.",
+      "notYetTitle": "Pas encore possible.",
+      "failedTitle": "L’analyse n’a pas abouti.",
+      "actions": {
+        "retry": "Relancer l’analyse",
+        "retryNow": "Réessayer maintenant",
+        "home": "Revenir à l’accueil",
+        "chat": "Poser plutôt une question",
+        "signIn": "Se reconnecter"
+      }
+    },
+    "medical": {
+      "title": "Ça, c’est à montrer à un médecin.",
+      "explanation": "Une routine de soin ne l’explique pas, et une note n’aurait pas de sens ici.",
+      "doctor": "Ton médecin traitant ou un dermatologue saura te dire ce qu’il en est. Tu peux relancer une analyse pour le reste de ta peau.",
+      "notCounted": "Cette analyse ne t’a pas été décomptée."
+    },
+    "offTopic": {
+      "title": "Je ne peux analyser que ta peau.",
+      "body": "Décris ce que tu observes sur ta peau (rougeurs, boutons, tiraillements…) pour que je le relie à ta routine. Cette analyse a été décomptée."
+    },
+    "paused": {
+      "footnote": "Pas de crédit en plus. Si tu quittes cet écran, l’analyse est abandonnée.",
+      "finishWithout": "Finir l’analyse sans eux",
+      "resume": "Reprendre l’analyse",
+      "stillNotFoundTitle": "Toujours introuvables.",
+      "stillNotFoundBody": "On les a cherchés trois fois, sans résultat. L’analyse se termine sans eux : ils sont retirés de ta routine, tu pourras les rajouter avec le nom écrit sur le flacon et relancer une analyse.",
+      "title": "Quelques produits à préciser.",
+      "lastTry": "Dernier essai : recopie le nom exact écrit sur le flacon, ou retire le produit.",
+      "writeFullName": "Écris leur nom complet : sans eux, l’analyse serait moins juste.",
+      "why": {
+        "ambigu": "Plusieurs produits portent ce nom.",
+        "introuvable": "On n’a pas trouvé ce produit."
+      },
+      "productName": "« {{name}} »",
+      "notFoundLabel": "{{name}}, introuvable",
+      "removedLabel": "{{name}}, retiré de ta routine",
+      "removed": "Retiré de ta routine.",
+      "undoRemoveLabel": "Annuler le retrait de « {{name}} »",
+      "undo": "Annuler",
+      "toSpecifyLabel": "Produit à préciser : {{name}}",
+      "removeLabel": "Retirer « {{name}} » de ta routine",
+      "fullName": "Nom complet",
+      "fullNameLabel": "Nom complet de {{name}}",
+      "fullNamePlaceholder": "Ex. : marque et nom du flacon",
+      "abandonTitle": "Abandonner l’analyse ?",
+      "abandonBody": "Le crédit utilisé ne sera pas rendu.",
+      "keepSpecifying": "Continuer à préciser",
+      "abandon": "Abandonner"
+    },
+    "stored": {
+      "unavailable": "Analyse indisponible.",
+      "notFound": "Analyse introuvable.",
+      "notFoundBody": "Elle ne figure pas dans tes données. Reviens à Ma peau pour retrouver tes analyses."
+    },
+    "result": {
+      "example": "Exemple",
+      "allVersions": "Toutes tes versions",
+      "addMyProducts": "Ajouter mes produits",
+      "askQuestion": "Poser une question",
+      "demoNote": "Une routine fictive, analysée pour l’exemple : rien n’est enregistré. Ajoute tes produits pour l’analyse de ta propre peau."
+    },
+    "likelihood": {
+      "probable": "Probable",
+      "possible": "Possible"
+    },
+    "comparison": {
+      "improves": "Ce que ça améliore",
+      "remainingChanges": "Ce qui reste à changer",
+      "disclaimer": "Conseils cosmétiques, pas un avis médical."
+    },
+    "symptoms": {
+      "changes": "Ce qu’il faut changer",
+      "disclaimer": "Conseils cosmétiques, pas un avis médical. Une lésion qui change, saigne ou fait mal se montre à un médecin.",
+      "tapForWhy": "Touche un conseil pour savoir pourquoi.",
+      "details": "Détails de l’analyse",
+      "detailsCauses": "ce qui l’explique",
+      "detailsProducts_one": "tes {{count}} produit",
+      "detailsProducts_other": "tes {{count}} produits",
+      "causes": "Ce qui l’explique",
+      "products": "Tes produits",
+      "keyIngredients": "Ingrédients clés",
+      "warnings": "Points de vigilance",
+      "fact": "{{label}} : "
+    },
+    "trialActions": {
+      "adopt": "Adopter",
+      "abandon": "Abandonner l’essai"
+    },
+    "demo": {
+      "symptoms": "Pores dilatés, quelques boutons sur le menton, des marques résiduelles qui mettent longtemps à partir.",
+      "profile": "Peau mixte à tendance acnéique, légèrement sensible, pores dilatés et marques résiduelles.",
+      "routineText": [
+        "Matin : CeraVe Gel Moussant Nettoyant, The Ordinary Acide Glycolique 7 % Tonique Exfoliant, Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante, The Ordinary Niacinamide 10 % + Zinc 1 %.",
+        "Soir : La Roche-Posay Effaclar Gel Purifiant, CeraVe Crème Hydratante Visage, Geek & Gorgeous A-Game 10, La Roche-Posay Effaclar Duo+M."
+      ],
+      "level": "À revoir",
+      "headline": "De bons actifs, mais trop d’exfoliants et aucune protection solaire.",
+      "summary": "Ta routine cible bien les boutons et les pores. Mais AHA, BHA et rétinal tous les jours, sans écran solaire le matin, irritent une peau sensible et foncent les marques au lieu de les estomper.",
+      "adjustments": [
+        {
+          "when": "Tous les matins",
+          "change": "Termine par une crème solaire SPF 50, même par temps couvert.",
+          "reason": "AHA, BHA et rétinal rendent la peau sensible au soleil : sans protection, les marques résiduelles foncent."
+        },
+        {
+          "when": "Tous les matins",
+          "change": "Retire l’acide glycolique et le BHA du matin.",
+          "reason": "Deux acides chaque matin plus un rétinal le soir, c’est trop pour une peau qui rougit facilement."
+        },
+        {
+          "when": "Mardi et vendredi soir",
+          "change": "Passe le BHA ces soirs-là, à la place du rétinal.",
+          "reason": "Le BHA désencombre les pores sans se cumuler au rétinal, qui garde les cinq autres soirs."
+        },
+        {
+          "when": "Tous les soirs",
+          "change": "Applique la crème CeraVe après le rétinal, pas avant.",
+          "reason": "Posée avant, elle amortit le rétinal ; garde cet ordre seulement les premières semaines s’il pique."
+        }
+      ],
+      "causes": [
+        {
+          "label": "AHA et BHA le matin, rétinal le soir",
+          "detail": "Trois exfoliants chaque jour affinent la barrière cutanée : la peau réagit par des rougeurs et des boutons."
+        },
+        {
+          "label": "Aucune protection solaire le matin",
+          "detail": "Les UV entretiennent la pigmentation des anciens boutons, encore plus sur une peau exfoliée."
+        },
+        {
+          "label": "Niacinamide en double avec Effaclar Duo+M",
+          "detail": "Le sérum à 10 % s’ajoute à celle de la crème : une dose qui peut picoter sur peau sensible."
+        }
+      ],
+      "products": [
+        {
+          "name": "CeraVe Gel Moussant Nettoyant",
+          "keyIngredients": [
+            "Céramides",
+            "Niacinamide",
+            "Acide hyaluronique"
+          ],
+          "notes": "Nettoyant doux pour peau mixte à grasse, sans savon. Bien adapté au matin."
+        },
+        {
+          "name": "The Ordinary Acide Glycolique 7 % Tonique Exfoliant",
+          "keyIngredients": [
+            "Acide glycolique 7 %",
+            "Aloe vera"
+          ],
+          "notes": "AHA qui lisse le grain de peau et estompe les marques. Photosensibilisant, plutôt le soir."
+        },
+        {
+          "name": "Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante",
+          "keyIngredients": [
+            "Acide salicylique 2 %",
+            "Thé vert"
+          ],
+          "notes": "BHA qui pénètre dans les pores : efficace sur les points noirs, à doser sur peau sensible."
+        },
+        {
+          "name": "The Ordinary Niacinamide 10 % + Zinc 1 %",
+          "keyIngredients": [
+            "Niacinamide 10 %",
+            "Zinc PCA 1 %"
+          ],
+          "notes": "Régule le sébum et resserre l’aspect des pores. Concentré : peut picoter au début."
+        },
+        {
+          "name": "La Roche-Posay Effaclar Gel Purifiant",
+          "keyIngredients": [
+            "Zinc PCA",
+            "Eau thermale"
+          ],
+          "notes": "Nettoyant moussant pour peau grasse à imperfections. Doux, ne décape pas."
+        },
+        {
+          "name": "CeraVe Crème Hydratante Visage",
+          "keyIngredients": [
+            "Céramides",
+            "Acide hyaluronique",
+            "Niacinamide"
+          ],
+          "notes": "Hydratante légère qui répare la barrière cutanée. Non comédogène."
+        },
+        {
+          "name": "Geek & Gorgeous A-Game 10",
+          "keyIngredients": [
+            "Rétinal 0,1 %"
+          ],
+          "notes": "Rétinoïde plus rapide que le rétinol, sur les boutons comme sur les marques. Le soir seulement."
+        },
+        {
+          "name": "La Roche-Posay Effaclar Duo+M",
+          "keyIngredients": [
+            "Niacinamide",
+            "Acide salicylique",
+            "LHA",
+            "Zinc PCA"
+          ],
+          "notes": "Soin anti-imperfections qui exfolie aussi : s’ajoute au rétinal du même soir."
+        }
+      ]
+    }
+  },
+  "trial": {
+    "loading": "Chargement de l’essai",
+    "badge": "Essai",
+    "back": "Routine",
+    "unchangedHint": "Change au moins un produit ou son ordre pour le comparer à ta routine.",
+    "compare": "Comparer",
+    "note": "Essai — ta routine actuelle ne change pas",
+    "editHint": "Touche un produit pour le retirer de l’essai, glisse la poignée pour changer l’ordre.",
+    "quit": {
+      "title": "Quitter l’essai ?",
+      "body": "Tes changements dans cet essai ne seront pas gardés. Ta routine actuelle ne change pas.",
+      "stay": "Continuer l’essai",
+      "leave": "Quitter sans garder"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "loading": "Chargement",
+    "goToMySkin": "Aller à Ma peau",
+    "labels": {
+      "inputPlaceholder": "Ta question",
+      "dictate": "Dicter",
+      "cancelDictation": "Annuler",
+      "finishDictation": "Terminer",
+      "addFile": "Ajouter une photo ou un fichier",
+      "tools": "Outils",
+      "copyCode": "Copier",
+      "codeCopied": "Copié",
+      "copyAnswer": "Copier la réponse",
+      "helpful": "Réponse utile",
+      "notHelpful": "Réponse pas utile",
+      "readAloud": "Lire à voix haute",
+      "regenerate": "Régénérer",
+      "copyQuestion": "Copier la question",
+      "editQuestion": "Modifier",
+      "welcome": "Pose ta question sur ta routine : le chat répond d’après ton analyse."
+    },
+    "openers": {
+      "whereToStart": "Par où je commence ?",
+      "inSummer": "Et en été ?"
+    },
+    "stopAnswer": "Arrêter la réponse",
+    "send": "Envoyer",
+    "searching": "Je cherche, un instant…",
+    "fullProductName": "Le nom complet du produit",
+    "scrollToBottom": "Aller en bas",
+    "errors": {
+      "failed": "La réponse a échoué. Réessaie dans un instant.",
+      "unreachable": "Le chat est injoignable. Réessaie dans un instant.",
+      "oneAtATime": "Une question à la fois : attends la fin de la réponse."
+    },
+    "empty": {
+      "title": "Lance d’abord une analyse.",
+      "body": "Le chat s’appuie sur les conclusions d’une analyse de ta routine. Lance-la depuis Ma peau, puis reviens poser tes questions ici."
+    },
+    "picker": {
+      "chip": "Analyse du {{date}}",
+      "chipLabel": "Analyse du {{date}}, routine V{{version}}. Changer d’analyse",
+      "title": "Discuter de quelle analyse ?",
+      "optionLabel": "Analyse du {{date}}, routine V{{version}}",
+      "routine": "Routine V{{version}}"
+    },
+    "tools": {
+      "seeking": "Je cherche la fiche de ce produit…",
+      "owned": "dans Mes produits, hors routine",
+      "add": "Ajouter",
+      "addLabel": "Ajouter {{name}} à ma routine",
+      "noCommercialLink": "Choisis d’après ta peau et ta routine, sans lien commercial.",
+      "sheetRead": "Fiche lue : {{name}}",
+      "nameTooVague": "Nom trop vague : {{name}}",
+      "sheetNotFound": "Fiche introuvable : {{name}}",
+      "webSearchQuery": "Recherche sur Internet : « {{query}} »",
+      "webSearch": "Recherche sur Internet"
+    }
   }
 }

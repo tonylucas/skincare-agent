@@ -10,6 +10,8 @@ import {
 } from "@copilotkit/react-core/v2";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -31,32 +33,34 @@ import { supabase } from "@/lib/supabase";
 // The chat is CopilotKit's web components (CopilotChat): the one web-only screen of the
 // app; @copilotkit/react-native is its native counterpart if the app ever ships to stores.
 
-const LABELS: Partial<CopilotChatLabels> = {
-  chatInputPlaceholder: "Ta question",
-  chatInputToolbarStartTranscribeButtonLabel: "Dicter",
-  chatInputToolbarCancelTranscribeButtonLabel: "Annuler",
-  chatInputToolbarFinishTranscribeButtonLabel: "Terminer",
-  chatInputToolbarAddButtonLabel: "Ajouter une photo ou un fichier",
-  chatInputToolbarToolsButtonLabel: "Outils",
-  assistantMessageToolbarCopyCodeLabel: "Copier",
-  assistantMessageToolbarCopyCodeCopiedLabel: "Copié",
-  assistantMessageToolbarCopyMessageLabel: "Copier la réponse",
-  assistantMessageToolbarThumbsUpLabel: "Réponse utile",
-  assistantMessageToolbarThumbsDownLabel: "Réponse pas utile",
-  assistantMessageToolbarReadAloudLabel: "Lire à voix haute",
-  assistantMessageToolbarRegenerateLabel: "Régénérer",
-  userMessageToolbarCopyMessageLabel: "Copier la question",
-  userMessageToolbarEditMessageLabel: "Modifier",
+// CopilotChat's labels, in the app's language.
+const chatLabels = (t: TFunction): Partial<CopilotChatLabels> => ({
+  chatInputPlaceholder: t("chat.labels.inputPlaceholder"),
+  chatInputToolbarStartTranscribeButtonLabel: t("chat.labels.dictate"),
+  chatInputToolbarCancelTranscribeButtonLabel: t("chat.labels.cancelDictation"),
+  chatInputToolbarFinishTranscribeButtonLabel: t("chat.labels.finishDictation"),
+  chatInputToolbarAddButtonLabel: t("chat.labels.addFile"),
+  chatInputToolbarToolsButtonLabel: t("chat.labels.tools"),
+  assistantMessageToolbarCopyCodeLabel: t("chat.labels.copyCode"),
+  assistantMessageToolbarCopyCodeCopiedLabel: t("chat.labels.codeCopied"),
+  assistantMessageToolbarCopyMessageLabel: t("chat.labels.copyAnswer"),
+  assistantMessageToolbarThumbsUpLabel: t("chat.labels.helpful"),
+  assistantMessageToolbarThumbsDownLabel: t("chat.labels.notHelpful"),
+  assistantMessageToolbarReadAloudLabel: t("chat.labels.readAloud"),
+  assistantMessageToolbarRegenerateLabel: t("chat.labels.regenerate"),
+  userMessageToolbarCopyMessageLabel: t("chat.labels.copyQuestion"),
+  userMessageToolbarEditMessageLabel: t("chat.labels.editQuestion"),
   chatDisclaimerText: "",
-  welcomeMessageText: "Pose ta question sur ta routine : le chat répond d’après ton analyse.",
-};
+  welcomeMessageText: t("chat.labels.welcome"),
+});
 
 // ponytail: fixed openers for a new thread (the mockup's "Pourquoi les céramides ?" is
 // sample data); generate them with the analysis if wanted.
-const OPENERS = ["Par où je commence ?", "Et en été ?"].map((q) => ({
-  title: q,
-  message: q,
-}));
+const openers = (t: TFunction) =>
+  [t("chat.openers.whereToStart"), t("chat.openers.inSummer")].map((q) => ({
+    title: q,
+    message: q,
+  }));
 
 // The server owns the request, the rules (Langfuse prompt skincare/chat-suggestions) and
 // the conversation (the thread named by the `chatThread` property): this text is not used.
@@ -82,6 +86,10 @@ const lastMessageOnly = <T,>(messages: T[]) => messages.slice(-1);
 const Nothing = () => null;
 
 function ChatPanel({ threadId }: { threadId: string }) {
+  const { t } = useTranslation();
+  // Rebuilt on a language change only: CopilotChat and the suggestions get stable objects.
+  const labels = useMemo(() => chatLabels(t), [t]);
+  const openerSuggestions = useMemo(() => openers(t), [t]);
   const [error, setError] = useState<string | null>(null);
   // A new thread starts without the previous one's error.
   const [errorThread, setErrorThread] = useState(threadId);
@@ -103,7 +111,7 @@ function ChatPanel({ threadId }: { threadId: string }) {
     setStops((n) => n + 1);
   };
   useChatTools();
-  useConfigureSuggestions({ suggestions: OPENERS, available: "before-first-message", consumerAgentId: "chat" });
+  useConfigureSuggestions({ suggestions: openerSuggestions, available: "before-first-message", consumerAgentId: "chat" });
   useConfigureSuggestions(SUGGESTIONS);
 
   return (
@@ -120,24 +128,24 @@ function ChatPanel({ threadId }: { threadId: string }) {
             agentId="chat"
             onStop={stop}
             threadId={threadId}
-            labels={LABELS}
+            labels={labels}
             className="h-full"
             // CopilotChat's own input, with the mockup's wait placeholder and no attachment menu.
             input={{
               addMenuButton: Nothing,
-              sendButton: { "aria-label": agent.isRunning ? "Arrêter la réponse" : "Envoyer" },
+              sendButton: { "aria-label": agent.isRunning ? t("chat.stopAnswer") : t("chat.send") },
               textArea: {
                 maxLength: 2000,
-                "aria-label": "Ta question",
+                "aria-label": t("chat.labels.inputPlaceholder"),
                 // RC-6: after a vague product name, the field asks for the full one.
                 placeholder: agent.isRunning
-                  ? "Je cherche, un instant…"
+                  ? t("chat.searching")
                   : asksFullName(agent.messages)
-                    ? "Le nom complet du produit"
+                    ? t("chat.fullProductName")
                     : undefined,
               },
             }}
-            scrollView={{ scrollToBottomButton: { "aria-label": "Aller en bas" } }}
+            scrollView={{ scrollToBottomButton: { "aria-label": t("chat.scrollToBottom") } }}
             disclaimer={Nothing}
             messageView={{
               userMessage: { messageRenderer: "chat-me" },
@@ -155,6 +163,7 @@ function ChatPanel({ threadId }: { threadId: string }) {
 }
 
 export default function Chat() {
+  const { t } = useTranslation();
   const routine = useRoutineState();
   const { analyses } = routine.queries;
   const userId = useSession().session?.user.id;
@@ -177,7 +186,7 @@ export default function Chat() {
 
   const header = (
     <Header right={thread ? <AnalysisPicker threads={threads} selected={thread} onSelect={setPicked} /> : null}>
-      <Text variant="title">Chat</Text>
+      <Text variant="title">{t("chat.title")}</Text>
     </Header>
   );
 
@@ -188,12 +197,12 @@ export default function Chat() {
         header={header}
         footer={
           analyses.data ? (
-            <Button label="Aller à Ma peau" icon="skin" onPress={() => router.navigate("/")} />
+            <Button label={t("chat.goToMySkin")} icon="skin" onPress={() => router.navigate("/")} />
           ) : undefined
         }
       >
         {analyses.isPending ? (
-          <ActivityIndicator className="mt-10 text-ink2" accessibilityLabel="Chargement" />
+          <ActivityIndicator className="mt-10 text-ink2" accessibilityLabel={t("chat.loading")} />
         ) : analyses.error ? (
           <View className="pt-4">
             <Note>{analyses.error.message}</Note>

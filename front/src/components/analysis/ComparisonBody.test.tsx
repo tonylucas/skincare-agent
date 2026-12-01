@@ -4,15 +4,17 @@ import type { StoredAnalysis } from "@/api/types";
 import { Verdict } from "@/components/Verdict";
 
 import { ComparisonBody } from "./ComparisonBody";
-import { DEMO_ANALYSIS } from "./demoAnalysis";
+import { demoAnalysis } from "./demoAnalysis";
 
 // Lucide ships ESM that jest does not transform.
 jest.mock("@/components/Icon", () => ({ Icon: () => null }));
 // Reanimated needs its native worklets runtime.
 jest.mock("@/components/ScoreStrip", () => ({ ScoreStrip: () => null }));
 
+const DEMO = demoAnalysis();
+
 const trial: StoredAnalysis = {
-  ...DEMO_ANALYSIS,
+  ...DEMO,
   kind: "review",
   score: 7,
   level: "À ajuster",

@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { AnalysisJob } from "@/api/types";
@@ -18,35 +19,33 @@ export const editObserved = () => router.replace({ pathname: "/", params: { obse
  * job's error is the model's sentence on what the person described ("Tu décris…").
  */
 export function AnalysisMedical({ job }: { job: AnalysisJob }) {
+  const { t } = useTranslation();
   return (
     <Screen
       header={
         <Header back>
-          <BackLink label="Ma peau" onPress={() => router.replace("/")} />
+          <BackLink label={t("analysis.mySkin")} onPress={() => router.replace("/")} />
         </Header>
       }
       contentClassName="gap-5 pt-10"
       footer={
         <>
-          <Button label="Modifier mes symptômes" onPress={editObserved} />
-          <Button label="Retour à l’accueil" variant="quiet" onPress={() => router.replace("/")} />
+          <Button label={t("analysis.editSymptoms")} onPress={editObserved} />
+          <Button label={t("analysis.backHome")} variant="quiet" onPress={() => router.replace("/")} />
         </>
       }
     >
       <Halo icon="doctor" />
-      <Text variant="display">Ça, c’est à montrer à un médecin.</Text>
+      <Text variant="display">{t("analysis.medical.title")}</Text>
       <View className="gap-5">
         <Text>
-          {job.error ? `${job.error} ` : ""}Une routine de soin ne l’explique pas, et une note n’aurait pas
-          de sens ici.
+          {job.error ? `${job.error} ` : ""}
+          {t("analysis.medical.explanation")}
         </Text>
-        <Text>
-          Ton médecin traitant ou un dermatologue saura te dire ce qu’il en est. Tu peux relancer une analyse
-          pour le reste de ta peau.
-        </Text>
+        <Text>{t("analysis.medical.doctor")}</Text>
       </View>
       {/* 3 refunds a day at most: past them, saying so would be untrue. */}
-      {job.refunded_at ? <Note icon="check">Cette analyse ne t’a pas été décomptée.</Note> : null}
+      {job.refunded_at ? <Note icon="check">{t("analysis.medical.notCounted")}</Note> : null}
     </Screen>
   );
 }

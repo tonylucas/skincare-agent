@@ -3,6 +3,7 @@ import { useEffect, useId } from "react";
 
 import { ApiError } from "@/api/errors";
 import type { AnalysisJob } from "@/api/types";
+import i18n from "@/i18n";
 import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 
@@ -29,7 +30,7 @@ export async function fetchLatestJob(queryClient: QueryClient): Promise<Analysis
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw new ApiError("L’état de ton analyse n’a pas pu être chargé. Réessaie.", 0);
+  if (error) throw new ApiError(i18n.t("analysis.loadJobFailed"), 0);
   // kind and status are plain text in database.types.ts; their checks match the API's enums.
   const job = data as AnalysisJob | null;
   const before = queryClient.getQueryData<AnalysisJob | null>(queryKeys.latestJob);

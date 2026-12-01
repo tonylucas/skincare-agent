@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { Analysis } from "@/api/types";
@@ -11,11 +12,12 @@ import { Tips } from "./SymptomsBody";
 
 /** V2F-05 below the verdict: what the trial improves, then what it still needs. Nothing else. */
 export function ComparisonBody({ analysis }: { analysis: Analysis }) {
+  const { t } = useTranslation();
   const improvements = analysis.improvements ?? [];
   return (
     <>
       {improvements.length ? (
-        <Section title="Ce que ça améliore">
+        <Section title={t("analysis.comparison.improves")}>
           <Plate>
             {improvements.map((line, i) => (
               <View key={i} className="min-h-11 flex-row items-start gap-2.5 px-4 py-2.5">
@@ -28,9 +30,9 @@ export function ComparisonBody({ analysis }: { analysis: Analysis }) {
           </Plate>
         </Section>
       ) : null}
-      <Tips title="Ce qui reste à changer" adjustments={analysis.adjustments ?? []} />
+      <Tips title={t("analysis.comparison.remainingChanges")} adjustments={analysis.adjustments ?? []} />
       <Fine icon="info" className="pb-5 pt-2">
-        Conseils cosmétiques, pas un avis médical.
+        {t("analysis.comparison.disclaimer")}
       </Fine>
     </>
   );

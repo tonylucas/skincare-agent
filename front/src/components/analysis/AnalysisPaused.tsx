@@ -1,6 +1,7 @@
 import { useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal, Pressable, Text as NativeText, View } from "react-native";
 
 import type { AnalysisJob } from "@/api/types";
@@ -25,11 +26,6 @@ const MAX_NAME = 120;
 type Pending = AnalysisJob["pending_products"][number];
 type Choice = { name: string; removed: boolean };
 
-const WHY: Record<Pending["category"], string> = {
-  ambigu: "Plusieurs produits portent ce nom.",
-  introuvable: "On n’a pas trouvé ce produit.",
-};
-
 /** A choice the resume accepts: removed, or a full name other than the one typed. */
 const settled = (product: Pending, choice: Choice) =>
   choice.removed || (!!choice.name.trim() && choice.name.trim() !== product.name);
@@ -41,6 +37,7 @@ const settled = (product: Pending, choice: Choice) =>
  * the API allows `renames_left` of them; past that, the only way on is without them.
  */
 export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }) {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const resume = useResumeAnalysis(job.id);
   const abandon = useAbandonAnalysis(job.id);
@@ -78,18 +75,18 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
     <Screen
       header={
         <Header>
-          <BackLink label="Réduire" direction="down" onPress={() => navigation.goBack()} />
+          <BackLink label={t("analysis.collapse")} direction="down" onPress={() => navigation.goBack()} />
         </Header>
       }
       contentClassName="gap-6 pt-4"
       footer={
         <>
           <Fine className="justify-center" textClassName="text-center">
-            Pas de crédit en plus. Si tu quittes cet écran, l’analyse est abandonnée.
+            {t("analysis.paused.footnote")}
           </Fine>
           <ErrorText error={resume.error} />
           <Button
-            label={removalOnly ? "Finir l’analyse sans eux" : "Reprendre l’analyse"}
+            label={removalOnly ? t("analysis.paused.finishWithout") : t("analysis.paused.resume")}
             onPress={submit}
             disabled={!ready}
             loading={resume.isPending}
@@ -100,20 +97,17 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
       {removalOnly ? (
         <View className="gap-3">
           <Text variant="cap">{meta}</Text>
-          <Text variant="display">Toujours introuvables.</Text>
-          <Text tone="ink2">
-            On les a cherchés trois fois, sans résultat. L’analyse se termine sans eux : ils sont retirés de ta
-            routine, tu pourras les rajouter avec le nom écrit sur le flacon et relancer une analyse.
-          </Text>
+          <Text variant="display">{t("analysis.paused.stillNotFoundTitle")}</Text>
+          <Text tone="ink2">{t("analysis.paused.stillNotFoundBody")}</Text>
         </View>
       ) : (
         <View className="gap-3">
           <Text variant="cap">{meta}</Text>
-          <Text variant="display">Quelques produits à préciser.</Text>
+          <Text variant="display">{t("analysis.paused.title")}</Text>
           <Text tone="ink2">
             {job.renames_left === 1
-              ? "Dernier essai : recopie le nom exact écrit sur le flacon, ou retire le produit."
-              : "Écris leur nom complet : sans eux, l’analyse serait moins juste."}
+              ? t("analysis.paused.lastTry")
+              : t("analysis.paused.writeFullName")}
           </Text>
         </View>
       )}
@@ -121,15 +115,19 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
       <Steps
         steps={[
           {
-            label: "Recherche des produits",
-            caption: `${found} ${found > 1 ? "fiches" : "fiche"} sur ${job.products_total}, ${pending.length} à préciser`,
+            label: t("analysis.steps.research"),
+            caption: t("analysis.steps.sheetsToSpecify", {
+              count: found,
+              total: job.products_total,
+              pending: pending.length,
+            }),
             state: "paused",
           },
           {
-            label: job.kind === "review" ? "Comparaison avec ta routine actuelle" : "Comparaison avec tes symptômes",
+            label: job.kind === "review" ? t("analysis.steps.compareRoutine") : t("analysis.steps.compareSymptoms"),
             state: "todo",
           },
-          { label: job.kind === "review" ? "Ce qu’il reste à changer" : "Ce qu’il faut changer", state: "todo" },
+          { label: job.kind === "review" ? t("analysis.steps.remainingChanges") : t("analysis.steps.changes"), state: "todo" },
         ]}
       />
       {pending.map((product) => {
@@ -138,59 +136,59 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
           return (
             <View
               key={product.name}
-              accessibilityLabel={`${product.name}, introuvable`}
+              accessibilityLabel={t("analysis.paused.notFoundLabel", { name: product.name })}
               className="gap-0.5 rounded-[18px] bg-surface px-[18px] py-4"
             >
-              <Text variant="head">« {product.name} »</Text>
-              <Text variant="cap">{WHY[product.category]}</Text>
+              <Text variant="head">{t("analysis.paused.productName", { name: product.name })}</Text>
+              <Text variant="cap">{t(`analysis.paused.why.${product.category}`)}</Text>
             </View>
           );
         }
         return choice.removed ? (
           <View
             key={product.name}
-            accessibilityLabel={`${product.name}, retiré de ta routine`}
+            accessibilityLabel={t("analysis.paused.removedLabel", { name: product.name })}
             className="flex-row items-center gap-3 rounded-[18px] border-[1.5px] border-line py-2.5 pl-[18px] pr-2"
           >
             <View className="flex-1 gap-0.5">
               <Text variant="callout" tone="ink2" strong className="line-through">
-                « {product.name} »
+                {t("analysis.paused.productName", { name: product.name })}
               </Text>
-              <Text variant="cap">Retiré de ta routine.</Text>
+              <Text variant="cap">{t("analysis.paused.removed")}</Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Annuler le retrait de « ${product.name} »`}
+              accessibilityLabel={t("analysis.paused.undoRemoveLabel", { name: product.name })}
               onPress={() => choose(product.name, { removed: false })}
               className="min-h-11 justify-center px-3 active:opacity-60"
             >
-              <NativeText className="font-sans-semibold text-[16px] text-accent">Annuler</NativeText>
+              <NativeText className="font-sans-semibold text-[16px] text-accent">{t("analysis.paused.undo")}</NativeText>
             </Pressable>
           </View>
         ) : (
           <View
             key={product.name}
-            accessibilityLabel={`Produit à préciser : ${product.name}`}
+            accessibilityLabel={t("analysis.paused.toSpecifyLabel", { name: product.name })}
             className={`rounded-[18px] bg-surface ${settled(product, choice) ? "border-[1.5px] border-high" : ""}`}
           >
             <View className="flex-row items-start gap-2 pl-[18px] pr-1.5 pt-4">
               <View className="flex-1 gap-0.5">
-                <Text variant="head">« {product.name} »</Text>
-                <Text variant="cap">{WHY[product.category]}</Text>
+                <Text variant="head">{t("analysis.paused.productName", { name: product.name })}</Text>
+                <Text variant="cap">{t(`analysis.paused.why.${product.category}`)}</Text>
               </View>
               <IconButton
                 icon="trash"
-                label={`Retirer « ${product.name} » de ta routine`}
+                label={t("analysis.paused.removeLabel", { name: product.name })}
                 size={20}
                 onPress={() => choose(product.name, { removed: true })}
                 className="-mt-2"
               />
             </View>
             <View className="px-[18px] pb-4 pt-2">
-              <FormLabel label="Nom complet">
+              <FormLabel label={t("analysis.paused.fullName")}>
                 <Field
-                  accessibilityLabel={`Nom complet de ${product.name}`}
-                  placeholder="Ex. : marque et nom du flacon"
+                  accessibilityLabel={t("analysis.paused.fullNameLabel", { name: product.name })}
+                  placeholder={t("analysis.paused.fullNamePlaceholder")}
                   value={choice.name}
                   onChangeText={(name) => choose(product.name, { name })}
                   maxLength={MAX_NAME}
@@ -204,17 +202,17 @@ export function AnalysisPaused({ job, meta }: { job: AnalysisJob; meta: string }
       })}
       {leaving && !abandoning ? (
         <Modal transparent animationType="fade" onRequestClose={() => setLeaving(null)}>
-          <Sheet title="Abandonner l’analyse ?" onClose={() => setLeaving(null)}>
-            <Text tone="ink2">Le crédit utilisé ne sera pas rendu.</Text>
+          <Sheet title={t("analysis.paused.abandonTitle")} onClose={() => setLeaving(null)}>
+            <Text tone="ink2">{t("analysis.paused.abandonBody")}</Text>
             <View className="gap-1.5">
-              <Button label="Continuer à préciser" onPress={() => setLeaving(null)} />
+              <Button label={t("analysis.paused.keepSpecifying")} onPress={() => setLeaving(null)} />
               {/* Same destructive quiet button as the trial's QuitSheet. */}
               <Pressable
                 accessibilityRole="button"
                 onPress={confirmAbandon}
                 className="min-h-11 w-full items-center justify-center px-5 active:opacity-70"
               >
-                <NativeText className="font-sans-medium text-[16px] text-low">Abandonner</NativeText>
+                <NativeText className="font-sans-medium text-[16px] text-low">{t("analysis.paused.abandon")}</NativeText>
               </Pressable>
             </View>
           </Sheet>

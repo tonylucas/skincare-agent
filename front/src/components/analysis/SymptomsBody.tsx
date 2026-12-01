@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { Adjustment, Analysis, Cause, ProductInfo } from "@/api/types";
@@ -18,6 +19,7 @@ import { Section } from "./Section";
  * (their reason on tap), then causes and products folded behind « Détails de l’analyse ».
  */
 export function SymptomsBody({ analysis }: { analysis: Analysis }) {
+  const { t } = useTranslation();
   const adjustments = analysis.adjustments ?? [];
   const first = firstAdjustment(adjustments);
   return (
@@ -27,15 +29,14 @@ export function SymptomsBody({ analysis }: { analysis: Analysis }) {
           <Text variant="cap">{first.reason}</Text>
         </FirstAdjustment>
       ) : null}
-      <Tips title="Ce qu’il faut changer" adjustments={adjustments.filter((a) => a !== first)} />
+      <Tips title={t("analysis.symptoms.changes")} adjustments={adjustments.filter((a) => a !== first)} />
       {/* A review (a trial's comparison) has no causes of its own: what it adds stands in. */}
       <Details
         causes={analysis.causes?.length ? analysis.causes : (analysis.new_causes ?? [])}
         products={analysis.products ?? []}
       />
       <Fine icon="info" className="pb-5 pt-2">
-        Conseils cosmétiques, pas un avis médical. Une lésion qui change, saigne
-        ou fait mal se montre à un médecin.
+        {t("analysis.symptoms.disclaimer")}
       </Fine>
     </>
   );
@@ -43,6 +44,7 @@ export function SymptomsBody({ analysis }: { analysis: Analysis }) {
 
 /** One line per adjustment, its reason on tap. */
 export function Tips({ title, adjustments }: { title: string; adjustments: readonly Adjustment[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
   if (!adjustments.length) return null;
   const toggle = (i: number) =>
@@ -70,24 +72,25 @@ export function Tips({ title, adjustments }: { title: string; adjustments: reado
           </View>
         ))}
       </Plate>
-      {open.size ? null : <Text variant="cap">Touche un conseil pour savoir pourquoi.</Text>}
+      {open.size ? null : <Text variant="cap">{t("analysis.symptoms.tapForWhy")}</Text>}
     </Section>
   );
 }
 
 /** « Détails de l’analyse »: one plate, its two groups split by a hairline, no nested card. */
 function Details({ causes, products }: { causes: readonly Cause[]; products: readonly ProductInfo[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const parts = [
-    causes.length ? "ce qui l’explique" : "",
-    products.length ? `tes ${products.length} produit${products.length > 1 ? "s" : ""}` : "",
+    causes.length ? t("analysis.symptoms.detailsCauses") : "",
+    products.length ? t("analysis.symptoms.detailsProducts", { count: products.length }) : "",
   ].filter(Boolean);
   if (!parts.length) return null;
   const caption = parts.join(", ");
   return (
     <Plate className="mt-3">
       <PlateRow
-        title="Détails de l’analyse"
+        title={t("analysis.symptoms.details")}
         caption={caption[0].toUpperCase() + caption.slice(1)}
         expanded={open}
         onPress={() => setOpen(!open)}
@@ -95,7 +98,7 @@ function Details({ causes, products }: { causes: readonly Cause[]; products: rea
       {open
         ? causes.map((cause, i) => (
             <View key={`c${i}`}>
-              {i ? null : <GroupTitle>Ce qui l’explique</GroupTitle>}
+              {i ? null : <GroupTitle>{t("analysis.symptoms.causes")}</GroupTitle>}
               <CauseItem cause={cause} />
             </View>
           ))
@@ -103,15 +106,15 @@ function Details({ causes, products }: { causes: readonly Cause[]; products: rea
       {open
         ? products.map((product, i) => (
             <View key={`p${i}`}>
-              {i ? null : <GroupTitle>Tes produits</GroupTitle>}
+              {i ? null : <GroupTitle>{t("analysis.symptoms.products")}</GroupTitle>}
               <PlateItem className="gap-1.5">
                 <Text variant="callout" strong>
                   {product.name}
                 </Text>
                 {product.key_ingredients?.length ? (
-                  <Fact label="Ingrédients clés" value={product.key_ingredients.join(", ")} />
+                  <Fact label={t("analysis.symptoms.keyIngredients")} value={product.key_ingredients.join(", ")} />
                 ) : null}
-                {product.notes ? <Fact label="Points de vigilance" value={product.notes} /> : null}
+                {product.notes ? <Fact label={t("analysis.symptoms.warnings")} value={product.notes} /> : null}
               </PlateItem>
             </View>
           ))
@@ -129,9 +132,12 @@ function GroupTitle({ children }: { children: string }) {
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation();
   return (
     <Text variant="cap">
-      <Text variant="cap" tone="ink" strong>{`${label}\u00a0: `}</Text>
+      <Text variant="cap" tone="ink" strong>
+        {t("analysis.symptoms.fact", { label })}
+      </Text>
       {value}
     </Text>
   );
