@@ -118,7 +118,7 @@ Le chat suit la même règle : une réponse qui n'aboutit pas (panne : « La ré
 a échoué. Réessaie dans un instant. » ; refus du fournisseur ; bouton stop) ne laisse rien
 dans le fil et son message est rendu, 3 fois par compte et par jour aussi
 (`refund_chat_message`). Le chat signale ses refus et ses pannes par un événement
-`RUN_ERROR` (message en français et code), jamais par un statut HTTP.
+`RUN_ERROR` (un code et son texte français), jamais par un statut HTTP.
 
 ## Vérifier les garde-fous du modèle
 

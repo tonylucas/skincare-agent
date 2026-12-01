@@ -135,7 +135,7 @@ def test_an_anonymous_account_fills_its_data_but_cannot_analyse(client, db, llm)
     seed(db, "Cleanser")
     assert client.post("/products", json={"name": "Sérum"}).status_code == 204
     refused = start_analysis(client, db, {"kind": "symptoms"})
-    assert refused.status_code == 403 and refused.json()["code"] == "signup_required"
+    assert refused.status_code == 403 and refused.json()["code"] == "signup_required_for_analysis"
     assert refusal(ask(client)) == "signup_required"
     assert set(db.used.values()) == {0} and not db.jobs
 
@@ -340,10 +340,14 @@ def test_quota_and_kill_switch(client, db, monkeypatch):
     db.used["analyses"] = 5
     response = start_analysis(client, db, {"kind": "symptoms"})
     assert response.status_code == 429
-    assert "Limite de 5 analyses" in response.json()["detail"]
+    assert response.json() == {
+        "detail": "Limite de 5 analyses par jour atteinte. Reviens demain.",
+        "code": "analysis_quota_exhausted",
+        "params": {"limit": 5},
+    }
     # The job was opened before the quota said no: closed at once, so it blocks nothing.
     assert db.jobs[-1].status == "failed"
-    assert db.jobs[-1].error == response.json()["detail"]
+    assert db.jobs[-1].error == "analysis_quota_exhausted"
 
     db.used["analyses"], db.service_exhausted = 0, True
     response = start_analysis(client, db, {"kind": "symptoms"})
@@ -866,7 +870,7 @@ def test_a_name_is_retried_twice_then_only_removal_finishes_the_analysis(client,
 
     refused = client.post(resume, json={"products": {"Nivea bleue": "Nivea pot bleu"}})
     assert refused.status_code == 422
-    assert refused.json()["detail"] == jobs.NO_MORE_RENAMES
+    assert refused.json()["code"] == "no_more_renames"
     assert db.jobs[0].status == "paused"
     searches = len(llm.prompts)
 
@@ -1137,3 +1141,31 @@ def test_the_runtime_checks_a_thread_is_the_callers_before_a_stop(client, db, mo
 
     monkeypatch.setattr(supa, "from_access_token", invalid, raising=False)
     assert owner("user-1:1") == 401
+
+
+def test_a_validator_refusal_carries_its_code_its_french_text_and_its_params(client, db):
+    response = client.post("/products", json={"name": "   "})
+    (error,) = response.json()["detail"]
+    assert (response.status_code, error["type"], error["msg"]) == (
+        422,
+        "product_name_empty",
+        "Le nom du produit est vide.",
+    )
+    days = {"monday": {"morning": [{"name": "x" * (api.MAX_NAME + 1)}]}}
+    (error,) = put_routine(client, db, {"days": days}).json()["detail"]
+    assert (error["type"], error["ctx"]) == (
+        "routine_too_long",
+        {"max_items": api.MAX_ITEMS, "max_name": api.MAX_NAME},
+    )
+
+
+def test_a_chat_refusal_sends_the_params_of_its_text(client, db):
+    seed(db, "Cleanser")
+    start_analysis(client, db, {"kind": "symptoms"})
+    (error,) = [e for e in ask(client, "x" * (api.MAX_TEXT + 1)) if e["type"] == "RUN_ERROR"]
+    assert error == {
+        "type": "RUN_ERROR",
+        "message": f"Écris ta question ({api.MAX_TEXT} caractères au plus).",
+        "code": "invalid",
+        "params": {"max": api.MAX_TEXT},
+    }

@@ -14,7 +14,8 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   inscrit une ligne `analysis_jobs`, débite le quota, puis répond **202** avec cette
   ligne ; l'analyse tourne en tâche de fond (`BackgroundTasks`) et passe la ligne à
   `done` (avec `analysis_id`, la ligne de l'analyse enregistrée) ou `failed`
-  (avec un message en français). Une analyse dure une minute : tenue dans la requête,
+  (avec un code d'erreur dans `error`, voir le point suivant ; les lignes plus anciennes y
+  gardent une phrase en français). Une analyse dure une minute : tenue dans la requête,
   elle se perdait au rechargement et dépassait le délai d'inactivité d'un proxy. Une
   deuxième analyse en cours est refusée (409, sans crédit débité). La tâche de fond lit
   et écrit avec la clé secrète, filtrée sur l'utilisateur vérifié à l'arrivée
@@ -22,6 +23,18 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   tournent dans le processus de l'API (une seule machine ; au démarrage sur Fly, les
   tâches `running` sont closes comme interrompues), une analyse échouée garde son
   crédit, et la table n'est jamais purgée.
+- **Les erreurs parlent en codes** (`error_texts.py`) : un refus (`account.Refused`
+  du domaine, `api.CodedError` de l'API) porte un code stable (`stale_routine`,
+  `analysis_quota_exhausted`…) que le front traduit (`errors.server.<code>`, dans
+  `front/src/i18n/fr.json`). Le corps reste `{"detail", "code"}`, plus
+  `"params"` quand le texte a des blancs (`{"limit": 3}`) : `detail` garde le texte
+  français, en repli pour un client ancien ou un code qu'il ne connaît pas encore. Même
+  forme dans un `RUN_ERROR` du chat ; un refus d'un validateur Pydantic sort en 422 avec le
+  code dans `detail[].type`, le texte dans `msg` et les blancs dans `ctx`. Une tâche
+  d'analyse échouée garde le code dans `error`, sauf le signe médical : sa phrase est
+  écrite par le modèle. Un code lu par un front ne change jamais de sens ;
+  `tests/test_error_texts.py` vérifie que chaque code levé a son texte et que le fichier
+  du front recopie la table du serveur.
 - **Supabase** (Postgres + auth + RLS) comme unique service de données
   (`supa.py`, schéma dans `supabase/migrations/`). Chaque requête détient un client
   portant le JWT de la personne connectée : le cloisonnement est fait par les politiques

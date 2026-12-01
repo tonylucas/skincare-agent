@@ -139,9 +139,11 @@ Variables (`front/.env`, gitignoré, modèle dans `front/.env.example`) :
   `useRoutineVersions`, `useAnalyses` (sans les fiches produits), `useAnalysis(id)`
   (entière, jamais relue : une analyse ne change pas). Cache
   par ressource, détail dans [STOCKAGE.md](STOCKAGE.md).
-- Les messages `detail` de l'API sont déjà en français et s'affichent tels quels.
-  Les deux 503 se distinguent par `code` : `service_busy` (plafond global du jour
-  atteint) contre service suspendu (`SKINCARE_PAUSED`).
+- Chaque refus de l'API porte un `code` stable, que le front traduit
+  (`errors.server.<code>`, `front/src/i18n/fr.json`) ; `detail` en garde le texte
+  français, en repli. Les deux 503 se distinguent par `code` : `service_busy` (plafond
+  global du jour atteint) contre service suspendu (`analyses_paused`, `paused` pour le
+  chat).
 
 ## Design
 
