@@ -1,13 +1,13 @@
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
+import i18n from "@/i18n";
 import type { Use } from "@/lib/products";
-
-const MOMENT = { morning: "Matin", evening: "Soir" } as const;
 
 /** Spoken form of a stamp: "Matin, étape 1". */
 export function spokenUse(use: Use): string {
-  return `${MOMENT[use.moment]}${use.step ? `, étape ${use.step}` : ", désactivé"}`;
+  const moment = i18n.t(`common.moments.${use.moment}`);
+  return use.step ? i18n.t("products.use.step", { moment, step: use.step }) : i18n.t("products.use.disabled", { moment });
 }
 
 /** The V4 mockup's .st: where a product sits. "☀ 1" is morning step 1 of the routine. */

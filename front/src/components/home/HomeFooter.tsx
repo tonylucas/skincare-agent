@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -20,12 +21,13 @@ type HomeFooterProps = {
 
 /** "Analyser ma peau": the current routine against what bothers the user today. */
 export function HomeFooter({ canAnalyse, upToDate, change, onAnalyse, running, onResume }: HomeFooterProps) {
+  const { t } = useTranslation();
   if (running) {
     return (
       <>
-        <Button label="Voir l’analyse en cours" onPress={onResume} />
+        <Button label={t("home.footer.resume")} onPress={onResume} />
         <View className="pt-1">
-          <Fine icon="info">Une analyse à la fois : son résultat s’affichera ici.</Fine>
+          <Fine icon="info">{t("home.footer.oneAtATime")}</Fine>
         </View>
       </>
     );
@@ -34,21 +36,20 @@ export function HomeFooter({ canAnalyse, upToDate, change, onAnalyse, running, o
     return (
       <>
         <Text variant="cap" className="text-center">
-          Rien n’a changé depuis ta dernière analyse. Modifie ta routine ou ce
-          que tu observes pour la relancer.
+          {t("home.footer.upToDate")}
         </Text>
-        <Button label="Analyser ma peau" variant="soft" disabled />
+        <Button label={t("home.footer.analyse")} variant="soft" disabled />
       </>
     );
   }
   return (
     <>
       {change ? <Note>{change}</Note> : null}
-      <Button label="Analyser ma peau" onPress={onAnalyse} disabled={!canAnalyse} />
+      <Button label={t("home.footer.analyse")} onPress={onAnalyse} disabled={!canAnalyse} />
       {canAnalyse ? null : (
         <View className="pt-1">
           <Fine icon="info">
-            Ajoute au moins un produit actif à ta routine pour lancer une analyse.
+            {t("home.footer.needsProduct")}
           </Fine>
         </View>
       )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { IconName } from "@/components/Icon";
@@ -19,13 +20,14 @@ type FailedAnalysisProps = {
 export function FailedAnalysis({
   error,
   onRetry,
-  label = "Relancer l’analyse",
+  label,
   icon = "retry",
 }: FailedAnalysisProps) {
+  const { t } = useTranslation();
   return (
     <View>
-      <Note icon={icon}>{error ?? "La dernière analyse n’a pas abouti."}</Note>
-      <TextLink label={label} small onPress={onRetry} />
+      <Note icon={icon}>{error ?? t("home.failed.message")}</Note>
+      <TextLink label={label ?? t("home.failed.retry")} small onPress={onRetry} />
     </View>
   );
 }

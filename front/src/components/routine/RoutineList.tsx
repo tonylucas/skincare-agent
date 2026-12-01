@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
 import { Band } from "@/components/Band";
@@ -15,6 +16,7 @@ type RoutineListProps = {
  * this day goes without is struck out, unnumbered; one only this day says so.
  */
 export function RoutineList({ week, day }: RoutineListProps) {
+  const { t } = useTranslation();
   return MOMENTS.map((moment) => {
     const items = day ? dayTags(week, moment, day.day) : baseOf(week, moment);
     const ink = moment === "morning" ? "text-dawn-ink" : "text-night-ink";
@@ -25,11 +27,11 @@ export function RoutineList({ week, day }: RoutineListProps) {
       <Band
         key={moment}
         moment={moment === "morning" ? "am" : "pm"}
-        title={moment === "morning" ? "Matin" : "Soir"}
+        title={t(`common.moments.${moment}`)}
         caption={day?.name}
       >
         <View className="w-full px-1">
-          {items.length ? null : <Text className={`py-3 font-sans text-[15px] opacity-70 ${ink}`}>Aucun produit</Text>}
+          {items.length ? null : <Text className={`py-3 font-sans text-[15px] opacity-70 ${ink}`}>{t("routine.list.empty")}</Text>}
           {items.map((item, i) => {
             const only = day && "only" in item && item.only;
             return (
@@ -43,7 +45,7 @@ export function RoutineList({ week, day }: RoutineListProps) {
                     className={`flex-1 font-sans-medium text-[17px] leading-[23px] ${ink} ${item.active ? "" : "line-through opacity-70"}`}
                   >
                     {item.name}
-                    {only ? <Text className="font-sans text-[14px] opacity-70">{`  seulement le ${day.name}`}</Text> : null}
+                    {only ? <Text className="font-sans text-[14px] opacity-70">{`  ${t("routine.list.only", { day: day.name })}`}</Text> : null}
                   </Text>
                 </View>
               </View>

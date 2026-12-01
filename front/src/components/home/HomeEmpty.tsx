@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Steps, type Step } from "@/components/Steps";
@@ -16,56 +17,47 @@ type HomeEmptyProps = {
 
 /** First launch (no analysis yet): where the user stands on the way to a first analysis. */
 export function HomeEmpty({ routine, observed, onEditObserved }: HomeEmptyProps) {
+  const { t } = useTranslation();
   const hasProducts = !!routine;
   const hasSymptoms = !!observed;
   const steps: Step[] = [
     hasProducts
       ? {
-          label: "Ta routine de base",
+          label: t("home.empty.routine"),
           caption: routine,
           state: "done",
-          action: { label: "Voir", onPress: () => router.push("/routine") },
+          action: { label: t("home.empty.see"), onPress: () => router.push("/routine") },
         }
-      : { label: "Ta routine de base", state: "current" },
+      : { label: t("home.empty.routine"), state: "current" },
     {
-      label: "Ce que tu observes",
+      label: t("home.observed.title"),
       caption: observed,
       state: hasSymptoms ? "done" : hasProducts ? "current" : "todo",
       action:
         hasProducts && onEditObserved
-          ? { label: hasSymptoms ? "Modifier" : "Décrire", onPress: onEditObserved }
+          ? { label: hasSymptoms ? t("common.edit") : t("home.empty.describe"), onPress: onEditObserved }
           : undefined,
     },
     {
-      label: "Ta première analyse",
-      caption: "Environ 1 minute",
+      label: t("home.empty.firstAnalysis"),
+      caption: t("home.empty.duration"),
       state: hasProducts && hasSymptoms ? "current" : "todo",
     },
   ];
   return (
     <View className="shrink-0 gap-5">
       <Text variant="cap" strong>
-        Bienvenue
+        {t("home.empty.welcome")}
       </Text>
       {hasProducts ? (
         <>
-          <Text variant="display">
-            Où en est ta peau ? Décris ce que tu observes.
-          </Text>
-          <Text tone="ink2">
-            L’analyse part de ce que tu vois, puis regarde ce que ta routine
-            peut y changer.
-          </Text>
+          <Text variant="display">{t("home.empty.describeTitle")}</Text>
+          <Text tone="ink2">{t("home.empty.describeText")}</Text>
         </>
       ) : (
         <>
-          <Text variant="display">
-            Où en est ta peau ? Commençons par ta routine.
-          </Text>
-          <Text tone="ink2">
-            Note les produits que tu utilises presque tous les jours. Les
-            exceptions, comme un masque le dimanche, viendront après.
-          </Text>
+          <Text variant="display">{t("home.empty.routineTitle")}</Text>
+          <Text tone="ink2">{t("home.empty.routineText")}</Text>
         </>
       )}
       <View className="pt-2">

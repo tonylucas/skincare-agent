@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { NavigationProp, ParamListBase } from "expo-router/react-navigation";
 import { ActivityIndicator, Modal, Text as NativeText, Pressable, View } from "react-native";
 
@@ -34,6 +35,7 @@ import { isEmptyWeek, productChanges, savedDay, type Scope } from "@/lib/routine
  * changes « Enregistrer » stores as one version (A3). A change is tried apart (/trial).
  */
 export default function Routine() {
+  const { t } = useTranslation();
   const { versions, current, stored, week, dirty, stale, edit, save, discard, saving, error } = useRoutineWeek();
   const { analyses } = useRoutineState();
   const profile = useProfile();
@@ -73,7 +75,7 @@ export default function Routine() {
   if (versions.isPending) {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
-        <ActivityIndicator accessibilityLabel="Chargement de ta routine" />
+        <ActivityIndicator accessibilityLabel={t("routine.loading")} />
       </View>
     );
   }
@@ -109,30 +111,30 @@ export default function Routine() {
           <Header
             right={
               <View className="flex-row items-center gap-1">
-                <TextButton label="Annuler" tone="text-ink2" onPress={cancel} disabled={saving} />
-                <TextButton label="Enregistrer" fill onPress={finish} loading={saving} />
+                <TextButton label={t("common.cancel")} tone="text-ink2" onPress={cancel} disabled={saving} />
+                <TextButton label={t("common.save")} fill onPress={finish} loading={saving} />
               </View>
             }
           >
             <Text variant="title" numberOfLines={1} className="min-w-0 flex-1">
-              Modifier
+              {t("common.edit")}
             </Text>
           </Header>
         ) : (
           <Header
             right={
               <View className="flex-row items-center">
-                <TextButton label="Modifier" onPress={() => setEditing(true)} />
-                <IconButton icon="history" label="Toutes tes versions" size={22} onPress={() => setHistoryOpen(true)} />
+                <TextButton label={t("common.edit")} onPress={() => setEditing(true)} />
+                <IconButton icon="history" label={t("common.versionSelector.title")} size={22} onPress={() => setHistoryOpen(true)} />
               </View>
             }
           >
             <View className="min-w-0 flex-1">
-              <Text variant="title" numberOfLines={1}>Ma routine</Text>
+              <Text variant="title" numberOfLines={1}>{t("routine.title")}</Text>
               {analysed ? (
-                <Text variant="cap">{`Analysée le ${shortDate(analysed.created_at ?? undefined)}`}</Text>
+                <Text variant="cap">{t("routine.analysedOn", { date: shortDate(analysed.created_at ?? undefined) })}</Text>
               ) : current?.adopted_at ? (
-                <Text variant="cap">{`Modifiée ${savedDay(current.adopted_at)}, pas encore analysée`}</Text>
+                <Text variant="cap">{t("routine.savedNotAnalysed", { day: savedDay(current.adopted_at) })}</Text>
               ) : null}
             </View>
           </Header>
@@ -144,7 +146,7 @@ export default function Routine() {
         <>
           {undo.toast}
           {editor ? null : (
-            <Button label="Essayer un changement" icon="flask" variant="soft" onPress={() => router.push("/trial")} />
+            <Button label={t("routine.tryChange")} icon="flask" variant="soft" onPress={() => router.push("/trial")} />
           )}
         </>
       }
@@ -153,26 +155,24 @@ export default function Routine() {
       {editor ? (
         <>
           <ErrorText error={error} />
-          {stale ? <Note>Ta routine a changé ailleurs pendant tes modifications. Vérifie-la avant d’enregistrer.</Note> : null}
-          <Note icon="grip">
-            Glisse la poignée pour changer l’ordre. Tout ce que tu changes ici fera une seule nouvelle version.
-          </Note>
+          {stale ? <Note>{t("routine.stale")}</Note> : null}
+          <Note icon="grip">{t("routine.editHint")}</Note>
           <DayScope value={choice} onChange={setChoice} week={week} />
           <RoutineEditor week={week} edit={undo.edit} day={day} saved={stored} />
         </>
       ) : (
         <>
-          {adopted ? <Note icon="check">{`C’est ta nouvelle routine. La V${adopted} reste dans ton historique.`}</Note> : null}
+          {adopted ? <Note icon="check">{t("routine.adopted", { version: adopted })}</Note> : null}
           <DayScope value={choice} onChange={setChoice} week={week} />
           <RoutineList week={week} day={day} />
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel={owned.data ? `Mes produits, ${owned.data.length}` : "Mes produits"}
+            accessibilityLabel={owned.data ? t("routine.productsCount", { count: owned.data.length }) : t("products.title")}
             onPress={() => router.push("/products")}
             className="min-h-14 flex-row items-center gap-3 pl-0.5 pr-1.5 active:opacity-70"
           >
             <Icon name="box" size={22} className="text-ink2" />
-            <NativeText className="flex-1 font-sans-semibold text-[17px] text-ink">Mes produits</NativeText>
+            <NativeText className="flex-1 font-sans-semibold text-[17px] text-ink">{t("products.title")}</NativeText>
             {owned.data ? (
               <NativeText className="font-sans-medium text-[15px] text-ink2">{owned.data.length}</NativeText>
             ) : null}
@@ -238,18 +238,19 @@ function TextButton({ label, onPress, fill, tone = "text-accent", disabled, load
 
 /** « Annuler » with changes in progress loses them, so it asks first, as the trial's QuitSheet. */
 function CancelSheet({ onStay, onDrop }: { onStay: () => void; onDrop: () => void }) {
+  const { t } = useTranslation();
   return (
     <Modal transparent animationType="fade" onRequestClose={onStay}>
-      <Sheet title="Annuler tes changements ?" onClose={onStay}>
-        <Text tone="ink2">Ta routine reste comme elle était. Aucune version n’est créée.</Text>
+      <Sheet title={t("routine.cancel.title")} onClose={onStay}>
+        <Text tone="ink2">{t("routine.cancel.message")}</Text>
         <View className="gap-1.5">
-          <Button label="Continuer à modifier" onPress={onStay} />
+          <Button label={t("routine.cancel.stay")} onPress={onStay} />
           <Pressable
             accessibilityRole="button"
             onPress={onDrop}
             className="min-h-11 w-full items-center justify-center px-5 active:opacity-70"
           >
-            <NativeText className="font-sans-medium text-[16px] text-low">Annuler les changements</NativeText>
+            <NativeText className="font-sans-medium text-[16px] text-low">{t("routine.cancel.drop")}</NativeText>
           </Pressable>
         </View>
       </Sheet>

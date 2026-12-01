@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal } from "react-native";
 
 import { ConsentCheckbox } from "@/components/auth/ConsentCheckbox";
@@ -13,7 +14,7 @@ import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useSaveContext } from "@/hooks/homeContext";
 import type { Profile } from "@/hooks/useProfile";
-import { CONCERNS, type Concern } from "@/lib/concerns";
+import { CONCERNS, concernLabel, type Concern } from "@/lib/concerns";
 import { joinCity, splitCity } from "@/lib/profileCity";
 import { useHealthConsent } from "@/lib/session";
 
@@ -40,6 +41,7 @@ export function ContextSheet({ visible, onClose, ...form }: ContextSheetProps) {
 
 function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visible">) {
   const save = useSaveContext();
+  const { t } = useTranslation();
   const [draft, setDraft] = useState({ ...context, ...splitCity(context.profile) });
   // Asked once, the first time symptoms are written: the API keeps none without it.
   const needsConsent = !useHealthConsent();
@@ -61,22 +63,22 @@ function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visibl
     );
 
   return (
-    <Sheet title="Modifier ce que tu observes" onClose={onClose}>
+    <Sheet title={t("home.context.title")} onClose={onClose}>
       {hint ? <Note>{hint}</Note> : null}
       <ChoiceGroup
-        label="Ce que tu observes"
-        choices={CONCERNS.map(({ key, label }) => ({
-          label,
-          selected: draft.concerns.includes(key),
-          onPress: () => toggle(key),
+        label={t("home.observed.title")}
+        choices={CONCERNS.map((concern) => ({
+          label: concernLabel(concern),
+          selected: draft.concerns.includes(concern),
+          onPress: () => toggle(concern),
         }))}
       />
       <FormLabel
-        label="Autre chose à ajouter ?"
-        guide="Facultatif. Par exemple : des taches, des rides, quand ça arrive, ce que tu as déjà essayé."
+        label={t("home.context.note")}
+        guide={t("home.context.noteGuide")}
       >
         <Field
-          accessibilityLabel="Autre chose à ajouter ?"
+          accessibilityLabel={t("home.context.note")}
           value={draft.symptoms}
           onChangeText={(text) => setDraft((d) => ({ ...d, symptoms: text }))}
           maxLength={MAX_NOTE}
@@ -89,13 +91,13 @@ function ContextForm({ onClose, context, hint }: Omit<ContextSheetProps, "visibl
         </Text>
       </FormLabel>
       <ProfileFields
-        label="Profil de peau · facultatif"
+        label={t("home.context.profile")}
         value={draft}
         onChange={({ profile, city }) => setDraft((d) => ({ ...d, profile, city }))}
       />
       {needsConsent ? <ConsentCheckbox checked={consent} onChange={setConsent} /> : null}
       <ErrorText error={save.error} />
-      <Button label="Enregistrer" onPress={submit} disabled={needsConsent && !consent} loading={save.isPending} />
+      <Button label={t("common.save")} onPress={submit} disabled={needsConsent && !consent} loading={save.isPending} />
     </Sheet>
   );
 }

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -29,11 +30,9 @@ import { useRoutineState } from "@/hooks/routineState";
 import { summarizeObserved } from "@/lib/concerns";
 import { formatToday } from "@/lib/format";
 
-const FILL_FIRST =
-  "Décris d’abord ce que tu observes : l’analyse part de tes symptômes.";
-
 /** Ma peau (V2-Accueil): the latest analysis, what to do first, and the next analysis. */
 export default function Home() {
+  const { t } = useTranslation();
   // Three small reads in parallel: the analyses (without product sheets), the
   // profile and the routine versions.
   const routine = useRoutineState();
@@ -53,7 +52,7 @@ export default function Home() {
       right={
         <IconButton
           icon="user"
-          label="Compte"
+          label={t("home.account")}
           onPress={() => router.push("/account")}
         />
       }
@@ -71,7 +70,7 @@ export default function Home() {
       >
         {reads.some((r) => r.isPending && !r.error) ? (
           <ActivityIndicator
-            accessibilityLabel="Chargement"
+            accessibilityLabel={t("common.loading")}
             className="text-ink2"
           />
         ) : (
@@ -80,7 +79,7 @@ export default function Home() {
               {reads.find((r) => r.error)?.error?.message}
             </Text>
             <Button
-              label="Réessayer"
+              label={t("common.retry")}
               variant="soft"
               onPress={() => reads.forEach((r) => r.error && r.refetch())}
             />
@@ -102,7 +101,7 @@ export default function Home() {
     router.push({ pathname: "/analysis", params: { id: latest.id } });
   // Ma peau only analyses the current routine against what bothers the user today.
   const analyse = () =>
-    hasSymptoms ? launch("symptoms") : setSheet({ hint: FILL_FIRST });
+    hasSymptoms ? launch("symptoms") : setSheet({ hint: t("home.fillFirst") });
 
   const change = changeNote(latest, currentVersion, profile.data);
   const footer =
@@ -117,7 +116,7 @@ export default function Home() {
       />
     ) : (
       <Button
-        label="Ajouter mes produits"
+        label={t("home.addProducts")}
         onPress={() => router.push("/routine")}
       />
     );
@@ -137,7 +136,7 @@ export default function Home() {
       {/* A trial's failed run stays on its own screen: Ma peau never speaks of trials. */}
       {job && status === "failed" && routine.versions.some((v) => v.version === job.routine_version) ? (
         job.refusal ? (
-          <FailedAnalysis error={job.error} label="Modifier mes symptômes" icon={job.refusal === "medical_sign" ? "doctor" : "help"} onRetry={() => setSheet({})} />
+          <FailedAnalysis error={job.error} label={t("home.editSymptoms")} icon={job.refusal === "medical_sign" ? "doctor" : "help"} onRetry={() => setSheet({})} />
         ) : (
           <FailedAnalysis error={job.error} onRetry={analyse} />
         )

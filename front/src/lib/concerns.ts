@@ -1,22 +1,26 @@
 import type { components } from "@/api/schema";
+import i18n from "@/i18n";
 
 export type Concern = NonNullable<components["schemas"]["ContextIn"]["concerns"]>[number];
 
 /** The chips of "Ce que tu observes", in display order (models.CONCERN_LABELS). */
-export const CONCERNS: { key: Concern; label: string }[] = [
-  { key: "breakouts", label: "Boutons" },
-  { key: "blackheads", label: "Points noirs" },
-  { key: "shine", label: "Peau qui brille" },
-  { key: "redness", label: "Rougeurs" },
-  { key: "tightness", label: "Tiraillements" },
-  { key: "stinging", label: "Picotements, brûlures" },
-  { key: "peeling", label: "Peau qui pèle" },
-  { key: "dry_patches", label: "Zones sèches" },
-  { key: "dull", label: "Teint terne" },
+export const CONCERNS: readonly Concern[] = [
+  "breakouts",
+  "blackheads",
+  "shine",
+  "redness",
+  "tightness",
+  "stinging",
+  "peeling",
+  "dry_patches",
+  "dull",
 ];
 
+/** "Boutons": a concern code's label, in the app's language. */
+export const concernLabel = (concern: Concern) => i18n.t(`common.concerns.${concern}`);
+
 const labels = (concerns: readonly string[]) =>
-  CONCERNS.filter((c) => concerns.includes(c.key)).map((c) => c.label);
+  CONCERNS.filter((concern) => concerns.includes(concern)).map(concernLabel);
 
 /**
  * The text the analysis keeps as its symptoms: the API's `describe_symptoms`, rebuilt
@@ -29,7 +33,7 @@ export function describeSymptoms(concerns: readonly string[], note: string): str
 /** The home row's summary: "Boutons, points noirs, et une précision". */
 export function summarizeObserved(concerns: readonly string[], note: string): string {
   const [first, ...rest] = labels(concerns);
-  const chips = first ? [first, ...rest.map((l) => l.toLowerCase())].join(", ") : "";
+  const chips = first ? [first, ...rest.map((label) => label.toLocaleLowerCase(i18n.language))].join(", ") : "";
   if (!note.trim()) return chips;
-  return chips ? `${chips}, et une précision` : note.trim();
+  return chips ? i18n.t("home.observed.withNote", { chips }) : note.trim();
 }

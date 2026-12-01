@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import type { Day } from "@/api/types";
 import { Fine } from "@/components/Fine";
@@ -25,6 +26,7 @@ type RoutineEditorProps = {
 
 /** Both moments as ordered, editable steps: every day (the base) or a single day. */
 export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEditorProps) {
+  const { t } = useTranslation();
   const listOf = (w: Week, moment: Moment) =>
     day
       ? dayTags(w, moment, day.day)
@@ -36,13 +38,13 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
       ...item,
       // A trial's removal is said by its "Annuler" alone (V2F-04).
       badge: item.removed
-        ? trial ? undefined : "Retiré"
+        ? trial ? undefined : t("routine.editor.badge.removed")
         : added?.has(item.name)
-          ? "Nouveau"
+          ? t("routine.editor.badge.new")
           : item.skipped
-            ? "Sauté"
+            ? t("routine.editor.badge.skipped")
             : item.extra && day
-              ? `Le ${day.name}`
+              ? t("routine.editor.badge.day", { day: day.name })
               : undefined,
     }));
   };
@@ -50,21 +52,27 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
 
   const onPress = (moment: Moment, step: Step) => {
     // A single day's edits offer "Annuler"; every day's keep a struck-out row for that.
-    const said = (what: string) => (day ? `${step.name} ${what} le ${day.name}` : undefined);
-    if (step.removed) return edit(restoreItem(week, saved, moment, step.name, scope), said("remis"));
-    if (!day || step.only) return edit(removeItem(week, moment, step.name, scope), said("retiré"));
-    edit(setActive(week, moment, step.name, !step.active, day.day), said(step.active ? "sauté" : "remis"));
+    const said = (what: "restored" | "removed" | "skipped") =>
+      day ? t(`routine.editor.toast.${what}`, { product: step.name, day: day.name }) : undefined;
+    if (step.removed) return edit(restoreItem(week, saved, moment, step.name, scope), said("restored"));
+    if (!day || step.only) return edit(removeItem(week, moment, step.name, scope), said("removed"));
+    edit(setActive(week, moment, step.name, !step.active, day.day), said(step.active ? "skipped" : "restored"));
   };
   const stepLabel = (step: Step) => {
-    if (step.removed) return `${step.name}, retiré, pas encore enregistré. Toucher pour le remettre`;
-    if (!day) return `${step.name}. Toucher pour le retirer de la routine`;
-    if (step.skipped) return `${step.name}, sauté le ${day.name}. Toucher pour le remettre`;
-    if (step.only) return `${step.name}, seulement le ${day.name}. Toucher pour le retirer`;
-    return `${step.name}${step.active ? "" : ", désactivé"}. Toucher pour le ${step.active ? "désactiver" : "réactiver"} le ${day.name}`;
+    const product = step.name;
+    if (step.removed) return t("routine.editor.stepLabel.removed", { product });
+    if (!day) return t("routine.editor.stepLabel.base", { product });
+    if (step.skipped) return t("routine.editor.stepLabel.skipped", { product, day: day.name });
+    if (step.only) return t("routine.editor.stepLabel.only", { product, day: day.name });
+    return step.active
+      ? t("routine.editor.stepLabel.active", { product, day: day.name })
+      : t("routine.editor.stepLabel.inactive", { product, day: day.name });
   };
   const removeLabel = (step: Step) => {
-    if (!day) return `Retirer ${step.name}`;
-    return step.only ? `Retirer ${step.name} le ${day.name}` : `Sauter ${step.name} le ${day.name}`;
+    if (!day) return t("routine.editor.removeLabel.base", { product: step.name });
+    return step.only
+      ? t("routine.editor.removeLabel.only", { product: step.name, day: day.name })
+      : t("routine.editor.removeLabel.skip", { product: step.name, day: day.name });
   };
   const add = (moment: Moment) =>
     router.push({
@@ -76,9 +84,7 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
     <>
       {/* Every day's help is the screen's: the routine's edit banner, the trial's line under the list. */}
       {day ? (
-        <Fine icon="info">
-          {`Seulement le ${day.name} : tes autres jours ne bougent pas. Touche un produit de ta base pour le sauter ce jour-là.`}
-        </Fine>
+        <Fine icon="info">{t("routine.editor.dayHint", { day: day.name })}</Fine>
       ) : null}
       {MOMENTS.map((moment) => (
         <OrderedBand
@@ -91,11 +97,11 @@ export function RoutineEditor({ week, edit, day, saved, from, trial }: RoutineEd
           stepLabel={stepLabel}
           removeLabel={removeLabel}
           onAdd={() => add(moment)}
-          restoreLabel={trial ? "Annuler" : "Remettre"}
+          restoreLabel={trial ? t("common.cancel") : t("routine.editor.restore")}
         />
       ))}
       {MOMENTS.some((m) => stepsOf(m).some((s) => s.removed)) ? (
-        <Fine icon="info">Un produit retiré reste dans Mes produits.</Fine>
+        <Fine icon="info">{t("routine.editor.removedStays")}</Fine>
       ) : null}
     </>
   );

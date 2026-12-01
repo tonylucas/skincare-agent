@@ -1,4 +1,5 @@
 import type { Day, DayRoutine, RoutineItem } from "@/api/types";
+import i18n from "@/i18n";
 
 import { DAYS } from "./days";
 import { shortDate } from "./format";
@@ -128,9 +129,9 @@ export const hasChange = (e: Exception) => e.added.length > 0 || e.removed.lengt
 /** "+ Exfoliant AHA 7 %, sans Rétinol 0,2 %, dans un autre ordre". */
 export function describeException({ added, removed, reordered }: Exception): string {
   const parts = [];
-  if (added.length) parts.push(`+ ${added.join(", ")}`);
-  if (removed.length) parts.push(`sans ${removed.join(", sans ")}`);
-  if (reordered) parts.push("dans un autre ordre");
+  if (added.length) parts.push(i18n.t("routine.exception.added", { products: added.join(", ") }));
+  if (removed.length) parts.push(removed.map((product) => i18n.t("routine.exception.removed", { product })).join(", "));
+  if (reordered) parts.push(i18n.t("routine.exception.reordered"));
   return parts.join(", ");
 }
 
@@ -138,7 +139,7 @@ export function describeException({ added, removed, reordered }: Exception): str
 export function describeDay(week: Week, day: Day): string {
   return MOMENTS.map((m) => [m, describeException(exceptionOf(week, m, day))] as const)
     .filter(([, text]) => text)
-    .map(([m, text]) => `${m === "morning" ? "Matin" : "Soir"} : ${text}`)
+    .map(([m, text]) => i18n.t("routine.exception.dayMoment", { moment: i18n.t(`common.moments.${m}`), changes: text }))
     .join(" · ");
 }
 
@@ -246,6 +247,6 @@ export function savedDay(iso: string, now = new Date()): string {
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   const saved = new Date(iso);
-  if (day(saved) === day(now)) return "aujourd’hui";
-  return day(saved) === day(yesterday) ? "hier" : `le ${shortDate(iso)}`;
+  if (day(saved) === day(now)) return i18n.t("routine.savedDay.today");
+  return day(saved) === day(yesterday) ? i18n.t("routine.savedDay.yesterday") : i18n.t("routine.savedDay.date", { date: shortDate(iso) });
 }

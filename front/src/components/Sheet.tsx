@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +18,7 @@ type SheetProps = {
  * "transparentModal", or inside a <Modal transparent>. Swiping its head down closes it.
  */
 export function Sheet({ title, onClose, children }: SheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   // No drag-along animation: a swipe down past either threshold just closes it.
   const swipe = Gesture.Pan()
@@ -31,7 +33,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       <KeyboardAvoidingView className="flex-1 justify-end" behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Fermer"
+          accessibilityLabel={t("common.close")}
           onPress={onClose}
           className="absolute inset-0 bg-scrim"
         />
@@ -50,7 +52,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
               <View className="mx-auto h-[5px] w-[38px] rounded-[3px] bg-line" />
               <View className="flex-row items-center justify-between">
                 <Text variant="head">{title}</Text>
-                <IconButton icon="close" label="Fermer" size={22} onPress={onClose} className="-mr-2.5" />
+                <IconButton icon="close" label={t("common.close")} size={22} onPress={onClose} className="-mr-2.5" />
               </View>
             </View>
           </GestureDetector>

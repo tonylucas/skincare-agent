@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 
 import type { RoutineVersion, StoredAnalysis } from "@/api/types";
@@ -22,10 +23,11 @@ type VersionSelectorProps = {
  * version, the latest first, with its latest score. One never analysed cannot be opened.
  */
 export function VersionSelector({ versions, analyses, selected, onOpen, visible, onClose }: VersionSelectorProps) {
+  const { t } = useTranslation();
   const latest = latestByVersion(analyses);
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
-      <Sheet title="Toutes tes versions" onClose={onClose}>
+      <Sheet title={t("common.versionSelector.title")} onClose={onClose}>
         <ScrollView className="max-h-[420px]">
           {adoptedVersions(versions).map(({ version, period }, i) => {
             const on = version.version === selected;
@@ -37,9 +39,11 @@ export function VersionSelector({ versions, analyses, selected, onOpen, visible,
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on, disabled: !analysis }}
                 accessibilityLabel={[
-                  i ? `V${version.version}` : `V${version.version}, ta routine actuelle`,
+                  i
+                    ? t("common.versionSelector.version", { version: version.version })
+                    : t("common.versionSelector.currentVersion", { version: version.version }),
                   period,
-                  score != null ? `${score} sur 10` : "pas encore analysée",
+                  score != null ? t("common.score.outOfTen", { score }) : t("common.versionSelector.notAnalysed"),
                 ].join(", ")}
                 disabled={!analysis}
                 onPress={() => {
@@ -55,7 +59,7 @@ export function VersionSelector({ versions, analyses, selected, onOpen, visible,
                 </View>
                 <View className="flex-1 gap-px">
                   <View className="flex-row items-center gap-[5px]">
-                    <Text strong className="text-[16px] leading-[22px]">{`V${version.version}`}</Text>
+                    <Text strong className="text-[16px] leading-[22px]">{t("common.versionSelector.version", { version: version.version })}</Text>
                     {i ? null : <CurrentTag />}
                   </View>
                   <Text tone="ink2" className="text-[13px] leading-[18px]">{period}</Text>
@@ -63,14 +67,14 @@ export function VersionSelector({ versions, analyses, selected, onOpen, visible,
                 {score != null ? (
                   <View className="flex-row items-baseline gap-1">
                     <Text strong className="text-[21px] leading-[22px]">{score}</Text>
-                    <Text variant="cap">sur 10</Text>
+                    <Text variant="cap">{t("common.score.suffix")}</Text>
                   </View>
                 ) : null}
               </Pressable>
             );
           })}
         </ScrollView>
-        <Text variant="cap">Seules les routines que tu as adoptées apparaissent ici.</Text>
+        <Text variant="cap">{t("common.versionSelector.adoptedOnly")}</Text>
       </Sheet>
     </Modal>
   );

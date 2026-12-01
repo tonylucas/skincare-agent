@@ -1,3 +1,4 @@
+import { Trans } from "react-i18next";
 import { View } from "react-native";
 
 import { ScoreStrip } from "@/components/ScoreStrip";
@@ -14,10 +15,11 @@ export function MiniScore({ score, level }: { score: number; level: string | nul
         <ScoreStrip value={score} variant={tone} small />
       </View>
       <Text variant="cap" className="leading-[14px] tabular-nums">
-        <Text variant="cap" strong tone="ink">
-          {score}
-        </Text>{" "}
-        sur 10
+        <Trans
+          i18nKey="common.score.outOfTenStrong"
+          values={{ score }}
+          components={{ strong: <Text variant="cap" strong tone="ink" /> }}
+        />
       </Text>
     </View>
   );

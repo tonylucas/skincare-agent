@@ -1,4 +1,5 @@
 import type { Day } from "@/api/types";
+import i18n from "@/i18n";
 
 import { DAYS } from "./days";
 import { MOMENTS, type Moment, type Week } from "./routine";
@@ -38,10 +39,10 @@ export function usesOf(name: string, sources: readonly Source[]): Use[] {
 
 /** "chaque jour", "sauf mardi", "lundi, jeudi". */
 export function daysText(days: readonly Day[]): string {
-  if (days.length === DAYS.length) return "chaque jour";
+  if (days.length === DAYS.length) return i18n.t("products.days.everyDay");
   const names = (list: readonly Day[]) => DAYS.filter((d) => list.includes(d.day)).map((d) => d.name).join(", ");
   const missing = DAYS.map((d) => d.day).filter((d) => !days.includes(d));
-  return missing.length <= 3 ? `sauf ${names(missing)}` : names(days);
+  return missing.length <= 3 ? i18n.t("products.days.except", { days: names(missing) }) : names(days);
 }
 
 /** The two groups of the list; the routine's in routine order (morning steps, then evening). */
@@ -55,7 +56,7 @@ export function groupProducts(owned: readonly string[], sources: readonly Source
     const u = p.uses[0];
     return (u.moment === "morning" ? 0 : 100) + (u.step ?? 99);
   };
-  const byName = (a: Product, b: Product) => a.name.localeCompare(b.name, "fr");
+  const byName = (a: Product, b: Product) => a.name.localeCompare(b.name, i18n.language);
   return {
     routine: products.filter((p) => p.uses.length > 0).sort((a, b) => rank(a) - rank(b) || byName(a, b)),
     unused: products.filter((p) => p.uses.length === 0).sort(byName),

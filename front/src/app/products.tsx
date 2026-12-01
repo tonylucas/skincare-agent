@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 
 import { BackLink } from "@/components/BackLink";
@@ -20,48 +21,49 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace("/routi
 
 /** V4-Mes-produits: every product, grouped by where it is used. */
 export default function Products() {
+  const { t, i18n } = useTranslation();
   const { groups, error, refetch } = useProducts();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
-  const match = (p: Product) => p.name.toLocaleLowerCase("fr").includes(query.trim().toLocaleLowerCase("fr"));
+  const match = (p: Product) => p.name.toLocaleLowerCase(i18n.language).includes(query.trim().toLocaleLowerCase(i18n.language));
 
   return (
     <Screen
       header={
         <Header back>
-          <BackLink label="Ma routine" onPress={leave} />
+          <BackLink label={t("routine.title")} onPress={leave} />
         </Header>
       }
       contentClassName="gap-3.5 pt-0.5 pb-3"
-      footer={<Button label="Ajouter un produit" icon="plus" onPress={() => setAdding(true)} />}
+      footer={<Button label={t("routine.editor.add")} icon="plus" onPress={() => setAdding(true)} />}
     >
       <View className="gap-0.5">
-        <Text variant="title">Mes produits</Text>
-        <Text variant="cap">Tout ce que tu as chez toi, dans ta routine ou pas.</Text>
+        <Text variant="title">{t("products.title")}</Text>
+        <Text variant="cap">{t("products.list.caption")}</Text>
       </View>
       <Field
         icon="search"
-        accessibilityLabel="Chercher dans mes produits"
-        placeholder="Chercher un produit"
+        accessibilityLabel={t("products.list.searchLabel")}
+        placeholder={t("products.list.searchPlaceholder")}
         value={query}
         onChangeText={setQuery}
         returnKeyType="search"
-        trailing={query ? <IconButton icon="close" label="Effacer" size={18} onPress={() => setQuery("")} /> : null}
+        trailing={query ? <IconButton icon="close" label={t("products.add.clear")} size={18} onPress={() => setQuery("")} /> : null}
       />
       {error ? (
         <>
           <Note>{error.message}</Note>
-          <Button label="Réessayer" variant="soft" onPress={() => void refetch()} />
+          <Button label={t("common.retry")} variant="soft" onPress={() => void refetch()} />
         </>
       ) : !groups ? (
-        <ActivityIndicator accessibilityLabel="Chargement de tes produits" className="pt-6 text-ink2" />
+        <ActivityIndicator accessibilityLabel={t("products.list.loading")} className="pt-6 text-ink2" />
       ) : (
         <>
-          <Group title="Dans ta routine" products={groups.routine.filter(match)} />
-          <Group title="Hors routine" products={groups.unused.filter(match)} />
+          <Group title={t("products.inRoutine")} products={groups.routine.filter(match)} />
+          <Group title={t("products.outOfRoutine")} products={groups.unused.filter(match)} />
           {[groups.routine, groups.unused].every((g) => !g.filter(match).length) ? (
             <Text tone="ink2" className="pt-2 text-center">
-              {query.trim() ? "Aucun de tes produits ne porte ce nom." : "Tes produits apparaîtront ici dès ta première routine."}
+              {query.trim() ? t("products.list.noMatch") : t("products.list.empty")}
             </Text>
           ) : null}
         </>
