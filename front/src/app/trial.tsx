@@ -1,6 +1,7 @@
 import { router, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, Pressable, Text as NativeText, View } from "react-native";
 
 import { BackLink } from "@/components/BackLink";
@@ -29,6 +30,7 @@ import { currentOf } from "@/lib/versions";
  * adopted or abandoned: leaving drops it (V2F-04b asks first).
  */
 export default function Trial() {
+  const { t } = useTranslation();
   const versions = useRoutineVersions();
   const { trial, setTrial } = useDraftState();
   const [choice, setChoice] = useState<Scope>("all");
@@ -66,7 +68,7 @@ export default function Trial() {
   if (left || !trial) {
     return (
       <View className="flex-1 items-center justify-center bg-bg">
-        <ActivityIndicator accessibilityLabel="Chargement de l’essai" />
+        <ActivityIndicator accessibilityLabel={t("trial.loading")} />
       </View>
     );
   }
@@ -87,8 +89,8 @@ export default function Trial() {
   return (
     <Screen
       header={
-        <Header back right={<Text variant="cap" className="pr-2">Essai</Text>}>
-          <BackLink label="Routine" onPress={close} />
+        <Header back right={<Text variant="cap" className="pr-2">{t("trial.badge")}</Text>}>
+          <BackLink label={t("trial.back")} onPress={close} />
         </Header>
       }
       contentClassName="gap-3 pt-1 pb-3"
@@ -98,11 +100,11 @@ export default function Trial() {
           <ErrorText error={saveTrial.error} />
           {unchanged ? (
             <Fine icon="info" className="pb-1">
-              Change au moins un produit ou son ordre pour le comparer à ta routine.
+              {t("trial.unchangedHint")}
             </Fine>
           ) : null}
           <Button
-            label="Comparer"
+            label={t("trial.compare")}
             onPress={evaluate}
             disabled={unchanged || !hasActiveProduct({ version: 0, days: week })}
             loading={saveTrial.isPending || starting}
@@ -110,11 +112,11 @@ export default function Trial() {
         </>
       }
     >
-      <Note icon="flask">Essai — ta routine actuelle ne change pas</Note>
+      <Note icon="flask">{t("trial.note")}</Note>
       <DayScope value={choice} onChange={setChoice} week={week} />
       <RoutineEditor week={week} edit={undo.edit} day={day} saved={from} from={from} trial />
       {day ? null : (
-        <Fine icon="info">Touche un produit pour le retirer de l’essai, glisse la poignée pour changer l’ordre.</Fine>
+        <Fine icon="info">{t("trial.editHint")}</Fine>
       )}
       {quitting ? <QuitSheet onStay={() => setQuitting(null)} onQuit={quitting} /> : null}
     </Screen>
@@ -123,19 +125,20 @@ export default function Trial() {
 
 /** V2F-04b: leaving a trial with changes loses them, so it asks first. */
 function QuitSheet({ onStay, onQuit }: { onStay: () => void; onQuit: () => void }) {
+  const { t } = useTranslation();
   return (
     <Modal transparent animationType="fade" onRequestClose={onStay}>
-      <Sheet title="Quitter l’essai ?" onClose={onStay}>
-        <Text tone="ink2">Tes changements dans cet essai ne seront pas gardés. Ta routine actuelle ne change pas.</Text>
+      <Sheet title={t("trial.quit.title")} onClose={onStay}>
+        <Text tone="ink2">{t("trial.quit.body")}</Text>
         <View className="gap-1.5">
-          <Button label="Continuer l’essai" onPress={onStay} />
+          <Button label={t("trial.quit.stay")} onPress={onStay} />
           {/* Button has no destructive quiet variant: the same .btn.quiet, in the low colour. */}
           <Pressable
             accessibilityRole="button"
             onPress={onQuit}
             className="min-h-11 w-full items-center justify-center px-5 active:opacity-70"
           >
-            <NativeText className="font-sans-medium text-[16px] text-low">Quitter sans garder</NativeText>
+            <NativeText className="font-sans-medium text-[16px] text-low">{t("trial.quit.leave")}</NativeText>
           </Pressable>
         </View>
       </Sheet>

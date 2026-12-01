@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { BackLink } from "@/components/BackLink";
@@ -9,6 +10,7 @@ import { Screen } from "@/components/Screen";
 import { Steps, type Step } from "@/components/Steps";
 import { Text } from "@/components/Text";
 import type { AnalysisKind } from "@/hooks/analysisRun";
+import i18n from "@/i18n";
 
 type AnalysisWaitingProps = {
   kind: AnalysisKind;
@@ -30,10 +32,10 @@ type AnalysisWaitingProps = {
 function stages(kind: AnalysisKind, stage: number, sheets?: string): Step[] {
   const review = kind === "review";
   const steps: Omit<Step, "state">[] = [
-    { label: "Recherche des produits", caption: stage === 0 ? sheets : undefined },
+    { label: i18n.t("analysis.steps.research"), caption: stage === 0 ? sheets : undefined },
     // A review is a trial's comparison with the routine (TAC-169).
-    { label: review ? "Comparaison avec ta routine actuelle" : "Comparaison avec tes symptômes" },
-    { label: review ? "Ce qu’il reste à changer" : "Ce qu’il faut changer" },
+    { label: review ? i18n.t("analysis.steps.compareRoutine") : i18n.t("analysis.steps.compareSymptoms") },
+    { label: review ? i18n.t("analysis.steps.remainingChanges") : i18n.t("analysis.steps.changes") },
   ];
   return steps.map((step, i) => {
     const at = review ? Math.min(i, 1) : i;
@@ -52,29 +54,27 @@ export function AnalysisWaiting({
   trial = false,
   onLeave,
 }: AnalysisWaitingProps) {
+  const { t } = useTranslation();
   const research = stage === 0 && productsTotal ? productsDone / productsTotal : 0;
-  const sheets = productsTotal
-    ? `${productsDone} ${productsDone > 1 ? "fiches" : "fiche"} sur ${productsTotal}`
-    : undefined;
+  const sheets = productsTotal ? t("analysis.steps.sheets", { count: productsDone, total: productsTotal }) : undefined;
   return (
     <Screen
-      header={<Header>{trial ? null : <BackLink label="Réduire" direction="down" onPress={onLeave} />}</Header>}
+      header={<Header>{trial ? null : <BackLink label={t("analysis.collapse")} direction="down" onPress={onLeave} />}</Header>}
       contentClassName="gap-7 pt-7"
       footer={
         demo ? undefined : trial ? (
           <Fine className="justify-center" textClassName="text-center">
-            Environ une minute. Reste sur cet écran : tu choisiras ensuite d’adopter cet essai ou de l’abandonner.
+            {t("analysis.waiting.trialFootnote")}
           </Fine>
         ) : (
           <>
             {/* The mockup promises a notification; there is none yet, the store keeps the result. */}
             <Fine className="justify-center" textClassName="text-center">
-              Environ une minute. Tu peux quitter l’écran : le résultat sera
-              enregistré dans Ma peau.
+              {t("analysis.waiting.footnote")}
             </Fine>
             <Button
               variant="soft"
-              label="Continuer en arrière-plan"
+              label={t("analysis.waiting.background")}
               onPress={onLeave}
             />
           </>
@@ -83,7 +83,7 @@ export function AnalysisWaiting({
     >
       <View className="gap-3">
         <Text variant="cap">{meta}</Text>
-        <Text variant="display">On lit tes produits un par un.</Text>
+        <Text variant="display">{t("analysis.waiting.title")}</Text>
       </View>
       <ScoreStrip value={((stage + research) * 10) / 3} variant="run" />
       <Steps steps={stages(kind, stage, sheets)} />

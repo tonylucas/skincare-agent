@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal, Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
@@ -17,13 +18,14 @@ type AnalysisPickerProps = {
  * answers from, with a trailing chevron. Opens a sheet of the others.
  */
 export function AnalysisPicker({ threads, selected, onSelect }: AnalysisPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const label = `Analyse du ${selected.date}`;
+  const label = t("chat.picker.chip", { date: selected.date });
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}, routine V${selected.version}. Changer d’analyse`}
+        accessibilityLabel={t("chat.picker.chipLabel", { date: selected.date, version: selected.version })}
         onPress={() => setOpen(true)}
         className="min-h-11 justify-center active:opacity-70"
       >
@@ -33,7 +35,7 @@ export function AnalysisPicker({ threads, selected, onSelect }: AnalysisPickerPr
         </View>
       </Pressable>
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Sheet title="Discuter de quelle analyse ?" onClose={() => setOpen(false)}>
+        <Sheet title={t("chat.picker.title")} onClose={() => setOpen(false)}>
           <View>
             {threads.map((thread) => {
               const on = thread.version === selected.version;
@@ -42,7 +44,7 @@ export function AnalysisPicker({ threads, selected, onSelect }: AnalysisPickerPr
                   key={thread.version}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`Analyse du ${thread.date}, routine V${thread.version}`}
+                  accessibilityLabel={t("chat.picker.optionLabel", { date: thread.date, version: thread.version })}
                   onPress={() => {
                     onSelect(thread.version);
                     setOpen(false);
@@ -50,8 +52,8 @@ export function AnalysisPicker({ threads, selected, onSelect }: AnalysisPickerPr
                   className="min-h-[54px] flex-row items-center justify-between border-b border-line active:opacity-70"
                 >
                   <View>
-                    <Label strong>Analyse du {thread.date}</Label>
-                    <Label variant="cap">Routine V{thread.version}</Label>
+                    <Label strong>{t("chat.picker.chip", { date: thread.date })}</Label>
+                    <Label variant="cap">{t("chat.picker.routine", { version: thread.version })}</Label>
                   </View>
                   {on ? <Icon name="check" size={20} className="text-accent" /> : null}
                 </Pressable>

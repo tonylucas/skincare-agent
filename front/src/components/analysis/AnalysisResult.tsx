@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import type { StoredAnalysis } from "@/api/types";
@@ -27,6 +28,7 @@ import { TrialActions } from "./TrialActions";
  * routine's result: none of the account's versions, and it ends on adding one's own.
  */
 export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAnalysis; demo?: boolean }) {
+  const { t } = useTranslation();
   const routine = useRoutineState();
   const [versionsOpen, setVersionsOpen] = useState(false);
   const { versions } = routine;
@@ -48,10 +50,10 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
           right={
             <View className="flex-row items-center gap-0.5">
               <Text variant="cap" className={withVersions ? "" : "pr-2"}>
-                {demo ? "Exemple" : shortDate(analysis.created_at)}
+                {demo ? t("analysis.result.example") : shortDate(analysis.created_at)}
               </Text>
               {withVersions ? (
-                <IconButton icon="history" label="Toutes tes versions" size={22} onPress={() => setVersionsOpen(true)} />
+                <IconButton icon="history" label={t("analysis.result.allVersions")} size={22} onPress={() => setVersionsOpen(true)} />
               ) : null}
             </View>
           }
@@ -59,7 +61,7 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
           {/* A trial's evaluation is left only by adopting or abandoning it. */}
           {trial ? null : (
             <BackLink
-              label="Ma peau"
+              label={t("analysis.mySkin")}
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             />
           )}
@@ -68,22 +70,19 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
       contentClassName="gap-4 pt-2"
       footer={
         demo ? (
-          <Button label="Ajouter mes produits" onPress={() => router.replace("/routine")} />
+          <Button label={t("analysis.result.addMyProducts")} onPress={() => router.replace("/routine")} />
         ) : trial ? (
           <TrialActions trial={analysis.routine_version} current={current} />
         ) : (
-          <AskField label="Poser une question" onPress={askChat} />
+          <AskField label={t("analysis.result.askQuestion")} onPress={askChat} />
         )
       }
       footerClassName="border-t border-line bg-bg"
     >
       {demo ? (
-        <Note>
-          Une routine fictive, analysée pour l’exemple : rien n’est enregistré. Ajoute tes
-          produits pour l’analyse de ta propre peau.
-        </Note>
+        <Note>{t("analysis.result.demoNote")}</Note>
       ) : null}
-      {trial ? <Text variant="cap">Essai comparé à ta routine actuelle</Text> : null}
+      {trial ? <Text variant="cap">{t("analysis.trialCompared")}</Text> : null}
       {analysis.headline ? (
         <Text variant="display">{analysis.headline}</Text>
       ) : null}

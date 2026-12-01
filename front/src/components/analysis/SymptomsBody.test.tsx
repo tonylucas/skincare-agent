@@ -1,14 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { DEMO_ANALYSIS } from "./demoAnalysis";
+import { demoAnalysis } from "./demoAnalysis";
 import { SymptomsBody } from "./SymptomsBody";
 
 // Lucide ships ESM that jest does not transform.
 jest.mock("@/components/Icon", () => ({ Icon: () => null }));
 
+const DEMO = demoAnalysis();
+
 test("the first change stands alone, the others open on their reason, details stay folded", async () => {
-  await render(<SymptomsBody analysis={DEMO_ANALYSIS} />);
-  const [first, ...rest] = DEMO_ANALYSIS.adjustments!;
+  await render(<SymptomsBody analysis={DEMO} />);
+  const [first, ...rest] = DEMO.adjustments!;
   // The first one, with its reason, is not repeated among the others.
   expect(screen.getAllByText(first.change)).toHaveLength(1);
   expect(screen.getByText(first.reason)).toBeTruthy();
@@ -24,5 +26,5 @@ test("the first change stands alone, the others open on their reason, details st
   expect(screen.queryByText("Tes produits")).toBeNull();
   await fireEvent.press(details);
   expect(screen.getByText("Tes produits")).toBeTruthy();
-  expect(screen.getByText(DEMO_ANALYSIS.causes![0].label)).toBeTruthy();
+  expect(screen.getByText(DEMO.causes![0].label)).toBeTruthy();
 });

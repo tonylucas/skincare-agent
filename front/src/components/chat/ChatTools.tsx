@@ -1,6 +1,7 @@
 import { useAgent, useRenderTool } from "@copilotkit/react-core/v2";
 import { router } from "expo-router";
 import { createContext, useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { z } from "zod";
 
@@ -9,6 +10,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Plate } from "@/components/Plate";
 import { PlateItem } from "@/components/PlateItem";
 import { Text } from "@/components/Text";
+import i18n from "@/i18n";
 
 // The chat agent's tool calls, drawn inside CopilotChat (RC-1 to RC-6). A tool result is
 // the JSON string the server sends in TOOL_CALL_RESULT.
@@ -44,6 +46,7 @@ export const RunStops = createContext(0);
 /** The mockup's .seek: the bubble shown while a product sheet is looked up (RC-1). A
  * stopped run never completes the call (the server drops it): the bubble goes with it. */
 function Seeking({ name }: { name?: string }) {
+  const { t } = useTranslation();
   const { agent } = useAgent({ agentId: "chat" });
   // A stopped run sends its agent's subscribers nothing (CopilotKit 1.79), so the stop
   // count is what re-renders this bubble; a failed run does notify (isRunning).
@@ -62,7 +65,7 @@ function Seeking({ name }: { name?: string }) {
       </View>
       <View className="shrink gap-0.5">
         <Text variant="callout" strong>
-          Je cherche la fiche de ce produit…
+          {t("chat.tools.seeking")}
         </Text>
         {name ? <Text variant="cap">{name}</Text> : null}
       </View>
@@ -72,6 +75,7 @@ function Seeking({ name }: { name?: string }) {
 
 /** The verified products the answer proposes (RC-4, RC-5): "Ajouter" opens the add sheet. */
 function Proposals({ products }: { products: Proposed[] }) {
+  const { t } = useTranslation();
   if (!products.length) return null;
   return (
     <View className="gap-3 self-stretch">
@@ -81,16 +85,16 @@ function Proposals({ products }: { products: Proposed[] }) {
             <View className="flex-row items-center justify-between gap-2">
               <View className="shrink gap-0.5">
                 <Text className="font-sans-semibold text-[16px] leading-[21px]">{product.name}</Text>
-                {product.owned ? <Text variant="cap">dans Mes produits, hors routine</Text> : null}
+                {product.owned ? <Text variant="cap">{t("chat.tools.owned")}</Text> : null}
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Ajouter ${product.name} à ma routine`}
+                accessibilityLabel={t("chat.tools.addLabel", { name: product.name })}
                 onPress={() => router.push({ pathname: "/add-product", params: { name: product.name } })}
                 className="min-h-11 shrink-0 flex-row items-center gap-1.5 rounded-[22px] bg-sunken px-3.5 active:opacity-70"
               >
                 <Icon name="plus" size={16} />
-                <Text className="font-sans-semibold text-[15px] leading-5">Ajouter</Text>
+                <Text className="font-sans-semibold text-[15px] leading-5">{t("chat.tools.add")}</Text>
               </Pressable>
             </View>
             <Text variant="callout" tone="ink2">
@@ -100,7 +104,7 @@ function Proposals({ products }: { products: Proposed[] }) {
         ))}
       </Plate>
       {/* RC-4: new products found on the web only; RC-5 (hers alone) has no such line. */}
-      {products.some((p) => !p.owned) ? <Fine>Choisis d’après ta peau et ta routine, sans lien commercial.</Fine> : null}
+      {products.some((p) => !p.owned) ? <Fine>{t("chat.tools.noCommercialLink")}</Fine> : null}
     </View>
   );
 }
@@ -118,7 +122,7 @@ export function useChatTools() {
         if (sheet?.status === "found") {
           return (
             <StepLine icon="check" iconClassName="text-high">
-              {`Fiche lue : ${sheet.name}`}
+              {i18n.t("chat.tools.sheetRead", { name: sheet.name })}
             </StepLine>
           );
         }
@@ -126,8 +130,8 @@ export function useChatTools() {
         return (
           <StepLine icon="help" iconClassName="text-mid">
             {sheet?.status === "ambiguous"
-              ? `Nom trop vague : ${sheet.name}`
-              : `Fiche introuvable : ${sheet?.name ?? parameters.name}`}
+              ? i18n.t("chat.tools.nameTooVague", { name: sheet.name })
+              : i18n.t("chat.tools.sheetNotFound", { name: sheet?.name ?? parameters.name })}
           </StepLine>
         );
       },
@@ -143,7 +147,9 @@ export function useChatTools() {
       parameters: z.object({ query: z.string() }),
       render: ({ parameters }) => (
         <StepLine icon="search" iconClassName="text-high">
-          {parameters.query ? `Recherche sur Internet : « ${parameters.query} »` : "Recherche sur Internet"}
+          {parameters.query
+            ? i18n.t("chat.tools.webSearchQuery", { query: parameters.query })
+            : i18n.t("chat.tools.webSearch")}
         </StepLine>
       ),
     },

@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 import type { AnalysisJob } from "@/api/types";
 import { BackLink } from "@/components/BackLink";
@@ -15,19 +16,20 @@ import { editObserved } from "./AnalysisMedical";
  * The job's error is the server's fixed sentence; the credit stays spent (jobs.run).
  */
 export function AnalysisOffTopic({ job }: { job: AnalysisJob }) {
+  const { t } = useTranslation();
   return (
     <Screen
       header={
         <Header back>
-          <BackLink label="Ma peau" onPress={() => router.replace("/")} />
+          <BackLink label={t("analysis.mySkin")} onPress={() => router.replace("/")} />
         </Header>
       }
       contentClassName="gap-5 pt-10"
       footer={
         <>
-          <Button label="Modifier mes symptômes" onPress={editObserved} />
+          <Button label={t("analysis.editSymptoms")} onPress={editObserved} />
           <Button
-            label="Retour à l’accueil"
+            label={t("analysis.backHome")}
             variant="quiet"
             onPress={() => router.replace("/")}
           />
@@ -35,11 +37,10 @@ export function AnalysisOffTopic({ job }: { job: AnalysisJob }) {
       }
     >
       <Halo icon="help" />
-      <Text variant="display">Je ne peux analyser que ta peau.</Text>
+      <Text variant="display">{t("analysis.offTopic.title")}</Text>
       <Text>
-        {job.error ? `${job.error} ` : ""}Décris ce que tu observes sur ta peau
-        (rougeurs, boutons, tiraillements…) pour que je le relie à ta routine.
-        Cette analyse a été décomptée.
+        {job.error ? `${job.error} ` : ""}
+        {t("analysis.offTopic.body")}
       </Text>
     </Screen>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Text as NativeText, View } from "react-native";
 
 import type { Cause } from "@/api/types";
@@ -20,6 +21,7 @@ export function CauseItem({ cause }: { cause: Cause }) {
 }
 
 function Likelihood({ value }: { value: Cause["likelihood"] }) {
+  const { t } = useTranslation();
   const probable = value === "probable";
   return (
     <View className="flex-row items-center gap-1.5">
@@ -28,7 +30,7 @@ function Likelihood({ value }: { value: Cause["likelihood"] }) {
         className={`h-2.5 w-2.5 rounded-[5px] ${probable ? "bg-ink" : "border-[1.5px] border-ink2"}`}
       />
       <NativeText className="font-sans-semibold text-[13px] leading-[18px] text-ink2">
-        {probable ? "Probable" : "Possible"}
+        {probable ? t("analysis.likelihood.probable") : t("analysis.likelihood.possible")}
       </NativeText>
     </View>
   );

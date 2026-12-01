@@ -1,6 +1,7 @@
 import { router, useNavigation } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
@@ -11,6 +12,7 @@ import { useAbandonTrial, useAdoptVersion } from "@/hooks/versionMutations";
  * chosen, the screen cannot be left (back gesture, Android back): a trial is never pending.
  */
 export function TrialActions({ trial, current }: { trial: number; current?: number }) {
+  const { t } = useTranslation();
   const adopt = useAdoptVersion();
   const abandon = useAbandonTrial();
   const navigation = useNavigation();
@@ -27,14 +29,14 @@ export function TrialActions({ trial, current }: { trial: number; current?: numb
     <>
       <ErrorText error={adopt.error ?? abandon.error} />
       <Button
-        label="Adopter"
+        label={t("analysis.trialActions.adopt")}
         // Back to the tab under the modal, rather than a second Routine stacked on top.
         onPress={() => adopt.mutate(trial, { onSuccess: () => toRoutine(current) })}
         loading={adopt.isPending}
         disabled={abandon.isPending}
       />
       <Button
-        label="Abandonner l’essai"
+        label={t("analysis.trialActions.abandon")}
         variant="quiet"
         onPress={() => abandon.mutate(trial, { onSuccess: () => toRoutine() })}
         loading={abandon.isPending}
