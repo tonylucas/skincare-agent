@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 20/11/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 01/12/2026).
 
 > Les noms de ressources Azure sont remplacés par des repères (`<budget>`,
 > `<resource-group>`) ; régions, montants et modèles sont les vrais.
@@ -111,10 +111,12 @@ plutôt que sur une intuition.
       déploiement `gpt-6-luna` passé de `GlobalStandard` (traitement possible partout
       dans le monde) à `DataZoneStandard` (zone UE). Vérifié avec `az`. La région du
       groupe de ressources, elle, ne dit rien de l'endroit où tournent les requêtes.
-- [x] **Prompts Langfuse republiés** depuis le texte local : `product-research` v3,
-      `routine-diagnosis` v3, `routine-recommendation` v4, `analysis-chat` v2 (v3 le 18/10/2026 ; v5 le 19/10/2026 ; v6 le 20/10/2026, pas encore en `production` ; texte local modifié depuis — introduction écrite avec l'appel à `propose_products` — à republier en v7),
-      `chat-suggestions` v1 (20/10/2026, pas encore en `production`),
-      `routine-review` v1. Posture et garde-fou présents une fois chacun.
+- [x] **Prompts Langfuse alignés sur le texte local** (vérifié le 01/12/2026) : en
+      `production`, `product-research` v3, `routine-diagnosis` v4, `routine-recommendation`
+      v5, `routine-review` v3, `analysis-chat` v11, `chat-suggestions` v1, chacun identique
+      à `prompts.py`. Les versions plus récentes des quatre premiers portent le label
+      `deepseek-test` (essais DeepSeek), pas `production`. Posture et garde-fou présents une
+      fois chacun.
 - [x] **Langfuse v4** (11/11/2026, avant la bascule du Cloud le 16/11/2026) : SDK Python
       `langfuse` 4.15.4 → 5.2.0. Aucun appel retiré en v5 dans le code ; `user_id` passe par
       la métadonnée `langfuse_user_id`, que le `CallbackHandler` propage à chaque
