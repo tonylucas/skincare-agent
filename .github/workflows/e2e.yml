@@ -47,6 +47,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: front/package-lock.json
+      # Supabase's local ports (54321-54327) sit in Linux's ephemeral range (32768-60999):
+      # the image pulls' outgoing connections can hold one, and the database fails to bind
+      # it ("address already in use"). The range moves above them first.
+      - if: steps.changes.outputs.app == 'true'
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="55000 65000"
       # Postgres, auth, PostgREST, realtime (the app follows a running analysis through
       # it), Mailpit (the account confirmation e-mail is read there) and their gateway only.
       - if: steps.changes.outputs.app == 'true'
