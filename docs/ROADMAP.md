@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 01/12/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 02/12/2026).
 
 > Les noms de ressources Azure sont remplacés par des repères (`<budget>`,
 > `<resource-group>`) ; régions, montants et modèles sont les vrais.
@@ -942,6 +942,12 @@ ce qui suit.
 ---
 
 ## Dette technique connue
+
+- [ ] **Montées de version majeures en attente** (02/12/2026) : les versions mineures et
+      correctives sont à jour, restent à part, chacune dans sa PR : Expo SDK 58
+      (react-native 0.88, react 19.3, gesture-handler 3, avec `npx expo install --fix`),
+      `sentry-sdk` 3 côté API, `anthropic` 2 (dev, évals). Tailwind 4, TypeScript 7,
+      ESLint 10 et Jest 30 attendent que NativeWind et Expo les suivent.
 
 - [ ] **Route `openai` (DeepSeek) à fiabiliser avant la production** (26/10/2026) :
       `LLM_PROVIDER=openai` marche de bout en bout (analyse, essai, fiches, chat), 3 fois
