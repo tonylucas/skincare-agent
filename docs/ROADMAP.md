@@ -825,8 +825,11 @@ ce qui suit.
     tire la couleur et le libellé traduit. `describeSymptoms` recompose le texte de l'API
     avec ses libellés français, quelle que soit la langue de l'app.
   - Limite connue : la recherche produit reste en français (fiches partagées entre
-    comptes, cache `products`), donc les notes d'une fiche produit aussi. À trancher :
-    traduire à l'affichage ou une fiche par langue.
+    comptes, cache `products`), donc les ingrédients clés et les notes d'une fiche
+    produit aussi. Tranché le 02/12/2026 (TAC-203) : une fiche par produit, sans langue,
+    traduite à la première lecture dans une autre langue et gardée par langue. Un même
+    produit sous un nom français et un nom brésilien reste deux fiches : la formule peut
+    différer d'un pays à l'autre.
 
 - [x] **Le chat va chercher un produit qu'on lui cite** (18/10/2026) : outil
       `product_sheet`, qui passe par la même recherche que l'analyse
