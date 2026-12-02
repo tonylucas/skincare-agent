@@ -1,4 +1,4 @@
-import { router, useNavigation } from "expo-router";
+import { router } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -57,8 +57,7 @@ export default function Trial() {
 
   const undo = useUndo(trial ?? from, setTrial);
   const unchanged = !trial || sameWeek(trial, from);
-  const navigation = useNavigation();
-  usePreventRemove(!left && !unchanged, ({ data }) => setQuitting(() => () => navigation.dispatch(data.action)));
+  usePreventRemove(!left && !unchanged, ({ repeat }) => setQuitting(() => repeat));
 
   const close = () => {
     if (router.canGoBack()) router.back();

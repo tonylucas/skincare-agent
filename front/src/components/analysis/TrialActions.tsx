@@ -1,4 +1,4 @@
-import { router, useNavigation } from "expo-router";
+import { router } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,10 +15,9 @@ export function TrialActions({ trial, current }: { trial: number; current?: numb
   const { t } = useTranslation();
   const adopt = useAdoptVersion();
   const abandon = useAbandonTrial();
-  const navigation = useNavigation();
   const decided = useRef(false);
-  usePreventRemove(true, ({ data }) => {
-    if (decided.current) navigation.dispatch(data.action);
+  usePreventRemove(true, ({ repeat }) => {
+    if (decided.current) repeat();
   });
   // Adopted, Routine says which version it replaced (V2F-06).
   const toRoutine = (adopted?: number) => {

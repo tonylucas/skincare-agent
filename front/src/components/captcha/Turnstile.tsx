@@ -32,12 +32,14 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
   { siteKey, onToken, onError },
   ref,
 ) {
-  const view = useRef<WebView>(null);
+  const view = useRef<WebView<object>>(null);
   const [shown, setShown] = useState(false);
   useImperativeHandle(ref, () => ({ run: () => view.current?.injectJavaScript("run(); true;") }));
 
   return (
-    <WebView
+    // <object>: react-native-webview 14 defaults the extra props to `undefined`, which makes
+    // every prop `never`.
+    <WebView<object>
       ref={view}
       source={{ html: page(siteKey), baseUrl: BASE_URL }}
       originWhitelist={["*"]}

@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./Icon";
 const TAB_ICONS: Record<string, IconName> = { index: "skin", routine: "routine", chat: "chat" };
 
 /** The mockup's .tabbar: Ma peau, Routine, Chat. Labels come from each screen's title. */
-export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -20,8 +20,8 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         const label = descriptors[route.key].options.title ?? route.name;
         const color = on ? "text-ink" : "text-ink3";
         const onPress = () => {
-          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!on && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+          if (!on && !event.defaultPrevented) navigateToTab(route.key);
         };
         return (
           <Pressable
