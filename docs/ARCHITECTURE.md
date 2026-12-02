@@ -100,6 +100,10 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   contexte du chat en envoie 2 880 (routine, symptômes, profil, verdict, causes, ajustements,
   noms et actifs des produits). Seuls les 5 derniers échanges sont renvoyés, donc le coût
   d'un tour ne croît pas avec la longueur de la conversation.
+- **Langue dans les traces** : chaque trace d'analyse et de chat porte la langue du
+  compte dans ses métadonnées (`language` : `fr-FR`, `en-US`, `pt-BR`), à filtrer dans
+  Langfuse (filtre Metadata, clé `language`). Une métadonnée plutôt qu'un tag : un
+  attribut structuré, comme le recommande Langfuse.
 - **Prompts pilotés depuis Langfuse** (`prompts.py`) : les six prompts sont gérés dans
   Langfuse (label `production`). Les quatre de l'analyse (`product-research`,
   `routine-diagnosis`, `routine-review`, `routine-recommendation`) sont liés à la trace,

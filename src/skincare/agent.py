@@ -398,7 +398,12 @@ def run_analysis(
         config={
             "callbacks": tracing.callbacks(),
             "run_name": f"analyse-routine-v{version.version}",
-            "metadata": {"routine_version": version.version, "langfuse_user_id": db.user_id},
+            # The account's language as metadata: Langfuse filters the traces on it.
+            "metadata": {
+                "routine_version": version.version,
+                "langfuse_user_id": db.user_id,
+                "language": db.language,
+            },
         },
         stream_mode=["custom", "values"],
     ):

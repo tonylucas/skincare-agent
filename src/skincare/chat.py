@@ -441,7 +441,8 @@ def _config(db: Account, run_name: str) -> dict:
     return {
         "callbacks": tracing.callbacks(),
         "run_name": run_name,
-        "metadata": {"langfuse_user_id": db.user_id},
+        # The account's language as metadata: Langfuse filters the traces on it.
+        "metadata": {"langfuse_user_id": db.user_id, "language": db.language},
     }
 
 
