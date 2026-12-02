@@ -24,10 +24,13 @@ const labels = (concerns: readonly string[]) =>
 
 /**
  * The text the analysis keeps as its symptoms: the API's `describe_symptoms`, rebuilt
- * here to tell whether the latest analysis already covers what is saved.
+ * here to tell whether the latest analysis already covers what is saved. Always with the
+ * French labels the API writes, whatever the app's language.
  */
 export function describeSymptoms(concerns: readonly string[], note: string): string {
-  return [labels(concerns).join(", "), note.trim()].filter(Boolean).join("\n");
+  const french = i18n.getFixedT("fr-FR");
+  const chips = CONCERNS.filter((concern) => concerns.includes(concern)).map((concern) => french(`common.concerns.${concern}`));
+  return [chips.join(", "), note.trim()].filter(Boolean).join("\n");
 }
 
 /** The home row's summary: "Boutons, points noirs, et une précision". */

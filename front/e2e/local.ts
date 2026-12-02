@@ -71,7 +71,7 @@ export async function openAs(page: Page, member: Member, path = "/") {
 }
 
 /** The user the page's session belongs to, anonymous or not; undefined without one. */
-export async function sessionUser(page: Page): Promise<{ id: string; is_anonymous: boolean } | undefined> {
+export async function sessionUser(page: Page): Promise<{ id: string; is_anonymous: boolean; user_metadata?: Record<string, unknown> } | undefined> {
   const stored = await page.evaluate((key) => window.localStorage.getItem(key), SESSION_KEY);
   return stored ? JSON.parse(stored).user : undefined;
 }

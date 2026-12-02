@@ -799,12 +799,20 @@ ce qui suit.
         passe par « Change email address », pas par « Confirm signup » : vérifier ce
         que la production envoie aujourd'hui pour ce modèle.
   - [ ] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals
-        dans chaque langue.
-  - Dette découverte : `lib/level.ts` choisit la couleur d'après le libellé français du
-    niveau (« À revoir », « Mieux ») envoyé par l'API, et `describeSymptoms`
-    (`lib/concerns.ts`) recompose le texte de l'API pour savoir si la dernière analyse est
-    à jour. Les deux casseront dans une autre langue : l'API doit envoyer un code et
-    l'indicateur déjà calculé (étape des codes serveur).
+        dans chaque langue. Anglais (01/12/2026) : `en-US.json` (Opus 5.5), `en-US` dans
+        `Language`, repli `en-US` pour un appareil dont aucune langue n'est proposée,
+        parcours E2E `language.spec.ts` (téléphone `en-GB` → anglais, choix du français
+        gardé sur le compte). Reste avant de l'ouvrir en production : republier les
+        prompts Langfuse sans leurs lignes de langue, quelques cas anglais dans
+        `skincare/golden` et `skincare/chat`, `make eval` et `make eval-chat`, coller
+        les modèles d'e-mail dans le dashboard.
+  - Dette découverte, corrigée le 01/12/2026 : le niveau d'une analyse (« À revoir »,
+    « Mieux ») arrive de l'API en français ; `lib/level.ts` le lit comme un code et en
+    tire la couleur et le libellé traduit. `describeSymptoms` recompose le texte de l'API
+    avec ses libellés français, quelle que soit la langue de l'app.
+  - Limite connue : la recherche produit reste en français (fiches partagées entre
+    comptes, cache `products`), donc les notes d'une fiche produit aussi. À trancher :
+    traduire à l'affichage ou une fiche par langue.
 
 - [x] **Le chat va chercher un produit qu'on lui cite** (18/10/2026) : outil
       `product_sheet`, qui passe par la même recherche que l'analyse

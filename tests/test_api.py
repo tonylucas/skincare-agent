@@ -1187,5 +1187,6 @@ def test_an_unknown_or_missing_language_reads_as_french(metadata):
     assert language_of(metadata) == "fr-FR"
 
 
-def test_a_known_language_is_read_from_the_metadata():
-    assert language_of({"language": "fr-FR", "health_data_consent_at": "x"}) == "fr-FR"
+@pytest.mark.parametrize("language", ["fr-FR", "en-US"])
+def test_a_known_language_is_read_from_the_metadata(language):
+    assert language_of({"language": language, "health_data_consent_at": "x"}) == language

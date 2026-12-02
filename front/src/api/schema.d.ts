@@ -538,9 +538,9 @@ export interface components {
         LanguageIn: {
             /**
              * Language
-             * @constant
+             * @enum {string}
              */
-            language: "fr-FR";
+            language: "fr-FR" | "en-US";
         };
         /**
          * PendingProduct
