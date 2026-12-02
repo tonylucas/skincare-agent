@@ -59,7 +59,7 @@ jobs:
       # Pinned: "latest" asks the GitHub API without a token and fails on its rate limit.
       - uses: supabase/setup-cli@v3
         with:
-          version: 3.2.0
+          version: 3.5.0
       # Session pooler URL (IPv4: GitHub runners have no IPv6 to reach the direct host).
       - name: Migrations
         env:
