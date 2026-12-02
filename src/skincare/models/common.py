@@ -33,8 +33,12 @@ MOMENT_LABELS: dict[str, str] = {"morning": "Matin", "evening": "Soir"}
 # The languages the app speaks, as the person picks them (`user_metadata.language`). The
 # front has one translation file per entry: a language added here without its file fails
 # its typecheck. The name tells the model which language to answer in.
-Language = Literal["fr-FR", "en-US"]
-LANGUAGE_NAMES: dict[str, str] = {"fr-FR": "français", "en-US": "anglais américain"}
+Language = Literal["fr-FR", "en-US", "pt-BR"]
+LANGUAGE_NAMES: dict[str, str] = {
+    "fr-FR": "français",
+    "en-US": "anglais américain",
+    "pt-BR": "portugais du Brésil",
+}
 # Accounts created before the choice existed were all French.
 DEFAULT_LANGUAGE: Language = "fr-FR"
 

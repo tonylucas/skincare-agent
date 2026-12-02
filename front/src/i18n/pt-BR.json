@@ -1,0 +1,973 @@
+{
+  "language": {
+    "name": "Português"
+  },
+  "versions": {
+    "day_ordinal_one": "1º",
+    "day_ordinal_other": "{{count}}",
+    "since": "Desde {{day}} de {{month}}",
+    "period": "De {{from}} de {{fromMonth}} a {{to}} de {{toMonth}}",
+    "periodSameMonth": "De {{from}} a {{to}} de {{month}}"
+  },
+  "auth": {
+    "back": "Voltar",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "voce@email.com",
+    "passwordLabel": "Senha",
+    "receiveLink": "Receber o link",
+    "alreadyHaveAccount": "Já tenho uma conta",
+    "checkInbox": {
+      "title": "Confirme seu e-mail.",
+      "resend": "Reenviar o link",
+      "resendCountdown": "Reenviar o link · {{seconds}} s",
+      "nothingReceived": "Não chegou nada? Olhe na caixa de spam.",
+      "newLinkSent": "Novo link enviado."
+    },
+    "confirmEmail": {
+      "openMail": "Abrir meu e-mail",
+      "confirmedSignIn": "Já confirmei, entrar",
+      "sent": "Enviamos um link para <strong>{{email}}</strong>. Abra neste aparelho: você volta direto para cá."
+    },
+    "signIn": {
+      "submit": "Entrar",
+      "createAccount": "Criar uma conta",
+      "title": "Que bom te ver de novo.",
+      "intro": "Entre com seu e-mail e sua senha.",
+      "guestMerge": "Os produtos que você adicionou sem conta se juntam aos seus. Sua rotina e seu perfil não são substituídos."
+    },
+    "join": {
+      "close": "Fechar, depois eu vejo",
+      "title": "Crie sua conta para fazer a análise",
+      "saved_zero": "Sua rotina e seu perfil estão salvos. Eles vão para a sua conta.",
+      "saved_one": "Seu produto, sua rotina e seu perfil estão salvos. Eles vão para a sua conta.",
+      "saved_other": "Seus {{count}} produtos, sua rotina e seu perfil estão salvos. Eles vão para a sua conta.",
+      "withAccount": "Com uma conta",
+      "features": {
+        "skin": {
+          "title": "A análise dos seus sintomas",
+          "detail": "As possíveis causas na sua rotina, por prioridade."
+        },
+        "sliders": {
+          "title": "Ajustes concretos",
+          "detail": "Qual produto tirar, mudar de lugar ou usar com menos frequência."
+        },
+        "flask": {
+          "title": "Testar uma mudança",
+          "detail": "Cada teste é comparado com a sua rotina atual."
+        },
+        "chat": {
+          "title": "Suas perguntas",
+          "detail": "O chat responde com base na sua análise."
+        },
+        "phone": {
+          "title": "Em todos os seus aparelhos",
+          "detail": "Sem conta, tudo fica neste celular."
+        }
+      },
+      "emailLabel": "Seu e-mail",
+      "fine": "Enviamos um link para confirmar o e-mail, depois você escolhe sua senha. Grátis, sem nome nem telefone."
+    },
+    "linkAccount": {
+      "title": "Crie sua conta.",
+      "intro": "Seus produtos, sua rotina e seu perfil continuam como estão. Comece pelo seu e-mail: enviamos um link para confirmá-lo, depois você escolhe sua senha.",
+      "sent": "Enviamos um link para <strong>{{email}}</strong>. Abra neste aparelho: você volta para cá para escolher sua senha.",
+      "editAddress": "Alterar o e-mail"
+    },
+    "setPassword": {
+      "submit": "Salvar minha senha",
+      "title": "E-mail confirmado.",
+      "intro": "Escolha uma senha: é com ela que você vai entrar de novo, aqui ou em outro aparelho.",
+      "hint": "Mínimo de {{min}} caracteres"
+    },
+    "password": {
+      "hide": "Ocultar a senha",
+      "show": "Mostrar a senha"
+    },
+    "consent": {
+      "statement": "Aceito que meus sintomas, que são dados de saúde, sejam tratados para gerar minhas análises.",
+      "note": "Obrigatório. Você pode retirar seu consentimento e apagar tudo pela sua conta."
+    }
+  },
+  "account": {
+    "back": "Minha pele",
+    "title": "Conta",
+    "today": {
+      "title": "Hoje",
+      "footnote": "Zera todo dia à meia-noite. Os créditos de cortesia são usados quando a cota acaba.",
+      "analyses": "Análises",
+      "messages": "Mensagens",
+      "credits": "Créditos de cortesia"
+    },
+    "quotas": {
+      "analysesLeft_zero": "{{count}} de {{limit}} restantes",
+      "analysesLeft_one": "{{count}} de {{limit}} restante",
+      "analysesLeft_other": "{{count}} de {{limit}} restantes",
+      "messagesLeft_zero": "{{count}} de {{limit}} restantes",
+      "messagesLeft_one": "{{count}} de {{limit}} restante",
+      "messagesLeft_other": "{{count}} de {{limit}} restantes",
+      "analyses_one": "{{count}} análise",
+      "analyses_other": "{{count}} análises",
+      "messages_one": "{{count}} mensagem",
+      "messages_other": "{{count}} mensagens"
+    },
+    "profile": {
+      "sectionTitle": "Perfil de pele · opcional",
+      "sectionFootnote": "Cada resposta deixa as dicas mais certeiras. Nunca nome nem dados de contato.",
+      "row": "Meu perfil",
+      "unspecified": "Não informado",
+      "sheetTitle": "Perfil de pele",
+      "sheetIntro": "Cada detalhe deixa as dicas mais certeiras. Nunca nome nem dados de contato.",
+      "save": "Salvar"
+    },
+    "profileFields": {
+      "label": "Perfil de pele",
+      "guide": "Seu tipo de pele, o que a faz reagir (um produto, o sol, o frio), se você está grávida ou amamentando.",
+      "placeholder": "Pele mista, fica vermelha no frio, não tolera perfume",
+      "cityLabel": "Cidade ou região",
+      "cityHint": "O clima e a dureza da água influenciam a pele.",
+      "cityPlaceholder": "São Paulo"
+    },
+    "birthDate": {
+      "sectionTitle": "Data de nascimento",
+      "born": "Nascimento",
+      "label": "Sua data de nascimento",
+      "day": {
+        "label": "Dia de nascimento",
+        "placeholder": "DD"
+      },
+      "month": {
+        "label": "Mês de nascimento",
+        "placeholder": "MM"
+      },
+      "year": {
+        "label": "Ano de nascimento",
+        "placeholder": "AAAA"
+      }
+    },
+    "theme": {
+      "title": "Aparência",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "data": {
+      "title": "Meus dados",
+      "export": "Exportar meus dados"
+    },
+    "createAccount": "Criar minha conta",
+    "signOut": "Sair",
+    "signedInAs": "Conectado como: {{email}}",
+    "anonymousNote": "Sem conta: seus dados só abrem neste aparelho.",
+    "delete": {
+      "row": "Excluir minha conta",
+      "sheetTitle": "Excluir minha conta?",
+      "warning": "Apaga para sempre a conta, as rotinas, as análises e as conversas. Não dá para desfazer.",
+      "confirm": "Excluir para sempre",
+      "cancel": "Cancelar"
+    },
+    "minor": {
+      "title": "Só para maiores de 18 anos.",
+      "body": "A análise da sua rotina e o chat são só para maiores de idade.",
+      "contact": "Para excluir sua conta ou corrigir sua data de nascimento, escreva para {{contact}}."
+    },
+    "language": {
+      "title": "Idioma"
+    }
+  },
+  "legal": {
+    "privacy": {
+      "title": "Privacidade",
+      "paragraphs": [
+        {
+          "label": "Responsável pelo tratamento",
+          "body": "Tony Lucas, pessoa física. Contato: {{contact}}."
+        },
+        {
+          "label": "O que é armazenado",
+          "body": "seu endereço de e-mail (para o login), sua data de nascimento, sua rotina, seus sintomas, o texto livre do seu perfil, as análises e as conversas. Nada além disso: não coloque nome, endereço nem dados de contato nos campos livres."
+        },
+        {
+          "label": "Por quê, e com qual base legal",
+          "body": "para gerar as análises e responder às suas perguntas, nada além disso — nem publicidade, nem revenda, nem criação de perfil. Seus sintomas e seu perfil podem ser considerados dados de saúde: eles só são tratados com o seu consentimento explícito, dado no cadastro (RGPD, art. 9.2.a). O restante serve para fazer funcionar a conta que você abriu (art. 6.1.b). Sua data de nascimento serve apenas para reservar a análise e o chat a pessoas com 18 anos ou mais; depois de informada, ela não pode mais ser alterada."
+        },
+        {
+          "label": "Quem tem acesso",
+          "body": "só você. Os dados são isolados por usuário: pelo banco de dados e, no caso das conversas do chat, pelo servidor."
+        },
+        {
+          "label": "Por quanto tempo",
+          "body": "enquanto sua conta existir. A exclusão da conta apaga tudo, imediatamente e para sempre."
+        },
+        {
+          "label": "Operadores",
+          "body": "Supabase (banco de dados, hospedado em Dublin), Fly.io (servidor do aplicativo, em Paris), Microsoft Azure AI Foundry (o modelo que redige as análises, recurso na Suécia, tratamento limitado à zona de dados da UE), Langfuse (observação técnica das chamadas ao modelo, hospedado na UE), Sentry (monitoramento dos erros técnicos do servidor, hospedado na UE, sem nenhum dos seus textos). Supabase, Fly.io e Sentry são empresas estabelecidas fora da União Europeia, mas seus dados são hospedados e tratados dentro da União. O que você escreve — sintomas, perfil, perguntas — é mascarado antes de chegar ao Langfuse; já o texto que o modelo redige a partir dessas informações é enviado para lá, pois é isso que permite verificar a qualidade das análises."
+        },
+        {
+          "label": "Busca de produtos",
+          "body": "os nomes de produtos que você digita e as fichas encontradas na internet são compartilhados entre todas as contas, para que cada produto seja buscado uma única vez. Essas linhas não estão ligadas a nenhuma conta — por isso, não são apagadas quando você exclui a sua. Não escreva nada além do nome de um produto nesses campos."
+        },
+        {
+          "label": "Seus direitos",
+          "body": "acesso e portabilidade (“Exportar meus dados” em “Conta”), retificação (tudo pode ser alterado no app, exceto a data de nascimento: escreva para nós para corrigi-la), exclusão e retirada do consentimento (“Excluir minha conta”). Para qualquer outra solicitação: {{contact}}. Você também pode apresentar uma reclamação à CNIL (cnil.fr)."
+        },
+        {
+          "label": "Armazenamento no seu aparelho",
+          "body": "sua sessão, para você não precisar entrar de novo toda vez que abrir o app, e sua escolha de aparência (claro ou escuro). Eles ficam guardados no navegador ou no aparelho, são estritamente necessários ao serviço e não servem para nenhum rastreamento; por isso nenhum banner pede o seu consentimento para eles."
+        }
+      ]
+    },
+    "legalNotice": {
+      "title": "Informações legais",
+      "paragraphs": [
+        {
+          "label": "Editor e diretor da publicação",
+          "body": "Tony Lucas, pessoa física. Contato: {{contact}}."
+        },
+        {
+          "label": "Hospedagem do aplicativo",
+          "body": "Fly.io, Inc., 2261 Market Street #4990, San Francisco, CA 94114, Estados Unidos — legal@fly.io. Servidor localizado em Paris."
+        },
+        {
+          "label": "Hospedagem dos dados",
+          "body": "Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapura 049513 — legal@supabase.io. Dados localizados em Dublin (Irlanda)."
+        },
+        {
+          "label": "Natureza do serviço",
+          "body": "uma ferramenta gratuita, sem publicidade, que sugere caminhos cosméticos. Não é um dispositivo médico e não substitui a opinião de um dermatologista."
+        }
+      ]
+    }
+  },
+  "errors": {
+    "fallback": "Algo deu errado. Tente de novo daqui a pouco.",
+    "offline": "Sem conexão. Verifique sua internet e tente de novo.",
+    "readFailed": "Não foi possível carregar seus dados. Tente de novo.",
+    "quotasLoadFailed": "Não foi possível carregar suas cotas. Tente de novo.",
+    "deleteAccountFailed": "A exclusão falhou, sua conta continua intacta. Tente de novo mais tarde.",
+    "exportFailed": "A exportação falhou. Tente de novo.",
+    "auth": {
+      "invalid_credentials": "E-mail ou senha incorretos.",
+      "email_not_confirmed": "Confirme seu e-mail primeiro.",
+      "user_already_exists": "Já existe uma conta com este e-mail.",
+      "email_exists": "Já existe uma conta com este e-mail.",
+      "weak_password": "Senha fraca demais: mínimo de {{minPassword}} caracteres.",
+      "email_address_invalid": "Este e-mail não é válido.",
+      "validation_failed": "Verifique o e-mail e a senha.",
+      "over_email_send_rate_limit": "Muitos e-mails enviados. Tente de novo em alguns minutos.",
+      "over_request_rate_limit": "Muitas tentativas. Tente de novo em alguns minutos.",
+      "signup_disabled": "Os cadastros estão fechados no momento.",
+      "captcha_failed": "A verificação anti-robô falhou. Tente de novo."
+    },
+    "server": {
+      "service_busy": "O serviço gratuito atingiu o limite do dia. Volte amanhã.",
+      "analysis_quota_exhausted": "Limite de {{limit}} análises por dia atingido. Volte amanhã.",
+      "quota_exhausted": "Limite de {{limit}} mensagens por dia atingido. Volte amanhã.",
+      "analyses_paused": "As análises estão suspensas no momento. Tente de novo mais tarde.",
+      "paused": "O chat está suspenso no momento.",
+      "rate_limited": "Muitas solicitações. Tente de novo em um minuto.",
+      "body_too_large": "Solicitação grande demais.",
+      "unauthenticated": "É preciso entrar na sua conta.",
+      "session_expired": "Sessão expirada, entre de novo.",
+      "signup_required": "Crie sua conta para fazer uma pergunta.",
+      "signup_required_for_analysis": "Crie sua conta para fazer uma análise.",
+      "guest_session_expired": "Sessão sem conta expirada: não há nada para recuperar.",
+      "not_a_guest_session": "Só é possível recuperar uma sessão sem conta.",
+      "birth_date_already_set": "Sua data de nascimento já está salva.",
+      "birth_date_invalid": "Esta data de nascimento não é válida.",
+      "birth_date_required": "Informe primeiro sua data de nascimento.",
+      "under_18": "Só para pessoas com 18 anos ou mais.",
+      "consent_required": "Aceite primeiro o tratamento dos seus dados de saúde.",
+      "not_found": "Versão não encontrada.",
+      "stale_routine": "Sua rotina mudou nesse meio-tempo: confira antes de continuar.",
+      "routine_too_long": "No máximo {{max_items}} produtos por período e {{max_name}} caracteres por nome.",
+      "versions_per_day_exhausted": "No máximo {{max}} versões de rotina por dia. Volte amanhã.",
+      "only_trials_deletable": "Só um teste pode ser excluído: suas rotinas anteriores ficam.",
+      "too_many_products": "No máximo {{max}} produtos: tire alguns de Meus produtos para adicionar outros.",
+      "product_name_empty": "O nome do produto está vazio.",
+      "product_in_use": "Este produto ainda está na sua rotina ou em um teste: tire ele de lá primeiro.",
+      "stale_analysis": "Uma análise mais recente foi feita nesse meio-tempo.",
+      "analysis_already_running": "Já tem uma análise em andamento.",
+      "analysis_not_found": "Análise não encontrada.",
+      "analysis_not_paused": "Esta análise não está mais pausada.",
+      "products_unanswered": "Especifique cada produto antes de retomar a análise.",
+      "product_full_name_required": "Escreva o nome completo de cada produto, ou tire o produto.",
+      "no_more_renames": "Já buscamos três vezes: tire os produtos não encontrados para concluir a análise.",
+      "routine_empty": "Adicione pelo menos um produto ativo à sua rotina.",
+      "analysis_too_many_products": "A análise lê no máximo {{max}} produtos: desative ou tire os que sobram.",
+      "symptoms_required": "Descreva primeiro o que você observa: a análise parte dos seus sintomas.",
+      "symptoms_on_current_routine": "Uma análise dos seus sintomas é feita sobre a sua rotina atual.",
+      "symptoms_analysis_required": "Faça primeiro uma análise dos seus sintomas: é preciso saber o que esta rotina deveria resolver.",
+      "routine_unchanged": "Esta rotina é a mesma da sua análise de partida: mude pelo menos um produto para comparar.",
+      "analysis_failed": "A análise falhou. Tente de novo daqui a pouco.",
+      "analysis_interrupted": "A análise foi interrompida. Tente de novo.",
+      "service_saturated": "Serviço sobrecarregado, tente de novo em um minuto.",
+      "service_unavailable": "Serviço indisponível. Tente de novo daqui a pouco.",
+      "input_filtered": "Seu texto foi recusado pelo filtro de conteúdo. Escreva de outro jeito.",
+      "off_topic": "O que você descreveu não fala da sua pele nem da sua rotina.",
+      "forbidden": "Esta conversa não é sua.",
+      "analysis_required": "Faça primeiro uma análise: a conversa se baseia nas conclusões dela.",
+      "invalid": "Escreva sua pergunta (no máximo {{max}} caracteres).",
+      "failed": "A resposta falhou. Tente de novo daqui a pouco.",
+      "refused": "Esta pergunta não pode ser respondida. Escreva de outro jeito."
+    }
+  },
+  "common": {
+    "days": {
+      "monday": {
+        "letter": "S",
+        "name": "segunda"
+      },
+      "tuesday": {
+        "letter": "T",
+        "name": "terça"
+      },
+      "wednesday": {
+        "letter": "Q",
+        "name": "quarta"
+      },
+      "thursday": {
+        "letter": "Q",
+        "name": "quinta"
+      },
+      "friday": {
+        "letter": "S",
+        "name": "sexta"
+      },
+      "saturday": {
+        "letter": "S",
+        "name": "sábado"
+      },
+      "sunday": {
+        "letter": "D",
+        "name": "domingo"
+      }
+    },
+    "moments": {
+      "morning": "Manhã",
+      "evening": "Noite"
+    },
+    "concerns": {
+      "breakouts": "Espinhas",
+      "blackheads": "Cravos",
+      "shine": "Pele oleosa, brilhando",
+      "redness": "Vermelhidão",
+      "tightness": "Pele repuxando",
+      "stinging": "Ardência, queimação",
+      "peeling": "Pele descamando",
+      "dry_patches": "Áreas ressecadas",
+      "dull": "Pele sem viço"
+    },
+    "currentTag": "Atual",
+    "scoreStrip": {
+      "progress": "Progresso da análise",
+      "score": "Nota {{score}} de 10"
+    },
+    "steps": {
+      "label": "Etapa {{number}}, {{state}}: {{label}}{{caption}}",
+      "action": "{{action}}: {{label}}",
+      "states": {
+        "todo": "a seguir",
+        "current": "em andamento",
+        "done": "concluída",
+        "paused": "a completar"
+      }
+    },
+    "tabs": {
+      "home": "Minha pele",
+      "routine": "Rotina",
+      "chat": "Chat"
+    },
+    "close": "Fechar",
+    "undo": {
+      "action": "Desfazer",
+      "label": "Desfazer: {{change}}"
+    },
+    "score": {
+      "suffix": "de 10",
+      "outOfTen": "{{score}} de 10",
+      "outOfTenStrong": "<strong>{{score}}</strong> de 10"
+    },
+    "versionSelector": {
+      "title": "Todas as suas versões",
+      "version": "V{{version}}",
+      "currentVersion": "V{{version}}, sua rotina atual",
+      "notAnalysed": "ainda não analisada",
+      "adoptedOnly": "Só aparecem aqui as rotinas que você adotou."
+    },
+    "save": "Salvar",
+    "edit": "Editar",
+    "loading": "Carregando",
+    "retry": "Tentar de novo",
+    "cancel": "Cancelar",
+    "levels": {
+      "toReview": "A rever",
+      "toAdjust": "A ajustar",
+      "healthy": "Saudável",
+      "worse": "Pior",
+      "notBetter": "Não melhorou",
+      "better": "Melhor"
+    }
+  },
+  "home": {
+    "observed": {
+      "withNote": "{{chips}}, e um detalhe",
+      "title": "O que você observa",
+      "empty": "Nada anotado por enquanto",
+      "label": "O que você observa: {{observed}}. Editar"
+    },
+    "seeAnalysis": "Ver a análise",
+    "context": {
+      "title": "Editar o que você observa",
+      "note": "Mais alguma coisa?",
+      "noteGuide": "Opcional. Por exemplo: manchas, rugas, quando acontece, o que você já tentou.",
+      "profile": "Perfil de pele · opcional"
+    },
+    "demo": {
+      "label": "Sem seus produtos à mão? Veja a análise de uma rotina de exemplo",
+      "title": "Sem seus produtos à mão?",
+      "caption": "Veja uma análise completa de uma rotina de exemplo, sem preencher nada.",
+      "products": "4 produtos"
+    },
+    "failed": {
+      "message": "A última análise não foi concluída.",
+      "retry": "Refazer a análise"
+    },
+    "firstAdjustment": {
+      "title": "O que fazer primeiro",
+      "label": "O que fazer primeiro, {{when}}: {{change}}"
+    },
+    "empty": {
+      "routine": "Sua rotina de base",
+      "see": "Ver",
+      "describe": "Descrever",
+      "firstAnalysis": "Sua primeira análise",
+      "duration": "Cerca de 1 minuto",
+      "welcome": "Boas-vindas",
+      "describeTitle": "Como está sua pele? Descreva o que você observa.",
+      "describeText": "A análise parte do que você vê e depois olha o que a sua rotina pode mudar nisso.",
+      "routineTitle": "Como está sua pele? Vamos começar pela sua rotina.",
+      "routineText": "Anote os produtos que você usa quase todo dia. As exceções, como uma máscara no domingo, ficam para depois."
+    },
+    "footer": {
+      "resume": "Ver a análise em andamento",
+      "oneAtATime": "Uma análise por vez: o resultado vai aparecer aqui.",
+      "upToDate": "Nada mudou desde a sua última análise. Altere sua rotina ou o que você observa para fazer uma nova.",
+      "analyse": "Analisar minha pele",
+      "needsProduct": "Adicione pelo menos um produto ativo à sua rotina para fazer uma análise."
+    },
+    "latest": {
+      "title": "Última análise",
+      "dated": "Última análise, em {{date}}"
+    },
+    "paused": {
+      "title_one": "Análise pausada: {{count}} produto a especificar",
+      "title_other": "Análise pausada: {{count}} produtos a especificar",
+      "label": "{{title}}. Abrir",
+      "caption": "Sua análise está esperando sua resposta para continuar."
+    },
+    "unsaved": {
+      "message": "Sua rotina tem alterações não salvas. A análise vai usar a versão salva.",
+      "seeRoutine": "Ver minha rotina"
+    },
+    "account": "Conta",
+    "fillFirst": "Descreva primeiro o que você observa: a análise parte dos seus sintomas.",
+    "addProducts": "Adicionar meus produtos",
+    "editSymptoms": "Editar meus sintomas",
+    "change": {
+      "both": "Sua rotina e o que te incomoda mudaram desde a sua última análise.",
+      "routine": "Sua rotina mudou desde a sua última análise.",
+      "observed": "O que te incomoda mudou desde a sua última análise."
+    },
+    "routineCaption": {
+      "products_one": "{{count}} produto",
+      "products_other": "{{count}} produtos",
+      "morning": "{{products}} de manhã",
+      "both": "{{products}} de manhã, {{evening}} à noite",
+      "evening": "{{products}} à noite"
+    }
+  },
+  "routine": {
+    "exception": {
+      "added": "+ {{products}}",
+      "removed": "sem {{product}}",
+      "reordered": "em outra ordem",
+      "dayMoment": "{{moment}}: {{changes}}"
+    },
+    "savedDay": {
+      "today": "hoje",
+      "yesterday": "ontem",
+      "date": "em {{date}}"
+    },
+    "loading": "Carregando sua rotina",
+    "title": "Minha rotina",
+    "analysedOn": "Analisada em {{date}}",
+    "savedNotAnalysed": "Alterada {{day}}, ainda não analisada",
+    "tryChange": "Testar uma mudança",
+    "stale": "Sua rotina mudou em outro lugar enquanto você editava. Confira antes de salvar.",
+    "editHint": "Arraste a alça para mudar a ordem. Tudo o que você mudar aqui vira uma única versão nova.",
+    "adopted": "Esta é sua nova rotina. A V{{version}} fica no seu histórico.",
+    "productsCount": "Meus produtos, {{count}}",
+    "cancel": {
+      "title": "Descartar suas alterações?",
+      "message": "Sua rotina continua como estava. Nenhuma versão é criada.",
+      "stay": "Continuar editando",
+      "drop": "Descartar as alterações"
+    },
+    "offer": {
+      "title": "Rotina salva",
+      "added_one": "+{{count}} adicionado",
+      "added_other": "+{{count}} adicionados",
+      "removed_one": "−{{count}} removido",
+      "removed_other": "−{{count}} removidos",
+      "message": "Analise sua pele com esta rotina para ver o que ela muda.",
+      "later": "Depois",
+      "duration": "Cerca de 1 minuto.",
+      "durationLeft_zero": "Cerca de 1 minuto. Você tem {{count}} análises restantes hoje.",
+      "durationLeft_one": "Cerca de 1 minuto. Você tem {{count}} análise restante hoje.",
+      "durationLeft_other": "Cerca de 1 minuto. Você tem {{count}} análises restantes hoje."
+    },
+    "dayScope": {
+      "label": "Dia exibido: {{day}}. Mudar o dia",
+      "everyDay": "Todo dia",
+      "reset": "Voltar para todo dia",
+      "dayHint": "O que muda nesse dia aparece sinalizado.",
+      "changedDays_one": "{{count}} dia adaptado",
+      "changedDays_other": "{{count}} dias adaptados",
+      "base": "Sua base, manhã e noite",
+      "pickerTitle": "Qual dia você quer ver?",
+      "shownDay": "Dia exibido",
+      "rowLabel": "{{day}}, tem exceções: {{changes}}",
+      "pickerHint": "Escolha um dia para ver ou mudar o que é diferente da sua base."
+    },
+    "firstLaunch": {
+      "morning": "Adicionar meus produtos da manhã",
+      "evening": "Começar pela noite"
+    },
+    "list": {
+      "empty": "Nenhum produto",
+      "only": "só {{day}}"
+    },
+    "editor": {
+      "move": "Mover {{product}}, etapa {{step}} de {{total}}",
+      "moveDown": "Descer",
+      "moveUp": "Subir",
+      "addTo": {
+        "morning": "Adicionar um produto de manhã",
+        "evening": "Adicionar um produto à noite"
+      },
+      "add": "Adicionar um produto",
+      "badge": {
+        "removed": "Removido",
+        "new": "Novo",
+        "skipped": "Pulado",
+        "day": "Só {{day}}"
+      },
+      "toast": {
+        "restored": "{{day}}: {{product}} de volta",
+        "removed": "{{day}}: {{product}} removido",
+        "skipped": "{{day}}: {{product}} pulado"
+      },
+      "stepLabel": {
+        "removed": "{{product}}, removido, ainda não salvo. Toque para colocar de volta",
+        "base": "{{product}}. Toque para tirar da rotina",
+        "skipped": "{{product}}, pulado ({{day}}). Toque para colocar de volta",
+        "only": "{{product}}, só {{day}}. Toque para tirar",
+        "active": "{{product}}. Toque para desativar ({{day}})",
+        "inactive": "{{product}}, desativado. Toque para reativar ({{day}})"
+      },
+      "removeLabel": {
+        "base": "Tirar {{product}}",
+        "only": "Tirar {{product}} ({{day}})",
+        "skip": "Pular {{product}} ({{day}})"
+      },
+      "dayHint": "Só para {{day}}: seus outros dias não mudam. Toque em um produto da sua base para pular nesse dia.",
+      "restore": "Colocar de volta",
+      "removedStays": "Um produto removido continua em Meus produtos."
+    }
+  },
+  "products": {
+    "days": {
+      "everyDay": "todo dia",
+      "except": "exceto {{days}}"
+    },
+    "title": "Meus produtos",
+    "inRoutine": "Na sua rotina",
+    "outOfRoutine": "Fora da rotina",
+    "add": {
+      "where": {
+        "morning": "de manhã",
+        "evening": "à noite",
+        "both": "de manhã e à noite"
+      },
+      "title": "Adicionar {{where}}",
+      "name": "Nome do produto",
+      "clear": "Limpar",
+      "yours": "Seus produtos",
+      "usedLabel": "{{product}}, {{at}}",
+      "chooseLabel": "Escolher {{product}}, {{caption}}",
+      "asIs": "Adicionar “{{name}}” assim mesmo",
+      "asIsCaption": "Vamos buscar o produto na próxima análise",
+      "when": "Quando",
+      "days": "Quais dias",
+      "onlyDay": "Só {{day}}",
+      "step": "{{where}}, etapa {{step}}",
+      "already": "Já usado {{where}}",
+      "alreadyBoth": "Já usado {{first}} e {{second}}"
+    },
+    "product": {
+      "addToMoment": "Adicionar a um período",
+      "disown": "Tirar dos meus produtos",
+      "inUse": "Ele está na sua rotina: tire ele de lá primeiro.",
+      "loading": "Carregando o produto",
+      "gone": "Este produto não está mais nos seus produtos.",
+      "uses": "Onde você usa",
+      "unused": "Em nenhuma rotina por enquanto.",
+      "info": "O que sabemos sobre ele",
+      "noInfo": "Vamos buscar este produto na próxima análise."
+    },
+    "use": {
+      "step": "{{moment}}, etapa {{step}}",
+      "disabled": "{{moment}}, desativado",
+      "days": "Sua rotina, {{days}}"
+    },
+    "list": {
+      "caption": "Tudo o que você tem em casa, na sua rotina ou não.",
+      "searchLabel": "Buscar nos meus produtos",
+      "searchPlaceholder": "Buscar um produto",
+      "loading": "Carregando seus produtos",
+      "noMatch": "Nenhum dos seus produtos tem esse nome.",
+      "empty": "Seus produtos vão aparecer aqui assim que você montar sua primeira rotina."
+    },
+    "own": {
+      "title": "Adicionar aos meus produtos",
+      "hint": "Ele não entra em nenhuma rotina. Você pode adicioná-lo à sua rotina ou a um teste quando quiser."
+    }
+  },
+  "analysis": {
+    "loading": "Carregando a análise",
+    "loadJobFailed": "Não foi possível carregar o status da sua análise. Tente de novo.",
+    "retryLater": "Tente de novo daqui a pouco.",
+    "mySkin": "Minha pele",
+    "collapse": "Recolher",
+    "editSymptoms": "Editar meus sintomas",
+    "backHome": "Voltar ao início",
+    "trialCompared": "Teste comparado com a sua rotina atual",
+    "meta": {
+      "analysis": "Análise",
+      "demo": "Rotina de exemplo",
+      "review": "Avaliação da sua rotina",
+      "reviewVersion": "Avaliação da sua rotina V{{version}}",
+      "symptoms": "Análise dos seus sintomas, rotina",
+      "symptomsVersion": "Análise dos seus sintomas, rotina V{{version}}"
+    },
+    "steps": {
+      "research": "Busca dos produtos",
+      "compareRoutine": "Comparação com a sua rotina atual",
+      "compareSymptoms": "Comparação com os seus sintomas",
+      "remainingChanges": "O que ainda falta mudar",
+      "changes": "O que mudar",
+      "sheets_zero": "{{count}} fichas de {{total}}",
+      "sheets_one": "{{count}} ficha de {{total}}",
+      "sheets_other": "{{count}} fichas de {{total}}",
+      "sheetsToSpecify_zero": "{{count}} fichas de {{total}}, {{pending}} a especificar",
+      "sheetsToSpecify_one": "{{count}} ficha de {{total}}, {{pending}} a especificar",
+      "sheetsToSpecify_other": "{{count}} fichas de {{total}}, {{pending}} a especificar"
+    },
+    "waiting": {
+      "title": "Estamos lendo seus produtos um por um.",
+      "trialFootnote": "Cerca de um minuto. Fique nesta tela: depois você escolhe se adota ou descarta este teste.",
+      "footnote": "Cerca de um minuto. Você pode sair da tela: o resultado fica salvo em Minha pele.",
+      "background": "Continuar em segundo plano"
+    },
+    "error": {
+      "offlineTitle": "Você está offline.",
+      "offlineLine": "As análises e o chat voltam quando a conexão voltar.",
+      "sessionExpiredTitle": "Sua sessão expirou.",
+      "rateLimitedTitle": "Muitas solicitações de uma vez.",
+      "quotaTitle": "Você já usou suas análises de hoje.",
+      "quotaTitleWithLimit": "Você já usou suas {{limit}} análises de hoje.",
+      "quotaLine": "A próxima fica disponível amanhã, a partir da meia-noite.",
+      "busyTitle": "O serviço gratuito está muito disputado hoje.",
+      "busyLine": "Não tem a ver com o seu uso: suas análises restantes continuam intactas.",
+      "pausedTitle": "As análises e o chat estão pausados.",
+      "pausedLine": "Você continua podendo ver e editar sua rotina. Tudo volta sem que você precise refazer nada.",
+      "notYetTitle": "Ainda não dá.",
+      "failedTitle": "A análise não foi concluída.",
+      "actions": {
+        "retry": "Refazer a análise",
+        "retryNow": "Tentar de novo agora",
+        "home": "Voltar ao início",
+        "chat": "Fazer uma pergunta em vez disso",
+        "signIn": "Entrar de novo"
+      }
+    },
+    "medical": {
+      "title": "Isso é para mostrar a um médico.",
+      "explanation": "Uma rotina de skincare não explica isso, e uma nota não faria sentido aqui.",
+      "doctor": "Seu médico ou um dermatologista vai saber dizer o que é. Você pode fazer uma nova análise para o resto da sua pele.",
+      "notCounted": "Esta análise não foi descontada da sua cota."
+    },
+    "offTopic": {
+      "title": "Só consigo analisar a sua pele.",
+      "body": "Descreva o que você observa na sua pele (vermelhidão, espinhas, pele repuxando…) para eu relacionar com a sua rotina. Esta análise foi descontada."
+    },
+    "paused": {
+      "footnote": "Sem crédito extra. Se você sair desta tela, a análise é abandonada.",
+      "finishWithout": "Concluir a análise sem eles",
+      "resume": "Retomar a análise",
+      "stillNotFoundTitle": "Ainda não encontrados.",
+      "stillNotFoundBody": "Buscamos três vezes, sem resultado. A análise termina sem eles: eles saem da sua rotina, e você pode adicioná-los de novo com o nome escrito na embalagem e fazer uma nova análise.",
+      "title": "Alguns produtos a especificar.",
+      "lastTry": "Última tentativa: copie o nome exato escrito na embalagem, ou tire o produto.",
+      "writeFullName": "Escreva o nome completo deles: sem eles, a análise fica menos precisa.",
+      "why": {
+        "ambigu": "Vários produtos têm esse nome.",
+        "introuvable": "Não encontramos este produto."
+      },
+      "productName": "“{{name}}”",
+      "notFoundLabel": "{{name}}, não encontrado",
+      "removedLabel": "{{name}}, removido da sua rotina",
+      "removed": "Removido da sua rotina.",
+      "undoRemoveLabel": "Desfazer a remoção de “{{name}}”",
+      "undo": "Desfazer",
+      "toSpecifyLabel": "Produto a especificar: {{name}}",
+      "removeLabel": "Tirar “{{name}}” da sua rotina",
+      "fullName": "Nome completo",
+      "fullNameLabel": "Nome completo de {{name}}",
+      "fullNamePlaceholder": "Ex.: marca e nome na embalagem",
+      "abandonTitle": "Abandonar a análise?",
+      "abandonBody": "O crédito usado não será devolvido.",
+      "keepSpecifying": "Continuar especificando",
+      "abandon": "Abandonar"
+    },
+    "stored": {
+      "unavailable": "Análise indisponível.",
+      "notFound": "Análise não encontrada.",
+      "notFoundBody": "Ela não está nos seus dados. Volte para Minha pele para encontrar suas análises."
+    },
+    "result": {
+      "example": "Exemplo",
+      "allVersions": "Todas as suas versões",
+      "addMyProducts": "Adicionar meus produtos",
+      "askQuestion": "Fazer uma pergunta",
+      "demoNote": "Uma rotina fictícia, analisada como exemplo: nada fica salvo. Adicione seus produtos para analisar a sua própria pele."
+    },
+    "likelihood": {
+      "probable": "Provável",
+      "possible": "Possível"
+    },
+    "comparison": {
+      "improves": "O que isso melhora",
+      "remainingChanges": "O que ainda falta mudar",
+      "disclaimer": "Dicas cosméticas, não uma orientação médica."
+    },
+    "symptoms": {
+      "changes": "O que mudar",
+      "disclaimer": "Dicas cosméticas, não uma orientação médica. Uma lesão que muda, sangra ou dói deve ser mostrada a um médico.",
+      "tapForWhy": "Toque em uma dica para saber o porquê.",
+      "details": "Detalhes da análise",
+      "detailsCauses": "o que explica",
+      "detailsProducts_one": "seu {{count}} produto",
+      "detailsProducts_other": "seus {{count}} produtos",
+      "causes": "O que explica",
+      "products": "Seus produtos",
+      "keyIngredients": "Ingredientes-chave",
+      "warnings": "Pontos de atenção",
+      "fact": "{{label}}: "
+    },
+    "trialActions": {
+      "adopt": "Adotar",
+      "abandon": "Descartar o teste"
+    },
+    "demo": {
+      "symptoms": "Poros dilatados, algumas espinhas no queixo, marcas que demoram para sumir.",
+      "profile": "Pele mista com tendência a acne, levemente sensível, poros dilatados e marcas pós-espinha.",
+      "routineText": [
+        "Manhã: CeraVe Gel Moussant Nettoyant, The Ordinary Acide Glycolique 7 % Tonique Exfoliant, Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante, The Ordinary Niacinamide 10 % + Zinc 1 %.",
+        "Noite: La Roche-Posay Effaclar Gel Purifiant, CeraVe Crème Hydratante Visage, Geek & Gorgeous A-Game 10, La Roche-Posay Effaclar Duo+M."
+      ],
+      "headline": "Bons ativos, mas esfoliantes demais e nenhum protetor solar.",
+      "summary": "Sua rotina age bem nas espinhas e nos poros. Mas AHA, BHA e retinal todos os dias, sem protetor solar de manhã, irritam uma pele sensível e escurecem as marcas em vez de clareá-las.",
+      "adjustments": [
+        {
+          "when": "Todas as manhãs",
+          "change": "Termine com um protetor solar FPS 50, mesmo em dia nublado.",
+          "reason": "AHA, BHA e retinal deixam a pele sensível ao sol: sem proteção, as marcas pós-espinha escurecem."
+        },
+        {
+          "when": "Todas as manhãs",
+          "change": "Tire o ácido glicólico e o BHA da manhã.",
+          "reason": "Dois ácidos toda manhã mais um retinal à noite é demais para uma pele que fica vermelha com facilidade."
+        },
+        {
+          "when": "Terça e sexta à noite",
+          "change": "Use o BHA nessas noites, no lugar do retinal.",
+          "reason": "O BHA desobstrui os poros sem se somar ao retinal, que fica com as outras cinco noites."
+        },
+        {
+          "when": "Todas as noites",
+          "change": "Aplique o creme CeraVe depois do retinal, não antes.",
+          "reason": "Aplicado antes, ele suaviza o retinal; mantenha essa ordem só nas primeiras semanas, se arder."
+        }
+      ],
+      "causes": [
+        {
+          "label": "AHA e BHA de manhã, retinal à noite",
+          "detail": "Três esfoliantes por dia afinam a barreira da pele: ela reage com vermelhidão e espinhas."
+        },
+        {
+          "label": "Nenhum protetor solar de manhã",
+          "detail": "Os raios UV mantêm a pigmentação das espinhas antigas, ainda mais numa pele esfoliada."
+        },
+        {
+          "label": "Niacinamida em dobro com o Effaclar Duo+M",
+          "detail": "O sérum a 10% se soma à niacinamida do creme: uma dose que pode arder em pele sensível."
+        }
+      ],
+      "products": [
+        {
+          "name": "CeraVe Gel Moussant Nettoyant",
+          "keyIngredients": [
+            "Ceramidas",
+            "Niacinamida",
+            "Ácido hialurônico"
+          ],
+          "notes": "Limpador suave para pele mista a oleosa, sem sabão. Bom para a manhã."
+        },
+        {
+          "name": "The Ordinary Acide Glycolique 7 % Tonique Exfoliant",
+          "keyIngredients": [
+            "Ácido glicólico 7%",
+            "Aloe vera"
+          ],
+          "notes": "AHA que uniformiza a textura da pele e clareia as marcas. Fotossensibilizante, melhor à noite."
+        },
+        {
+          "name": "Paula’s Choice Skin Perfecting 2 % BHA Lotion Exfoliante",
+          "keyIngredients": [
+            "Ácido salicílico 2%",
+            "Chá verde"
+          ],
+          "notes": "BHA que penetra nos poros: eficaz contra cravos, com moderação em pele sensível."
+        },
+        {
+          "name": "The Ordinary Niacinamide 10 % + Zinc 1 %",
+          "keyIngredients": [
+            "Niacinamida 10%",
+            "Zinc PCA 1%"
+          ],
+          "notes": "Controla a oleosidade e disfarça os poros. Concentrado: pode arder no começo."
+        },
+        {
+          "name": "La Roche-Posay Effaclar Gel Purifiant",
+          "keyIngredients": [
+            "Zinc PCA",
+            "Água termal"
+          ],
+          "notes": "Gel de limpeza para pele oleosa com imperfeições. Suave, não resseca."
+        },
+        {
+          "name": "CeraVe Crème Hydratante Visage",
+          "keyIngredients": [
+            "Ceramidas",
+            "Ácido hialurônico",
+            "Niacinamida"
+          ],
+          "notes": "Hidratante leve que repara a barreira da pele. Não comedogênico."
+        },
+        {
+          "name": "Geek & Gorgeous A-Game 10",
+          "keyIngredients": [
+            "Retinal 0,1%"
+          ],
+          "notes": "Retinoide mais rápido que o retinol, tanto nas espinhas quanto nas marcas. Só à noite."
+        },
+        {
+          "name": "La Roche-Posay Effaclar Duo+M",
+          "keyIngredients": [
+            "Niacinamida",
+            "Ácido salicílico",
+            "LHA",
+            "Zinc PCA"
+          ],
+          "notes": "Tratamento anti-imperfeições que também esfolia: se soma ao retinal da mesma noite."
+        }
+      ]
+    }
+  },
+  "trial": {
+    "loading": "Carregando o teste",
+    "badge": "Teste",
+    "back": "Rotina",
+    "unchangedHint": "Mude pelo menos um produto ou a ordem para comparar com a sua rotina.",
+    "compare": "Comparar",
+    "note": "Teste — sua rotina atual não muda",
+    "editHint": "Toque em um produto para tirá-lo do teste, arraste a alça para mudar a ordem.",
+    "quit": {
+      "title": "Sair do teste?",
+      "body": "Suas mudanças neste teste não serão guardadas. Sua rotina atual não muda.",
+      "stay": "Continuar o teste",
+      "leave": "Sair sem guardar"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "loading": "Carregando",
+    "goToMySkin": "Ir para Minha pele",
+    "labels": {
+      "inputPlaceholder": "Sua pergunta",
+      "dictate": "Ditar",
+      "cancelDictation": "Cancelar",
+      "finishDictation": "Concluir",
+      "addFile": "Adicionar uma foto ou um arquivo",
+      "tools": "Ferramentas",
+      "copyCode": "Copiar",
+      "codeCopied": "Copiado",
+      "copyAnswer": "Copiar a resposta",
+      "helpful": "Resposta útil",
+      "notHelpful": "Resposta não útil",
+      "readAloud": "Ler em voz alta",
+      "regenerate": "Gerar de novo",
+      "copyQuestion": "Copiar a pergunta",
+      "editQuestion": "Editar",
+      "welcome": "Faça sua pergunta sobre a sua rotina: o chat responde com base na sua análise."
+    },
+    "openers": {
+      "whereToStart": "Por onde eu começo?",
+      "inSummer": "E no verão?"
+    },
+    "stopAnswer": "Parar a resposta",
+    "send": "Enviar",
+    "searching": "Estou buscando, só um instante…",
+    "fullProductName": "O nome completo do produto",
+    "scrollToBottom": "Ir para o fim",
+    "errors": {
+      "failed": "A resposta falhou. Tente de novo daqui a pouco.",
+      "unreachable": "Não foi possível acessar o chat. Tente de novo daqui a pouco.",
+      "oneAtATime": "Uma pergunta por vez: espere a resposta terminar."
+    },
+    "empty": {
+      "title": "Faça uma análise primeiro.",
+      "body": "O chat se baseia nas conclusões de uma análise da sua rotina. Faça a análise em Minha pele e depois volte aqui para tirar suas dúvidas."
+    },
+    "picker": {
+      "chip": "Análise de {{date}}",
+      "chipLabel": "Análise de {{date}}, rotina V{{version}}. Trocar de análise",
+      "title": "Conversar sobre qual análise?",
+      "optionLabel": "Análise de {{date}}, rotina V{{version}}",
+      "routine": "Rotina V{{version}}"
+    },
+    "tools": {
+      "seeking": "Estou buscando a ficha deste produto…",
+      "owned": "em Meus produtos, fora da rotina",
+      "add": "Adicionar",
+      "addLabel": "Adicionar {{name}} à minha rotina",
+      "noCommercialLink": "Escolha de acordo com a sua pele e a sua rotina, sem vínculo comercial.",
+      "sheetRead": "Ficha lida: {{name}}",
+      "nameTooVague": "Nome vago demais: {{name}}",
+      "sheetNotFound": "Ficha não encontrada: {{name}}",
+      "webSearchQuery": "Busca na internet: “{{query}}”",
+      "webSearch": "Busca na internet"
+    }
+  }
+}

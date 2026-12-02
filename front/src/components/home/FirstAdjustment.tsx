@@ -26,7 +26,7 @@ export function FirstAdjustment({ adjustment, onPress, children }: FirstAdjustme
         onPress={onPress}
         accessibilityLabel={t("home.firstAdjustment.label", { when: adjustment.when, change: adjustment.change })}
       >
-        <View className="flex-row items-center justify-between gap-2">
+        <View className="flex-row flex-wrap items-center justify-between gap-2">
           <PriorityBars
             priority={adjustment.priority}
             label={t("home.firstAdjustment.title")}

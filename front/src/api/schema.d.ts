@@ -540,7 +540,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "fr-FR" | "en-US";
+            language: "fr-FR" | "en-US" | "pt-BR";
         };
         /**
          * PendingProduct

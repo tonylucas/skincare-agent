@@ -5,11 +5,12 @@ import type { Language } from "@/api/types";
 
 import enUS from "./en-US.json";
 import fr from "./fr-FR.json";
+import ptBR from "./pt-BR.json";
 
 // One JSON file per language, French is the reference: every other file must have its keys.
 // `Language` comes from the API: a language it accepts without its file here fails the
 // typecheck, and so does a file for a language it does not accept.
-export const resources = { "fr-FR": { translation: fr }, "en-US": { translation: enUS } } satisfies Record<Language, { translation: typeof fr }>;
+export const resources = { "fr-FR": { translation: fr }, "en-US": { translation: enUS }, "pt-BR": { translation: ptBR } } satisfies Record<Language, { translation: typeof fr }>;
 
 /** The languages the app speaks, in the order the picker shows them. */
 export const LANGUAGES = Object.keys(resources) as Language[];
