@@ -77,7 +77,9 @@ plutôt que sur une intuition.
       donnée de santé ne part (vérifié sur un événement capturé). Une 422 de schéma (bug du
       front ou script) y remonte aussi, par route et champs, sans la valeur saisie. Chaque
       événement porte l'identifiant du compte (17/10/2026, rien d'autre : ni IP ni e-mail), le
-      même que `user_id` des traces Langfuse, pour passer d'une erreur aux analyses. Reste : créer
+      même que `user_id` des traces Langfuse, pour passer d'une erreur aux analyses. Passé à
+      `sentry-sdk` 3 (02/12/2026) : une erreur journalisée (analyse en échec en tâche de fond)
+      reste un événement, aucune ligne de journal n'est envoyée en log Sentry. Reste : créer
       l'organisation en région UE, projet FastAPI, `fly secrets set SENTRY_DSN=…`, alerte
       sur nouvelle erreur. Sous-traitant ajouté à la politique de confidentialité.
 - [x] **Volume par compte** (15/10/2026) : 50 produits dans Mes produits (ajout, routine
@@ -946,8 +948,8 @@ ce qui suit.
 - [ ] **Montées de version majeures en attente** (02/12/2026) : les versions mineures et
       correctives sont à jour, restent à part, chacune dans sa PR : Expo SDK 58
       (react-native 0.88, react 19.3, gesture-handler 3, avec `npx expo install --fix`),
-      `sentry-sdk` 3 côté API, `anthropic` 2 (dev, évals). Tailwind 4, TypeScript 7,
-      ESLint 10 et Jest 30 attendent que NativeWind et Expo les suivent.
+      `anthropic` 2 (dev, évals). Tailwind 4, TypeScript 7, ESLint 10 et Jest 30
+      attendent que NativeWind et Expo les suivent.
 
 - [ ] **Route `openai` (DeepSeek) à fiabiliser avant la production** (26/10/2026) :
       `LLM_PROVIDER=openai` marche de bout en bout (analyse, essai, fiches, chat), 3 fois
