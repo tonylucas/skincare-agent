@@ -930,7 +930,10 @@
       "regenerate": "Gerar de novo",
       "copyQuestion": "Copiar a pergunta",
       "editQuestion": "Editar",
-      "welcome": "Faça sua pergunta sobre a sua rotina: o chat responde com base na sua análise."
+      "welcome": "Vamos falar da sua rotina."
+    },
+    "welcome": {
+      "body": "Pergunte por onde começar, o que mudar com a estação, ou cite um produto: eu leio a ficha dele e digo se ele cabe na sua rotina."
     },
     "openers": {
       "whereToStart": "Por onde eu começo?",

@@ -531,6 +531,9 @@ Règles déjà tranchées :
         ligne par étape, sans « Ses produits relus ») et le sous-titre marque · type des
         cartes produit (le résultat de `propose_products` n'a que nom, raison, `owned`) ;
         le pouce haut/bas attend une route de score Langfuse.
+        Accueil d'un fil sans message (02/12/2026) : le `welcomeScreen` de CopilotChat,
+        que CopilotKit masque dès qu'on lui passe un `threadId` (`hasExplicitThreadId`) :
+        `chatView` le lui rend, `isConnecting` le retient tant que l'historique charge.
   - [x] Compte (26/09/2026) : quotas et crédits du jour, profil, bascule
         Système / Clair / Sombre, export JSON, suppression, mentions légales et
         confidentialité. Profil et symptômes guidés par des questions, ville dans son

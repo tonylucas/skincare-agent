@@ -925,7 +925,10 @@
       "regenerate": "Régénérer",
       "copyQuestion": "Copier la question",
       "editQuestion": "Modifier",
-      "welcome": "Pose ta question sur ta routine : le chat répond d’après ton analyse."
+      "welcome": "Parle-moi de ta routine."
+    },
+    "welcome": {
+      "body": "Demande-moi par quoi commencer, quoi changer selon la saison, ou cite un produit : je lis sa fiche et je te dis s’il a sa place dans ta routine."
     },
     "openers": {
       "whereToStart": "Par où je commence ?",

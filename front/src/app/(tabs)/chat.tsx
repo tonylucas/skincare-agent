@@ -2,11 +2,13 @@ import "@copilotkit/react-core/v2/styles.css";
 
 import {
   CopilotChat,
+  CopilotChatView,
   CopilotKitProvider,
   useAgent,
   useConfigureSuggestions,
   useCopilotKit,
   type CopilotChatLabels,
+  type CopilotChatViewProps,
 } from "@copilotkit/react-core/v2";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -17,6 +19,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Button } from "@/components/Button";
 import { AnalysisPicker } from "@/components/chat/AnalysisPicker";
 import { ChatEmpty } from "@/components/chat/ChatEmpty";
+import { ChatWelcome } from "@/components/chat/ChatWelcome";
 import { chatErrorMessage } from "@/components/chat/chatError";
 import { RunStops, useChatTools } from "@/components/chat/ChatTools";
 import { asksFullName } from "@/components/chat/fullName";
@@ -85,6 +88,13 @@ const lastMessageOnly = <T,>(messages: T[]) => messages.slice(-1);
 
 const Nothing = () => null;
 
+// CopilotChat hides its welcome screen whenever a threadId is passed (a resumed thread);
+// ours always is, so the view gets it back. `isConnecting` still holds it until the
+// history is loaded: a thread with messages never flashes it.
+const ChatView = (props: CopilotChatViewProps) => (
+  <CopilotChatView {...props} hasExplicitThreadId={false} welcomeScreen={ChatWelcome} />
+);
+
 function ChatPanel({ threadId }: { threadId: string }) {
   const { t } = useTranslation();
   // Rebuilt on a language change only: CopilotChat and the suggestions get stable objects.
@@ -126,6 +136,7 @@ function ChatPanel({ threadId }: { threadId: string }) {
         <RunStops.Provider value={stops}>
           <CopilotChat
             agentId="chat"
+            chatView={ChatView}
             onStop={stop}
             threadId={threadId}
             labels={labels}

@@ -927,7 +927,10 @@
       "regenerate": "Regenerate",
       "copyQuestion": "Copy question",
       "editQuestion": "Edit",
-      "welcome": "Ask a question about your routine: the chat answers based on your analysis."
+      "welcome": "Let’s talk about your routine."
+    },
+    "welcome": {
+      "body": "Ask me where to start, what to change with the seasons, or name a product: I’ll read its details and tell you whether it fits your routine."
     },
     "openers": {
       "whereToStart": "Where do I start?",
