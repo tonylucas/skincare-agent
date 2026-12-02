@@ -17,8 +17,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { MinorScreen } from "@/components/account/MinorScreen";
+import { ConsentBanner } from "@/components/analytics/ConsentBanner";
+import { useAnalyticsConsent } from "@/hooks/useAnalyticsConsent";
 import { useProfile } from "@/hooks/useProfile";
 import { useThemePreference } from "@/hooks/useThemePreference";
+import { identifyAccount, startAnalytics } from "@/lib/analytics";
 import { isMinor } from "@/lib/birthDate";
 import { queryClient } from "@/lib/queryClient";
 import { CaptchaProvider } from "@/lib/captcha";
@@ -27,6 +30,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync();
+startAnalytics();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -72,6 +76,11 @@ function RootStack() {
   const { session, loading } = useSession();
   const { scheme } = useThemePreference();
   const minor = isMinor(useProfile().data?.birth_date);
+  const consent = useAnalyticsConsent().status;
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (userId && consent === "granted") identifyAccount(userId);
+  }, [userId, consent]);
   if (loading) return null;
 
   // Keyed by account: an unsaved routine never carries over to another session.
@@ -110,6 +119,7 @@ function RootStack() {
           <MinorScreen />
         </View>
       ) : null}
+      <ConsentBanner />
     </RoutineDraftProvider>
   );
 }

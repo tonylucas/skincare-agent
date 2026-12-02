@@ -6,6 +6,7 @@ import { AccountRow } from "@/components/account/AccountRow";
 import { AccountSection } from "@/components/account/AccountSection";
 import { DeleteSheet } from "@/components/account/DeleteSheet";
 import { ProfileSheet } from "@/components/account/ProfileSheet";
+import { AnalyticsChoice } from "@/components/account/AnalyticsChoice";
 import { analysesLabel, creditsLabel, messagesLabel } from "@/components/account/quotaLabels";
 import { LanguageChoice } from "@/components/account/LanguageChoice";
 import { ThemeChoice } from "@/components/account/ThemeChoice";
@@ -16,6 +17,7 @@ import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { exportAccount } from "@/hooks/accountExport";
 import { useAccountQuotas } from "@/hooks/accountQuotas";
+import { useAnalyticsConsent } from "@/hooks/useAnalyticsConsent";
 import { useProfile } from "@/hooks/useProfile";
 import { formatBirthDate } from "@/lib/birthDate";
 import { maskEmail } from "@/lib/format";
@@ -33,6 +35,7 @@ export default function Account() {
   const quotas = useAccountQuotas(!anonymous);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [exportError, setExportError] = useState<Error | null>(null);
+  const analytics = useAnalyticsConsent().status;
 
   const profile = context.data?.profile ?? "";
   const born = context.data?.birth_date;
@@ -94,6 +97,12 @@ export default function Account() {
       <AccountSection title={t("account.theme.title")}>
         <ThemeChoice />
       </AccountSection>
+
+      {analytics ? (
+        <AccountSection title={t("analytics.account.title")} footnote={t("analytics.account.footnote")}>
+          <AnalyticsChoice />
+        </AccountSection>
+      ) : null}
 
       <AccountSection title={t("account.data.title")}>
         <AccountRow label={t("account.data.export")} onPress={onExport} />

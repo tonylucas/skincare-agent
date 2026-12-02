@@ -23,6 +23,7 @@
     "lucide-react-native": "^1.48.0",
     "nativewind": "^4.2.7",
     "openapi-fetch": "^0.17.0",
+    "posthog-js": "^1.456.7",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-i18next": "^18.0.3",

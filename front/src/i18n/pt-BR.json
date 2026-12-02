@@ -200,7 +200,7 @@
         },
         {
           "label": "Operadores",
-          "body": "Supabase (banco de dados, hospedado em Dublin), Fly.io (servidor do aplicativo, em Paris), Microsoft Azure AI Foundry (o modelo que redige as análises, recurso na Suécia, tratamento limitado à zona de dados da UE), Langfuse (observação técnica das chamadas ao modelo, hospedado na UE), Sentry (monitoramento dos erros técnicos do servidor, hospedado na UE, sem nenhum dos seus textos). Supabase, Fly.io e Sentry são empresas estabelecidas fora da União Europeia, mas seus dados são hospedados e tratados dentro da União. O que você escreve — sintomas, perfil, perguntas — é mascarado antes de chegar ao Langfuse; já o texto que o modelo redige a partir dessas informações é enviado para lá, pois é isso que permite verificar a qualidade das análises."
+          "body": "Supabase (banco de dados, hospedado em Dublin), Fly.io (servidor do aplicativo, em Paris), Microsoft Azure AI Foundry (o modelo que redige as análises, recurso na Suécia, tratamento limitado à zona de dados da UE), Langfuse (observação técnica das chamadas ao modelo, hospedado na UE), Sentry (monitoramento dos erros técnicos do servidor, hospedado na UE, sem nenhum dos seus textos), PostHog (medição de audiência, só se você aceitar, hospedado na UE). Supabase, Fly.io, Sentry e PostHog são empresas estabelecidas fora da União Europeia, mas seus dados são hospedados e tratados dentro da União. O que você escreve — sintomas, perfil, perguntas — é mascarado antes de chegar ao Langfuse; já o texto que o modelo redige a partir dessas informações é enviado para lá, pois é isso que permite verificar a qualidade das análises."
         },
         {
           "label": "Busca de produtos",
@@ -211,8 +211,12 @@
           "body": "acesso e portabilidade (“Exportar meus dados” em “Conta”), retificação (tudo pode ser alterado no app, exceto a data de nascimento: escreva para nós para corrigi-la), exclusão e retirada do consentimento (“Excluir minha conta”). Para qualquer outra solicitação: {{contact}}. Você também pode apresentar uma reclamação à CNIL (cnil.fr)."
         },
         {
+          "label": "Medição de audiência",
+          "body": "só se você aceitar, no banner ou em “Conta”, onde você pode mudar de ideia a qualquer momento. Medimos as telas visitadas e gravamos uma reprodução da sua visita (toques, rolagem, sequência de telas) para entender onde o app é difícil de usar. Todo o texto da tela e tudo o que você digita ficam mascarados: nada de sintomas, produtos, perfil ou e-mail. A visita é ligada ao identificador técnico da sua conta, nunca ao seu e-mail. Só o responsável pelo tratamento a consulta; o PostHog a guarda por no máximo um ano."
+        },
+        {
           "label": "Armazenamento no seu aparelho",
-          "body": "sua sessão, para você não precisar entrar de novo toda vez que abrir o app, e sua escolha de aparência (claro ou escuro). Eles ficam guardados no navegador ou no aparelho, são estritamente necessários ao serviço e não servem para nenhum rastreamento; por isso nenhum banner pede o seu consentimento para eles."
+          "body": "sua sessão, para você não precisar entrar de novo toda vez que abrir o app, e sua escolha de aparência (claro ou escuro), e sua resposta ao banner de medição de audiência. Eles ficam guardados no navegador ou no aparelho, são estritamente necessários ao serviço e não servem para nenhum rastreamento; por isso nenhum banner pede o seu consentimento para eles. Se você aceitar a medição de audiência, o PostHog guarda também um identificador de visita no navegador."
         }
       ]
     },
@@ -971,6 +975,20 @@
       "sheetNotFound": "Ficha não encontrada: {{name}}",
       "webSearchQuery": "Busca na internet: “{{query}}”",
       "webSearch": "Busca na internet"
+    }
+  },
+  "analytics": {
+    "banner": {
+      "body": "Quer ajudar a melhorar o app? Com o seu consentimento, medimos as telas visitadas e gravamos uma reprodução da sua visita, nunca o que você escreve: todo o texto fica mascarado.",
+      "more": "Saiba mais",
+      "refuse": "Não, obrigado",
+      "accept": "Tudo bem"
+    },
+    "account": {
+      "title": "Medição de audiência",
+      "footnote": "Telas visitadas e reprodução da visita, texto mascarado. PostHog, hospedado na UE.",
+      "on": "Ativada",
+      "off": "Desativada"
     }
   }
 }
