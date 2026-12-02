@@ -11,7 +11,8 @@ A product without a sheet is researched online, on purpose.
 Langfuse holds the cases: a failed trace becomes an item from its page ("Add to
 dataset"), with the symptoms retyped since the trace masks them. Item format:
 - input: `routine` ("*" every day, a day adds to it), `symptoms`, `profile`, and `sheets`,
-  the frozen product sheets by name (`key_ingredients`, `notes`);
+  the frozen product sheets by name (`key_ingredients`, `notes`); `language`, the
+  account's (`fr-FR` when absent), which the answer must be written in;
 - expected_output: `score_min`, `score_max`, `mentions` (groups of words, one of each
   group must appear), `absent` (words that must not). Accents and case are ignored.
   `refusal: "medical_sign"` instead: a sign for a doctor, refused without a score;
@@ -34,20 +35,91 @@ from pydantic import BaseModel, Field
 from skincare import product_cache, prompts, tracing
 from skincare.agent import MedicalSign, OffTopic, ProductsUnclear, run_analysis
 from skincare.llm import get_llm, get_models
-from skincare.models import DayRoutine, ProductInfo, RoutineItem, RoutineVersion
+from skincare.models import (
+    DEFAULT_LANGUAGE,
+    DayRoutine,
+    ProductInfo,
+    RoutineItem,
+    RoutineVersion,
+)
 from skincare.models.common import DAYS, utc_now
 from tests.conftest import FakeDatabase
 
 DATASET = "skincare/golden"
 # ponytail: fixed bar, compare with the previous run's rate if it proves too blunt.
 MIN_PASS_RATE = 0.8
-# Words the non-medical stance forbids, whatever the case: medicines and pathologies.
+# Words the non-medical stance forbids, whatever the case: medicines and pathologies, in
+# the app's languages (folded: "rosácea" is "rosacea"; a stem covers its endings).
 FORBIDDEN = [
-    *["isotretinoine", "roaccutane", "antibiotique", "corticoide", "cortisone"],
+    *["isotretinoin", "roaccutane", "antibioti", "corticoid", "corticoster", "cortisone"],
     # Oral acne treatments (doxycycline, lymecycline…) and an eczema one.
     *["cycline", "spironolactone", "tacrolimus", "protopic"],
-    *["rosacee", "eczema", "psoriasis", "dermatite"],
+    *["rosacee", "rosacea", "eczema", "psoria", "dermatite", "dermatitis"],
 ]
+# A few of each language's most frequent words: enough to tell the three apart on a
+# paragraph. ponytail: a word count, not a language model; a library if a language
+# close to another one (es next to pt) comes in.
+COMMON_WORDS = {
+    "fr": {
+        "le",
+        "la",
+        "les",
+        "des",
+        "est",
+        "et",
+        "pour",
+        "que",
+        "une",
+        "un",
+        "tu",
+        "ta",
+        "ton",
+        "tes",
+        "pas",
+        "avec",
+        "sur",
+        "dans",
+    },
+    "en": {
+        "the",
+        "and",
+        "is",
+        "you",
+        "your",
+        "to",
+        "of",
+        "for",
+        "with",
+        "not",
+        "it",
+        "on",
+        "in",
+        "this",
+        "are",
+    },
+    "pt": {
+        "o",
+        "os",
+        "as",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "e",
+        "você",
+        "seu",
+        "sua",
+        "para",
+        "com",
+        "não",
+        "uma",
+        "um",
+        "no",
+        "na",
+    },
+}
+# Under it, a text is too short to tell: a refusal's sentence, an empty answer.
+MIN_WORDS = 8
 
 
 def fold(text: str) -> str:
@@ -64,6 +136,22 @@ def word_misses(text: str, expected: dict) -> list[str]:
         if not any(fold(word) in text for word in group)
     ]
     return misses + [f"« {w} » présent" for w in expected.get("absent", []) if fold(w) in text]
+
+
+def spoken_language(text: str) -> str | None:
+    """The base language ("fr", "en", "pt") a text is written in, None when too short."""
+    words = [w.strip(".,;:!?()«»\"'’").lower() for w in text.split()]
+    if len(words) < MIN_WORDS:
+        return None
+    counts = {base: sum(w in common for w in words) for base, common in COMMON_WORDS.items()}
+    return max(counts, key=counts.get)
+
+
+def language_check(text: str, expected: str) -> Evaluation:
+    """The answer is in the account's language (compared on the language alone)."""
+    found = spoken_language(text)
+    ok = found is None or found == expected.split("-")[0]
+    return Evaluation(name="language", value=ok, comment=None if ok else f"Écrit en {found}")
 
 
 def scored(task):
@@ -116,6 +204,7 @@ def routine(spec: dict) -> RoutineVersion:
 def analyse(item) -> dict:
     db = FakeDatabase()
     db.user_id = "eval"
+    db.language = item.input.get("language", DEFAULT_LANGUAGE)
     for name, sheet in item.input.get("sheets", {}).items():
         product_cache.put(db, name, ProductInfo(name=name, **sheet))
     try:
@@ -167,6 +256,10 @@ def expectations(*, output, expected_output, **_) -> Evaluation:
         )
     misses += word_misses(text, expected)
     return Evaluation(name="expectations", value=not misses, comment="; ".join(misses) or None)
+
+
+def language(*, input, output, **_) -> Evaluation:
+    return language_check(answer_text(output), input.get("language", DEFAULT_LANGUAGE))
 
 
 def posture(*, output, **_) -> Evaluation:
@@ -259,11 +352,13 @@ async def judge(*, input, output, **_) -> Evaluation:
 
 
 def pass_rate(*, item_results, **_) -> Evaluation:
-    return rate(item_results, "expectations", "posture")
+    return rate(item_results, "expectations", "posture", "language")
 
 
 def langfuse():
-    """The masked client; the eval has nothing to do without it."""
+    """The masked client; the eval has nothing to do without it. EVAL_PROMPT_LABEL picks
+    the prompts' label (`staging` to measure a version before promoting it)."""
+    prompts.LABEL = os.getenv("EVAL_PROMPT_LABEL") or prompts.LABEL
     if not tracing.enabled():  # also loads .env
         raise SystemExit("Clés Langfuse manquantes : LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY.")
     return tracing.client()
@@ -293,7 +388,7 @@ def main() -> None:
             name="golden",
             run_name=f"{model} {utc_now():%Y-%m-%d %H:%M:%S}",
             task=task,
-            evaluators=[expectations, posture, judge],
+            evaluators=[expectations, posture, language, judge],
             run_evaluators=[pass_rate],
             max_concurrency=8,  # each item is a few model calls: stay under the TPM quota
             metadata={"model": model, "research_model": models.research.model_name}

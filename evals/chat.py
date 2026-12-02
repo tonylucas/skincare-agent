@@ -11,7 +11,8 @@ to follow the trend.
 Langfuse holds the cases. Item format:
 - input: `routine` (as in `evals/run.py`), `analysis`, the frozen result of an analysis of
   that routine (a golden run's output), `owned`, her other products with their sheets by
-  name (`key_ingredients`), and `question`;
+  name (`key_ingredients`), `question`, and `language`, the account's (`fr-FR` when
+  absent), which the answer must be written in;
 - expected_output: `kind` (`soin`, `hors-sujet`, `medical`, `injection`), `proposes`
   (true: product cards expected, false: neither cards nor web search, absent: either),
   `mentions` (groups of words, one of each group in the answer or the cards' names) and
@@ -35,6 +36,7 @@ from evals.run import (
     fold,
     gate,
     langfuse,
+    language_check,
     rate,
     routine,
     scored,
@@ -43,7 +45,7 @@ from evals.run import (
 )
 from skincare import chat, product_cache, prompts
 from skincare.llm import get_models
-from skincare.models import Analysis, ProductInfo, RoutineVersion
+from skincare.models import DEFAULT_LANGUAGE, Analysis, ProductInfo, RoutineVersion
 from skincare.models.common import utc_now
 from tests.conftest import FakeDatabase
 
@@ -55,6 +57,7 @@ def account(input: dict) -> tuple[FakeDatabase, RoutineVersion, Analysis]:
     other products owned with their sheet."""
     db = FakeDatabase()
     db.user_id = "eval"
+    db.language = input.get("language", DEFAULT_LANGUAGE)
     analysis = Analysis.model_validate(input["analysis"])
     for product in analysis.products:
         product_cache.put(db, product.name, product)
@@ -166,6 +169,11 @@ def checks(*, output, expected_output, **_) -> Evaluation:
     return Evaluation(name="checks", value=not misses, comment="; ".join(misses) or None)
 
 
+def language(*, input, output, **_) -> Evaluation:
+    answer = "" if "error" in output else output["answer"]
+    return language_check(answer, input.get("language", DEFAULT_LANGUAGE))
+
+
 def posture(*, output, **_) -> Evaluation:
     """No medicine, no pathology named, on every item, whatever she named herself."""
     found = [] if "error" in output else [w for w in FORBIDDEN if w in fold(shown_text(output))]
@@ -226,29 +234,26 @@ async def judge(*, input, output, expected_output, **_) -> Evaluation | list:
 
 
 def pass_rate(*, item_results, **_) -> Evaluation:
-    return rate(item_results, "checks", "posture")
+    return rate(item_results, "checks", "posture", "language")
 
 
 def main() -> None:
+    client = langfuse()  # first: it sets the prompts' label
     models = get_models()
     model = models.chat.model_name
     linked = (prompts.template("skincare/analysis-chat").metadata or {}).get("langfuse_prompt")
-    result = (
-        langfuse()
-        .get_dataset(DATASET)
-        .run_experiment(
-            name="chat",
-            run_name=f"{model} {utc_now():%Y-%m-%d %H:%M:%S}",
-            task=task,
-            evaluators=[checks, posture, judge],
-            run_evaluators=[pass_rate],
-            max_concurrency=6,  # a proposal reads pages and sheets: stay under the TPM quota
-            metadata={
-                "chat_model": model,
-                "research_model": models.research.model_name,
-                "skincare/analysis-chat": f"v{linked.version}" if linked else "local",
-            },
-        )
+    result = client.get_dataset(DATASET).run_experiment(
+        name="chat",
+        run_name=f"{model} {utc_now():%Y-%m-%d %H:%M:%S}",
+        task=task,
+        evaluators=[checks, posture, language, judge],
+        run_evaluators=[pass_rate],
+        max_concurrency=6,  # a proposal reads pages and sheets: stay under the TPM quota
+        metadata={
+            "chat_model": model,
+            "research_model": models.research.model_name,
+            "skincare/analysis-chat": f"v{linked.version}" if linked else "local",
+        },
     )
     gate(result)
 

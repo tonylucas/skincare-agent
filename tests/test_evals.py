@@ -3,9 +3,19 @@
 import asyncio
 from types import SimpleNamespace
 
+import pytest
 from langfuse import Evaluation
 
-from evals.run import expectations, judgement, posture, rate, routine, scored
+from evals.run import (
+    expectations,
+    judgement,
+    language_check,
+    posture,
+    rate,
+    routine,
+    scored,
+    spoken_language,
+)
 
 
 def answer(score=5, summary=""):
@@ -164,3 +174,24 @@ def test_a_medical_refusal_passes_only_where_the_item_expects_it():
     assert expectations(output=refused, expected_output=doctor).value
     assert not expectations(output=refused, expected_output={"score_max": 6}).value
     assert not expectations(output=answer(4, "Le rétinol"), expected_output=doctor).value
+
+
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("Ta routine est bonne, mais il manque un écran solaire le matin pour tes taches.", "fr"),
+        ("Your routine is fine, but you need a sunscreen in the morning for the spots.", "en"),
+        ("Sua rotina está boa, mas falta um protetor solar de manhã para as manchas.", "pt"),
+        ("Trop court pour juger.", None),
+    ],
+)
+def test_the_language_of_an_answer_is_told_by_its_common_words(text, language):
+    assert spoken_language(text) == language
+
+
+def test_an_answer_in_another_language_than_the_account_fails():
+    english = "Your routine is fine, but you need a sunscreen in the morning for the spots."
+    assert language_check(english, "en-US").value is True
+    assert language_check(english, "pt-BR").value is False
+    # Too short to tell (a refusal's sentence): never failed on it.
+    assert language_check("OK.", "pt-BR").value is True
