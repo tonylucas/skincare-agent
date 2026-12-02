@@ -159,6 +159,6 @@ make lint
 - **Les fiches produits restent en français.** Le cache produit est partagé entre tous
   les comptes : en anglais ou en portugais, l'analyse et le chat répondent dans la langue
   du compte, mais les ingrédients clés et les notes d'une fiche produit s'affichent en
-  français (TAC-203).
+  français.
 - **Le climat n'est pas mesuré.** Le modèle interprète la ville du profil d'après ce
   qu'il en sait ; aucune API météo n'est appelée.
