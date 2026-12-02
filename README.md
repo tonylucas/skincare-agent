@@ -13,6 +13,8 @@ les symptômes de peau déclarés aux produits utilisés, pour faire progresser 
   l'agent le compare à l'analyse de départ pour dire si la note progresse.
 - **Creuser avec le chat** : un chat qui a l'analyse en contexte, pour comprendre une
   cause ou un ajustement, et chercher des produits adaptés, vérifiés avant d'être proposés.
+- **Dans sa langue** : français, anglais (US) ou portugais (Brésil), d'après le téléphone
+  puis au choix dans le compte. L'écran, l'analyse, le chat et les e-mails suivent.
 
 > **Une app web ouverte au public, en production, où un agent LLM croise une routine
 > skincare versionnée et des symptômes déclarés pour en tirer des causes probables et des
@@ -63,6 +65,7 @@ flowchart LR
 | **Évaluation avant chaque changement de modèle ou de prompt** : datasets Langfuse, LLM juge, sept modèles comparés avant d'en retenir un, évaluation hebdomadaire en CI | [`evals/`](evals/), [`docs/benchmarks/`](docs/benchmarks/), [`eval.yml`](.github/workflows/eval.yml) |
 | **Garde-fous d'une IA grand public** : posture non médicale injectée dans chaque prompt, saisie encadrée contre l'injection, données de santé masquées dans les traces, catalogue des cas où une analyse ne doit pas aboutir | [`prompts.py`](src/skincare/prompts.py), [`tracing.py`](src/skincare/tracing.py), [`docs/GUARDRAILS.md`](docs/GUARDRAILS.md) |
 | **Tâches longues et chat en streaming** : analyse d'une minute en tâche de fond (202, suivie en direct par le front), chat AG-UI par CopilotKit avec historique dans un checkpointer Postgres, front Expo typé depuis l'OpenAPI | [`jobs.py`](src/skincare/jobs.py), [`chat.py`](src/skincare/chat.py), [`copilot/`](copilot/), [`front/`](front/) |
+| **Une app multilingue, sans prompt dupliqué** : langues déclarées une fois côté API et reprises par les types du front (un fichier de traduction manquant fait échouer le typecheck), consigne de langue ajoutée par le code aux prompts Langfuse, messages du serveur en codes traduits par le front, évaluations dans chaque langue | [`front/src/i18n/`](front/src/i18n/), [`models/common.py`](src/skincare/models/common.py), [`prompts.py`](src/skincare/prompts.py), [`evals/`](evals/) |
 | **Tests à tous les étages et livraison par release** : un même contrat joué sur l'adaptateur en mémoire et sur Supabase, tests par propriétés, E2E Playwright en viewport mobile, déploiement déclenché par une release une fois la CI verte | [`test_account_contract.py`](tests/test_account_contract.py), [`test_product_cache_properties.py`](tests/test_product_cache_properties.py), [`front/e2e/`](front/e2e/), [`deploy.yml`](.github/workflows/deploy.yml) |
 
 **Mesuré, pas affirmé** : modèle retenu après comparaison de sept : 4,21/5 au juge et
@@ -70,13 +73,14 @@ flowchart LR
 analyse contre 21 à 27 s pour les modèles de qualité égale
 ([analyse](docs/benchmarks/2026-11-12-modeles.pdf),
 [recherche produit](docs/benchmarks/2026-11-12-recherche-produit.pdf)) ; contexte du chat
-ramené de 6 594 à 2 880 tokens ; 262 tests Python, 59 assertions pgTAP, 65 tests front et
-9 parcours E2E.
+ramené de 6 594 à 2 880 tokens ; 271 tests Python, 59 assertions pgTAP, 79 tests front et
+11 parcours E2E.
 
 ## Architecture en bref
 
 - **Front Expo + NativeWind** (`front/`) : mobile first, servi en web pour l'instant, code compatible natif. Il lit
-  Supabase directement, sous RLS, et n'écrit que par l'API.
+  Supabase directement, sous RLS, et n'écrit que par l'API. Textes dans i18next, un
+  fichier par langue.
 - **API FastAPI** (`api.py`) : valide les requêtes, borne les textes qui partent dans
   les prompts, débite les quotas et lance l'analyse en tâche de fond (202, `jobs.py`).
 - **Agent LangGraph** (`agent.py`) : `research` → `diagnose` → `recommend`, ou `review`
@@ -135,14 +139,26 @@ make lint
 
 ## Limites connues
 
-- **Un mauvais alias produit contamine tout le monde.** Le cache est mutualisé et les
-  tables n'autorisent pas la réécriture : corriger demande une intervention en base.
-- **La recherche web est déléguée au modèle.** Les fiches produits reposent sur ce que
-  le modèle connaît ou retrouve ; les sources citées doivent être vérifiées et peuvent
-  être incomplètes ou datées.
-- **Rien ne purge l'historique.** Versions, analyses et fils du chat (schéma `chat`)
-  s'accumulent sans durée de conservation ; seul le fil d'une version supprimée ou d'un
-  essai abandonné est purgé (et tout part avec le compte). `analysis_jobs` grandit de
-  même, d'une ligne par analyse lancée.
-- **Le climat n'est pas mesuré.** Le lieu saisi dans le profil est interprété par le
-  modèle à partir de ce qu'il en sait ; aucune API météo n'est appelée.
+- **Médicaments et non-cosmétiques ne sont pas encore écartés.** Un traitement sur
+  ordonnance saisi dans la routine (isotrétinoïne, corticoïde) est analysé comme un soin,
+  un objet ou un aliment aussi. Le refus est prévu, voir
+  [docs/GUARDRAILS.md](docs/GUARDRAILS.md).
+- **Les fiches produits ne sont pas relues.** Le modèle cherche chaque produit en ligne
+  et résume les pages trouvées, sources citées à l'appui. Si une page est incomplète ou
+  décrit une ancienne formule du produit, la fiche l'est aussi.
+- **Une erreur dans le cache produit touche tous les comptes.** Le cache est partagé et
+  l'app n'y réécrit jamais : une fiche fausse, ou deux produits confondus sous un même
+  nom, servent à tous ceux qui saisissent ce nom jusqu'à une correction faite en base.
+- **Une seule machine, par choix.** À ce volume, une deuxième doublerait la facture sans
+  rien apporter. Les analyses tournent donc dans le processus de l'API : un redémarrage
+  interrompt celles en cours (le crédit est rendu), et passer à plusieurs machines
+  demandera d'abord une vraie file de tâches.
+- **Rien n'est purgé avec le temps.** Versions, analyses et conversations restent tant
+  que le compte existe ; seuls un essai abandonné ou une version supprimée emportent
+  leur conversation.
+- **Les fiches produits restent en français.** Le cache produit est partagé entre tous
+  les comptes : en anglais ou en portugais, l'analyse et le chat répondent dans la langue
+  du compte, mais les ingrédients clés et les notes d'une fiche produit s'affichent en
+  français.
+- **Le climat n'est pas mesuré.** Le modèle interprète la ville du profil d'après ce
+  qu'il en sait ; aucune API météo n'est appelée.
