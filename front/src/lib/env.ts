@@ -15,4 +15,6 @@ export const env = {
   copilotUrl: process.env.EXPO_PUBLIC_COPILOT_URL || "http://localhost:4000/api/copilotkit",
   // Optional: unset, the app asks Supabase Auth for no captcha (the local stack has none).
   turnstileSiteKey: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY || undefined,
+  // Optional: unset, no analytics and no consent banner (local stack, E2E).
+  posthogKey: process.env.EXPO_PUBLIC_POSTHOG_KEY || undefined,
 };

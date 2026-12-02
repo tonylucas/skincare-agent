@@ -7,6 +7,7 @@ primary_region = "cdg"
   EXPO_PUBLIC_API_URL = "https://skincare-agent.fly.dev"
   EXPO_PUBLIC_COPILOT_URL = "https://skincare-copilot.fly.dev/api/copilotkit"
   EXPO_PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAFJgtstK3nYPd1g5"
+  EXPO_PUBLIC_POSTHOG_KEY = "phc_A4ncX6LkwueUVsC3DCDwgy3cafSpDAeczwLzQxzieqsy"
 
 [http_service]
   internal_port = 8080

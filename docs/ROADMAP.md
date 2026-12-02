@@ -630,6 +630,14 @@ Règles déjà tranchées :
 L'outillage est déjà à moitié en place : chaque génération est tracée et liée à la version
 de prompt qui l'a produite. Il manque le signal.
 
+- [x] **Parcours des visiteurs** (02/12/2026, TAC-204) : PostHog hébergé dans l'UE, web
+      seulement (`front/src/lib/analytics.web.ts`), après consentement (bandeau, puis choix
+      dans « Compte »). Écrans visités et replays, tout le texte masqué, pas d'autocapture
+      des clics, hash des URL jamais envoyé (`#access_token=…`). Le visiteur porte l'id du
+      compte Supabase, jamais l'e-mail : un compte en base se retrouve dans PostHog. Sans
+      `EXPO_PUBLIC_POSTHOG_KEY` (local, E2E), rien ne démarre. Reste : brancher
+      `posthog-react-native` si l'app part sur les stores ; un proxy (nginx) si les
+      bloqueurs de pub cachent trop de visites.
 - [ ] **Signaux implicites**, gratuits et non biaisés, déduits de données déjà stockées :
       - `analysis_rerun_within_5min` — relancer aussitôt = la réponse n'allait pas ;
       - `chat_followup_count` — trois questions = l'analyse n'était pas claire ;
