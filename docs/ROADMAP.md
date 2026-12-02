@@ -767,8 +767,8 @@ ce qui suit.
 
 ## Fonctionnalités à venir, pas encore planifiées
 
-- [ ] **App multilingue : français, anglais (US), portugais (Brésil)** (TAC-200, commencé
-      le 01/12/2026). Une pile de PR, une étape chacune :
+- [x] **App multilingue : français, anglais (US), portugais (Brésil)** (TAC-200, du
+      01/12/2026, en production le 02/12/2026 avec v1.2.0). Une pile de PR, une étape chacune :
   - [x] Front traduisible, en français seul : i18next, un `front/src/i18n/fr-FR.json`, clés
         typées (une clé inconnue fait échouer le typecheck), dates selon la langue. Trois
         PR : compte et connexion, accueil/routine/produits, analyse/essai/chat.
@@ -801,7 +801,7 @@ ce qui suit.
         Reste : les coller dans le dashboard, avec leurs sujets. La création de compte
         passe par « Change email address », pas par « Confirm signup » : vérifier ce
         que la production envoie aujourd'hui pour ce modèle.
-  - [ ] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals
+  - [x] Anglais (US), puis portugais (Brésil) : fichiers traduits par Opus 5.5, évals
         dans chaque langue. Anglais (01/12/2026) : `en-US.json` (Opus 5.5), `en-US` dans
         `Language`, repli `en-US` pour un appareil dont aucune langue n'est proposée,
         parcours E2E `language.spec.ts` (téléphone `en-GB` → anglais, choix du français
@@ -811,7 +811,9 @@ ce qui suit.
         les modèles d'e-mail dans le dashboard. Portugais (01/12/2026) : `pt-BR.json`
         (Opus 5.5, pluriels `_zero`/`_one`/`_many`/`_other`, « FPS » plutôt que « SPF »),
         `pt-BR` dans `Language`, parcours E2E (téléphone `pt-PT` → portugais du Brésil).
-        Mêmes restes que l'anglais, avec des cas portugais dans les évals.
+        Mêmes restes que l'anglais, avec des cas portugais dans les évals. Restes faits
+        le 02/12/2026 : modèles d'e-mail collés dans le dashboard, évals passées, prompts
+        Langfuse promus en `production` après le déploiement de v1.2.0.
   - [x] Évals dans chaque langue (01/12/2026) : 8 cas `en-US`/`pt-BR` dans
         `skincare/golden` (taches sans protection, cumul d'actifs, signe médical, hors
         sujet) et 6 dans `skincare/chat` (rétinol le matin, ordre du soir, eczéma), entrée
