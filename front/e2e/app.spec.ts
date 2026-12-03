@@ -86,3 +86,12 @@ test("one person never sees another's routine", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Ajouter mes produits du matin" })).toBeVisible();
   await expect(page.getByText("Sérum de quelqu’un d’autre")).toHaveCount(0);
 });
+
+test("a field's placeholder never looks like typed text", async ({ page }) => {
+  await openAs(page, await createMember(), "/routine");
+  await page.getByRole("button", { name: "Ajouter mes produits du matin" }).click();
+  const field = page.getByLabel("Nom du produit");
+  await expect(field).toBeVisible();
+  const colors = await field.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el, "::placeholder").color]);
+  expect(colors[1]).not.toBe(colors[0]);
+});
