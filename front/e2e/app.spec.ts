@@ -57,6 +57,7 @@ test("an analysis shows its result and spends one of the day's analyses", async 
   await page.getByRole("button", { name: "Analyser ma peau" }).click();
   // The fake model's frozen verdict (LLM_PROVIDER=fake, src/skincare/llm.py).
   await expect(page.getByRole("heading", { name: "Une routine douce, à garder." })).toBeVisible();
+  await expect(page.getByText("Routine bien tolérée, seulement un confort à ajouter.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Note 7 sur 10" })).toBeVisible();
 
   await page.goto("/account");

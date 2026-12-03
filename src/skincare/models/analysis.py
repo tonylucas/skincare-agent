@@ -120,6 +120,7 @@ class Analysis(BaseModel):
     # own, and lets a later review quote the routine that was blamed.
     routine_text: str = ""
     score: int = 0  # 0 = routine à revoir de fond en comble, 10 = rien à redire
+    score_reason: str = ""  # what sets the score; empty before 03/12/2026
     headline: str = ""  # one glanceable sentence
     summary: str = ""
     products: list[ProductInfo] = Field(default_factory=list)

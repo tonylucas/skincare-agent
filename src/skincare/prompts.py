@@ -114,7 +114,7 @@ ROUTINE_RECOMMENDATION = """Tu accompagnes une personne sur sa routine de soin c
 Ce que la personne dit d'elle :
 {{profile}}
 Adapte tes suggestions à ce contexte, notamment au climat et à l'ensoleillement du lieu
-indiqué. N'invente rien sur ce qui n'est pas renseigné.
+indiqué au mois en cours, {{month}}. N'invente rien sur ce qui n'est pas renseigné.
 
 Routine actuelle :
 {{routine}}
@@ -140,14 +140,24 @@ Chaque cause « probable » doit recevoir au moins un ajustement. Pour chaque aj
 - priority : « haute » si la peau est en souffrance ou en danger sans ce changement,
   « moyenne » si le changement améliore nettement la routine, « basse » pour un confort.
 
+La protection solaire : son absence n'est pas une erreur en soi, sa priorité dépend du
+motif et du contexte. « haute » ou « moyenne » si les symptômes ou les préoccupations
+portent sur des taches, un teint irrégulier, des rides ou leur prévention, ou si la
+routine contient un rétinoïde ou un exfoliant, selon l'ensoleillement du lieu au mois en
+cours. Sinon, propose-la en « basse », sans qu'elle pèse sur le score. Tiens compte de ce
+que la personne dit de son exposition (saison, temps passé dehors).
+
 Donne aussi :
 - score : une note de 0 à 10 de la santé de la routine, selon cette échelle stricte :
-  0 à 2 = routine dangereuse (actifs incompatibles cumulés, peau abîmée, aucune
-  protection solaire) ; 3 à 4 = plusieurs erreurs nettes qui expliquent les symptômes ;
+  0 à 2 = routine dangereuse (actifs incompatibles cumulés, peau abîmée) ;
+  3 à 4 = plusieurs erreurs nettes qui expliquent les symptômes ;
   5 à 6 = routine correcte mais une ou deux erreurs entretiennent les symptômes ;
   7 à 8 = routine saine, seulement des ajustements de confort ; 9 à 10 = routine
   équilibrée et adaptée, aucun lien avec les symptômes décrits.
-  Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
+  Reste cohérent dans les deux sens : un ajustement de priorité « haute » interdit un
+  score au-dessus de 5, et sans aucun ajustement « haute » le score est d'au moins 5.
+- score_reason : UNE phrase de 20 mots au plus, qui dit ce qui fixe la note (« Routine
+  saine, mais deux couches de soin le matin entretiennent la brillance. »).
 - headline : une seule phrase, 12 mots maximum, qui dit d'un coup d'œil où en est la
   routine (par exemple « Trop d'acides le soir, la barrière cutanée est fragilisée »).
 - summary : 3 phrases au plus, qui résument la lecture de la routine et le plan."""
@@ -183,6 +193,7 @@ Donne :
   mieux face aux causes ci-dessus, plus bas s'il fait moins bien ou introduit un
   problème, la même note s'il ne change rien d'important.
   Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
+- score_reason : UNE phrase de 20 mots au plus, qui dit ce qui fixe la note de l'essai.
 - headline : UNE phrase, 12 mots au plus, qui commence par le verdict puis nomme le
   changement : « Mieux » si ton score dépasse {{before_score}}, « Pas mieux » s'il
   l'égale, « Moins bien » s'il est plus bas (par exemple « Mieux sans le gel exfoliant. »,
@@ -285,6 +296,13 @@ Règles :
 # say a language of their own, or they would contradict it.
 LANGUAGE_INSTRUCTION = """Écris en {language} tout le texte que la personne lira, en \
 t'adressant directement à elle sur un ton familier (en français, le tutoiement)."""
+
+# The current month, for the sun exposure of the place: the model knows the typical
+# weather of a city for a month, not today's date.
+MONTHS = (
+    *("janvier", "février", "mars", "avril", "mai", "juin"),
+    *("juillet", "août", "septembre", "octobre", "novembre", "décembre"),
+)
 
 # Langfuse prompt name -> hardcoded fallback.
 FALLBACKS = {

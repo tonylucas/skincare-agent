@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 01/12/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 03/12/2026).
 
 > Les noms de ressources Azure sont remplacés par des repères (`<budget>`,
 > `<resource-group>`) ; régions, montants et modèles sont les vrais.
@@ -221,6 +221,17 @@ plutôt que sur une intuition.
       conservé. Schéma cible, compatibilité des analyses passées et ordre dans
       [RESULTAT.md](RESULTAT.md). À faire avant les garde-fous. Étape 1 (schéma, prompts,
       compatibilité) faite le 25/09/2026 ; reste l'affichage.
+- [ ] **Une note juste et expliquée** (TAC-206, 03/12/2026) : une analyse en production
+      notée 2/10 « À revoir » pour une peau grasse qui brille, en hiver à Paris, parce que
+      l'échelle du prompt rangeait « aucune protection solaire » dans « routine
+      dangereuse ». Fait sur la branche : l'absence d'écran ne fixe plus la note, sa
+      priorité suit le motif (taches, teint, rides, rétinoïde ou exfoliant) ; sans
+      ajustement « haute », pas de note sous 5 ; le mois en cours est dans le prompt (le
+      modèle connaît le climat d'une ville pour un mois, testé sur Paris et Quimper : pas
+      d'appel météo) ; `score_reason` sous la jauge ; cas `golden-peau-grasse-hiver-sans-ecran`
+      et contrôle `not_high` dans `make eval`. Prompts publiés en `staging`
+      (recommendation v9, review v7). Reste : pousser la migration `analysis_score_reason`,
+      déployer, promouvoir les deux prompts en `production`, puis `make types`.
 - [ ] **Suggestions à la saisie d'un produit** (écran V2 « Ajout d'un produit ») : proposer
       les produits dont la fiche est déjà dans le cache partagé (« Fiche déjà prête »), et
       garder le libellé tel quel sinon. `product_names()` existe ; il plafonne à 1000

@@ -12,6 +12,7 @@ from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
+from skincare.account import today
 from skincare.llm import WEB_SEARCH, get_models, openai_format, web_search
 from skincare.models import (
     Adjustment,
@@ -109,6 +110,9 @@ class Diagnosis(BaseModel):
 class Recommendation(BaseModel):
     score: float = 0  # the model sometimes answers 7.5; rounded and clamped below
     headline: str = Field("", description="Une seule phrase, 12 mots au plus.")
+    score_reason: str = Field(
+        "", description="Une seule phrase, 20 mots au plus : ce qui fixe la note."
+    )
     summary: str = Field("", description="3 phrases au plus, en tutoyant.")
     adjustments: list[Adjustment] = Field(default_factory=list)
 
@@ -141,6 +145,7 @@ class _State(TypedDict, total=False):
     off_topic: bool
     improvements: list[str]
     score: int
+    score_reason: str
     headline: str
     summary: str
     adjustments: list[Adjustment]
@@ -232,6 +237,7 @@ def build_graph(llm, db: Account, research_llm=None):
                 "symptoms": prompts.quote(state["symptoms"]),
                 "profile": _profile_text(state.get("profile", "")),
                 "causes": _causes_text(state["causes"]),
+                "month": prompts.MONTHS[today().month - 1],
             }
         )
         return _verdict(result)
@@ -308,6 +314,7 @@ def _verdict(result: Recommendation) -> dict:
     return {
         # A model answering 12 or -1 must not break the gauge.
         "score": max(0, min(10, round(result.score))),
+        "score_reason": result.score_reason,
         "headline": result.headline,
         "summary": result.summary,
         "adjustments": result.adjustments[:MAX_ADJUSTMENTS],
@@ -428,6 +435,7 @@ def run_analysis(
         symptoms=baseline.symptoms if baseline else symptoms,
         profile=profile,
         score=state["score"],
+        score_reason=state["score_reason"],
         headline=state["headline"],
         summary=state["summary"],
         products=state["products"],

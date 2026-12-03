@@ -476,6 +476,7 @@ export type Database = {
           routine_text: string | null
           routine_version: number | null
           score: number | null
+          score_reason: string | null
           summary: string | null
           symptoms: string | null
           user_id: string | null
@@ -499,6 +500,7 @@ export type Database = {
           routine_text?: string | null
           routine_version?: number | null
           score?: number | null
+          score_reason?: string | null
           summary?: string | null
           symptoms?: string | null
           user_id?: string | null
@@ -522,6 +524,7 @@ export type Database = {
           routine_text?: string | null
           routine_version?: number | null
           score?: number | null
+          score_reason?: string | null
           summary?: string | null
           symptoms?: string | null
           user_id?: string | null

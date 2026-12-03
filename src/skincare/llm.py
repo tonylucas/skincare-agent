@@ -132,6 +132,7 @@ def _openai(model: str | None = None) -> ChatOpenAI:
 # The fake model's structured answers, by schema name; a schema left out gets its defaults.
 FAKE_VERDICT = {
     "score": 7,
+    "score_reason": "Routine bien tolérée, seulement un confort à ajouter.",
     "headline": "Une routine douce, à garder.",
     "summary": "Ta routine est simple et bien tolérée.",
     "adjustments": [{"change": "Ajoute un écran solaire le matin.", "reason": "Protéger."}],

@@ -337,6 +337,11 @@ export interface components {
              */
             score: number;
             /**
+             * Score Reason
+             * @default
+             */
+            score_reason: string;
+            /**
              * Headline
              * @default
              */
