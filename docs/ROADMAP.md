@@ -163,6 +163,13 @@ plutôt que sur une intuition.
             build. Mesuré sur le SDK 58 : le cache suit ces valeurs, et l'export passe de
             48 s à 6 s (`make e2e` complet : environ 90 s → 42 s). En garde, `stack.sh`
             refuse de servir un bundle qui n'appelle pas la pile locale.
+      - [x] **Caches de la CI** (03/12/2026) : `e2e.yml` garde entre les runs
+            `front/node_modules` (plus de `npm ci` tant que le lockfile ne bouge pas) et le
+            cache du bundler (`EXPO_METRO_CACHE_OUTPUT_DIR`), et n'installe que le
+            headless shell de Chromium. Mesuré : le job passe de 5 min 42 à 2 min 37,
+            `make e2e` de 3 min 28 à 1 min 02. Un lockfile modifié repart de zéro (environ
+            4 min). Vu une fois pendant les mesures : `supabase start` qui échoue sur le
+            port 54322 déjà pris sur le runner ; relancé, passé. À surveiller.
       - [ ] Parcours en parallèle : avec 4 workers les 11 parcours passent de 34 s à 13 s,
             mais deux lancements dans la même minute butent sur `PER_IP` (120 requêtes par
             minute, `api.py`), toute la suite venant de 127.0.0.1. Il faudrait une limite
