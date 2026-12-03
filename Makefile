@@ -1,4 +1,4 @@
-.PHONY: install api copilot web test test-db e2e eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
+.PHONY: install api copilot web test db-local test-db e2e eval eval-produits eval-chat lint format db types deploy deploy-front deploy-copilot
 
 install:
 	uv sync
@@ -20,11 +20,22 @@ web:
 test:
 	uv run pytest -q
 
-# Against the local stack (`supabase start`): RLS and grants in SQL (pgTAP), then the
-# Account contract on supa.Database, which keeps the tests' FakeDatabase true. Pending
-# migrations first, or the tests run against a stale schema.
-test-db:
-	supabase migration up --local
+# This checkout's pending migrations on the local stack (`supabase start`). The local
+# database is shared by the worktrees, and another branch's migration in it makes
+# `migration up` refuse to run even with nothing to apply: it only runs when one of this
+# branch's is missing. With both at once, it still refuses: hence the hint.
+db-local:
+	@migrations=$$(supabase migration list --output-format json) && \
+	foreign=$$(echo "$$migrations" | jq -r '[.migrations[] | select(.local == "") | .remote] | join(", ")') && \
+	if [ -n "$$foreign" ]; then echo "Base locale : migrations d'une autre branche laissées en place ($$foreign)."; fi && \
+	if echo "$$migrations" | jq -e 'any(.migrations[]; .remote == "")' >/dev/null; then \
+	  supabase migration up || { echo "Base locale à remettre sur cette branche : supabase db reset (efface ses données)." >&2; exit 1; }; \
+	fi
+
+# Against the local stack: RLS and grants in SQL (pgTAP), then the Account contract on
+# supa.Database, which keeps the tests' FakeDatabase true. Pending migrations first, or
+# the tests run against a stale schema.
+test-db: db-local
 	supabase test db
 	uv run pytest -q -m db
 
