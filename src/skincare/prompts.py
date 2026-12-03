@@ -148,6 +148,8 @@ Donne aussi :
   7 à 8 = routine saine, seulement des ajustements de confort ; 9 à 10 = routine
   équilibrée et adaptée, aucun lien avec les symptômes décrits.
   Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
+- score_reason : UNE phrase de 20 mots au plus, qui dit ce qui fixe la note (« Routine
+  saine, mais deux couches de soin le matin entretiennent la brillance. »).
 - headline : une seule phrase, 12 mots maximum, qui dit d'un coup d'œil où en est la
   routine (par exemple « Trop d'acides le soir, la barrière cutanée est fragilisée »).
 - summary : 3 phrases au plus, qui résument la lecture de la routine et le plan."""
@@ -183,6 +185,7 @@ Donne :
   mieux face aux causes ci-dessus, plus bas s'il fait moins bien ou introduit un
   problème, la même note s'il ne change rien d'important.
   Reste cohérent : un ajustement de priorité « haute » interdit un score au-dessus de 5.
+- score_reason : UNE phrase de 20 mots au plus, qui dit ce qui fixe la note de l'essai.
 - headline : UNE phrase, 12 mots au plus, qui commence par le verdict puis nomme le
   changement : « Mieux » si ton score dépasse {{before_score}}, « Pas mieux » s'il
   l'égale, « Moins bien » s'il est plus bas (par exemple « Mieux sans le gel exfoliant. »,

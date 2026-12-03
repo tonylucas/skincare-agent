@@ -50,6 +50,7 @@ class FakeLLM:
             )
         verdict = {
             "score": self.score,
+            "score_reason": "Le rétinol tous les soirs irrite la peau.",
             "headline": "Trop de rétinol cette semaine.",
             "summary": "Espace le rétinol.",
             "adjustments": [
@@ -86,6 +87,7 @@ def test_run_analysis_returns_an_analysis_bound_to_the_version(db):
     assert analysis.routine_version == 4
     assert analysis.symptoms == "rougeurs"
     assert analysis.score == 6
+    assert analysis.score_reason == "Le rétinol tous les soirs irrite la peau."
     assert analysis.headline == "Trop de rétinol cette semaine."
     assert analysis.summary == "Espace le rétinol."
     assert analysis.causes == [Cause(label="surdosage d'actifs", likelihood="probable")]
