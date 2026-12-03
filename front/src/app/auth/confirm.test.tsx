@@ -39,6 +39,10 @@ async function open(params: typeof mockParams, current: { user: { id: string } }
   );
 }
 
+// The first render loads React Native's lazy modules: 1.2 s on a laptop, over the default
+// 5 s on a loaded CI runner (measured on the PR's first run).
+jest.setTimeout(20_000);
+
 /** Waits until the button stops spinning: the mutation's last render lands inside the test. */
 const settled = (label: string) =>
   waitFor(() => expect(screen.getByRole("button", { name: label }).props.accessibilityState.busy).toBe(false));
