@@ -30,6 +30,16 @@ def test_expectations_ignore_accents_and_check_every_rule():
     assert failed.comment.count(";") == 3  # score, two groups, one absent word
 
 
+def test_a_word_may_be_advised_but_not_as_a_high_priority():
+    def advising(priority):
+        adjustment = {"change": "Ajoute un écran solaire.", "reason": "UV.", "priority": priority}
+        return answer() | {"adjustments": [adjustment]}
+
+    expected = {"not_high": ["ecran"]}
+    assert expectations(output=advising("basse"), expected_output=expected).value
+    assert not expectations(output=advising("haute"), expected_output=expected).value
+
+
 def test_a_paused_analysis_fails_instead_of_crashing():
     assert not expectations(output={"pending": ["truc"]}, expected_output={}).value
     assert posture(output={"pending": ["truc"]}).value

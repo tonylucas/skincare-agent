@@ -13,6 +13,7 @@ from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
+from skincare.account import today
 from skincare.llm import (
     GOOGLE_SEARCH,
     WEB_SEARCH,
@@ -244,6 +245,7 @@ def build_graph(llm, db: Account, research_llm=None):
                 "symptoms": prompts.quote(state["symptoms"]),
                 "profile": _profile_text(state.get("profile", "")),
                 "causes": _causes_text(state["causes"]),
+                "month": prompts.MONTHS[today().month - 1],
             }
         )
         return _verdict(result)
