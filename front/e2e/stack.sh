@@ -26,12 +26,20 @@ api)
 web)
   cd front
   # EXPO_NO_DOTENV: front/.env (the real project) never reaches this bundle. No Turnstile
-  # key: the local stack checks no captcha. --clear: the bundler cache may hold another
-  # build's inlined EXPO_PUBLIC_* values.
+  # key: the local stack checks no captcha. No --clear: the bundler cache follows the
+  # EXPO_PUBLIC_* values (measured on SDK 58), and a warm one exports in 6 s instead of 48.
   EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL="$API_URL" \
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" \
     EXPO_PUBLIC_API_URL="http://localhost:$API_PORT" \
-    npx expo export -p web --output-dir dist-e2e --clear
+    npx expo export -p web --output-dir dist-e2e
+  # Should a cache ever serve another build's values, the bundle would call that build's
+  # servers (the real project): stop before any test runs.
+  for local_url in "$API_URL" "http://localhost:$API_PORT"; do
+    grep -rqF "$local_url" dist-e2e/_expo || {
+      echo "dist-e2e does not call $local_url: stale bundler cache, run npx expo export --clear" >&2
+      exit 1
+    }
+  done
   # Served by production's nginx (front/Dockerfile's image, front/nginx.conf): any path
   # falls back to index.html, so /routine reloads and the e-mail link to /link-account
   # land. A container left by a killed run would hold the port: removed first.
