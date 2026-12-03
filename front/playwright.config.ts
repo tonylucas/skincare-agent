@@ -38,7 +38,7 @@ export default defineConfig({
       url: `http://localhost:${WEB_PORT}`,
       env: portsEnv,
       reuseExistingServer: !ci,
-      // The web export, from a cleared bundler cache.
+      // The web export: seconds on a warm bundler cache, about a minute on a cold one (CI).
       timeout: 300_000,
       // SIGTERM reaches `docker run`, which stops its nginx container; Playwright's default
       // SIGKILL would leave it running on the port.

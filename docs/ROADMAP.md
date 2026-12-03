@@ -158,6 +158,16 @@ plutôt que sur une intuition.
       l'E2E restent dans la base locale : `rls.test.sql` compte le quota du jour avant et
       après l'appel sans compte au lieu d'un total figé.
       - [ ] Le chat (CopilotKit et son runtime `copilot/`) en E2E.
+      - [x] **Export web sans `--clear`** (03/12/2026) : `stack.sh web` vidait le cache du
+            bundler à chaque lancement, par crainte de valeurs `EXPO_PUBLIC_*` d'un autre
+            build. Mesuré sur le SDK 58 : le cache suit ces valeurs, et l'export passe de
+            48 s à 6 s (`make e2e` complet : environ 90 s → 42 s). En garde, `stack.sh`
+            refuse de servir un bundle qui n'appelle pas la pile locale.
+      - [ ] Parcours en parallèle : avec 4 workers les 11 parcours passent de 34 s à 13 s,
+            mais deux lancements dans la même minute butent sur `PER_IP` (120 requêtes par
+            minute, `api.py`), toute la suite venant de 127.0.0.1. Il faudrait une limite
+            réglable par l'environnement : pas fait, un interrupteur de plus sur une
+            protection de production pour 20 s.
       - [ ] Le renvoi du lien de confirmation et « Modifier l'adresse » de
             `link-account`, l'abandon d'un essai depuis son évaluation.
       - [x] La feuille « Routine enregistrée » ne s'ouvre plus sur Ma peau après coup
