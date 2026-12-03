@@ -2,8 +2,6 @@ import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 
 import { authErrorMessage } from "./authText";
 
-jest.mock("expo-linking", () => ({ createURL: () => "app://" }));
-
 test("authErrorMessage translates known codes and keeps the rest", () => {
   expect(authErrorMessage(new AuthApiError("Invalid login credentials", 400, "invalid_credentials"))).toBe(
     "E-mail ou mot de passe incorrect.",

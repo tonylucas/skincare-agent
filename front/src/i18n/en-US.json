@@ -28,7 +28,7 @@
     "confirmEmail": {
       "openMail": "Open my email",
       "confirmedSignIn": "I've confirmed, sign me in",
-      "sent": "We sent a link to <strong>{{email}}</strong>. Open it on this device and you'll come right back here."
+      "sent": "We sent a link to <strong>{{email}}</strong>. Open it on this phone or another device."
     },
     "signIn": {
       "submit": "Sign in",
@@ -72,7 +72,7 @@
     "linkAccount": {
       "title": "Create your account.",
       "intro": "Your products, routine, and profile stay just as they are. Start with your email: we'll send you a link to confirm it, then you'll choose a password.",
-      "sent": "We sent a link to <strong>{{email}}</strong>. Open it on this device and you'll come back here to choose your password.",
+      "sent": "We sent a link to <strong>{{email}}</strong>. Open it here or on another device, then choose your password.",
       "editAddress": "Change the address"
     },
     "setPassword": {
@@ -88,6 +88,17 @@
     "consent": {
       "statement": "I agree that my symptoms, which are health data, may be processed to produce my analyses.",
       "note": "Required. You can withdraw your consent and delete everything from your account."
+    },
+    "confirmLink": {
+      "title": "Confirm your address.",
+      "intro": "Tap the button to confirm your email address. You will be signed in to your account in this browser.",
+      "submit": "Confirm my address",
+      "switchTitle": "Switch accounts?",
+      "switchIntro": "You are about to sign in as <strong>{{email}}</strong>. The account open in this browser will be left, and what you entered there is not added to this one.",
+      "switch": "Continue with this account",
+      "stay": "Stay on the current account",
+      "incomplete": "This link is incomplete. Open the whole link from the email, or request a new link.",
+      "requestNew": "Request a new link"
     }
   },
   "account": {
@@ -256,7 +267,8 @@
       "over_email_send_rate_limit": "Too many emails sent. Try again in a few minutes.",
       "over_request_rate_limit": "Too many attempts. Try again in a few minutes.",
       "signup_disabled": "Sign-ups are closed for now.",
-      "captcha_failed": "The bot check failed. Try again."
+      "captcha_failed": "The bot check failed. Try again.",
+      "otp_expired": "This link has expired or was already used. If your address is already confirmed, sign in; otherwise, request a new link."
     },
     "server": {
       "service_busy": "The free service has hit its daily limit. Come back tomorrow.",
