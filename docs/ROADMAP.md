@@ -163,10 +163,6 @@ plutôt que sur une intuition.
             build. Mesuré sur le SDK 58 : le cache suit ces valeurs, et l'export passe de
             48 s à 6 s (`make e2e` complet : environ 90 s → 42 s). En garde, `stack.sh`
             refuse de servir un bundle qui n'appelle pas la pile locale.
-      - [ ] `make e2e` échoue (`MigrationMissingLocalError`) quand la base locale, partagée
-            entre les worktrees, contient une migration d'une autre branche : `supabase
-            migration up` la refuse. À trancher : une base locale par worktree, ou tolérer
-            ce cas dans `stack.sh api`.
       - [ ] Parcours en parallèle : avec 4 workers les 11 parcours passent de 34 s à 13 s,
             mais deux lancements dans la même minute butent sur `PER_IP` (120 requêtes par
             minute, `api.py`), toute la suite venant de 127.0.0.1. Il faudrait une limite
