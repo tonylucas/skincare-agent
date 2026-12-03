@@ -84,6 +84,19 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
 - Rupture de compatibilité (API, schéma des tables ou du résultat) : `!` après le scope et un pied
   `BREAKING CHANGE:`.
 
+## Après un merge : nettoyer sans attendre qu'on le demande
+
+Dès qu'une PR est mergée, la sienne ou une PR d'une pile, dans la même foulée :
+
+- son worktree local : `git worktree remove <chemin>`, après avoir vérifié qu'il ne
+  garde rien de non commité (sinon, le signaler et ne pas forcer) ;
+- sa branche locale : `git branch -D` (une branche squash-mergée n'est pas vue comme
+  mergée par `git branch -d`), et la distante si GitHub ne l'a pas supprimée ;
+- puis `git fetch --prune` et `main` remis à jour.
+
+Seulement les branches dont la PR est mergée : jamais celle d'une PR ouverte ou d'un autre
+travail en cours.
+
 ## Règles du projet
 
 - **Secrets** : `.env` n'est jamais commité ni copié dans une image, et aucune clé
