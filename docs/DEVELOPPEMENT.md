@@ -68,6 +68,7 @@ distant :
 | Commande | Effet |
 | --- | --- |
 | `supabase start` / `supabase stop` | Démarre / arrête la pile locale |
+| `make db-local` | Applique les migrations de la branche qui manquent (lancé par `make test-db` et `make e2e`) |
 | `supabase db reset --local` | Rejoue toutes les migrations sur une base vide |
 | `supabase db advisors --local` | Contrôles de sécurité et de performance |
 | `supabase gen types typescript --local --schema public` | Types des tables, avant le push |

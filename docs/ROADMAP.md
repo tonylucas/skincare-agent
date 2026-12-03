@@ -1177,6 +1177,16 @@ ce qui suit.
       `LANGFUSE_HOST`. Sans conséquence aujourd'hui, à renommer avant tout passage sur une
       instance auto-hébergée.
 
+- [x] **`make e2e` et `make test-db` bloqués par la migration d'une autre branche**
+      (réglé le 03/12/2026) : la base locale est partagée entre les worktrees, et
+      `supabase migration up` refuse de tourner dès qu'elle contient une migration absente
+      de la branche (`MigrationMissingLocalError`), même sans rien à appliquer. Les deux
+      passent par `make db-local`, qui ne lance `migration up` que si une migration de la
+      branche manque et nomme celles d'une autre branche, laissées en place. Reste refusé :
+      une migration à appliquer *et* une d'une autre branche ; `supabase db reset` remet
+      alors la base sur la branche. Une base par worktree a été écartée : une pile Supabase
+      complète de plus par branche, ports à décaler.
+
 ## Écarté, et pourquoi
 
 - **Le store en 2026** : coût de conformité intégral avant le premier utilisateur, délai de

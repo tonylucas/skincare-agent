@@ -16,7 +16,7 @@ eval "$stack_env"
 case "${1:-}" in
 api)
   # Pending local migrations first, or the API runs against a stale schema.
-  supabase migration up --local
+  make db-local
   # No .env read at all: its real keys (Azure, Langfuse, Sentry) stay out of this process.
   exec env PYTHON_DOTENV_DISABLED=1 LLM_PROVIDER=fake SKINCARE_PAUSED=0 \
     SUPABASE_URL="$API_URL" SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" \
