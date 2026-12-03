@@ -20,6 +20,7 @@ n'a pas de cas « autre » à gérer.
 | Élément de la maquette | Aujourd'hui | Cible |
 | --- | --- | --- |
 | Jauge « 6/10 » | `score` | Inchangé |
+| Phrase sous la jauge : ce qui fixe la note | Absent | `score_reason`, 20 mots max (03/12/2026) |
 | Pastille « À ajuster » | Couleur seule, sans libellé | Calculé : < 5 « À revoir », 5 à 7 « À ajuster », ≥ 8 « Saine » |
 | « Analyse de tes symptômes · 22 sept. · routine V6 » | `kind`, `created_at`, `routine_version` | Inchangé |
 | Phrase-titre | `headline` (12 mots max) | Inchangé |
@@ -125,6 +126,15 @@ plus `cause_reviews` ni `new_causes` : l'écran ne les montre pas. Les champs re
   hors d'une revue ou sans `before_score` (revues d'avant le 16/10/2026).
 - Stockage : les trois champs vont dans `result` ; la vue `analysis_results` les expose en
   colonnes (migration `trial_comparison`).
+
+## L'explication de la note (03/12/2026)
+
+Une analyse notée 2/10 sans un mot pour dire pourquoi : la note ne se comprenait pas, même
+juste. `score_reason` est une phrase de 20 mots au plus, remplie par le modèle dans la
+recommandation comme dans la revue, affichée sous la jauge de l'écran de résultat.
+Stockée dans `result`, exposée en colonne par la vue `analysis_results` (migration
+`analysis_score_reason`) ; les analyses d'avant lisent une chaîne vide et n'affichent
+rien.
 
 ## Ce que ça touche
 

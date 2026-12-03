@@ -28,6 +28,7 @@ def test_an_analysis_round_trips_with_its_computed_labels():
         routine_version=1,
         symptoms="rougeurs",
         score=6,
+        score_reason="Deux couches le matin entretiennent la brillance.",
         headline="À espacer",
         products=[ProductInfo(name="SVR Gel", entered_name="gel svr")],
         cause_reviews=[CauseReview(label="Rétinol", status="partielle")],

@@ -87,6 +87,7 @@ export function AnalysisResult({ analysis, demo = false }: { analysis: StoredAna
         <Text variant="display">{analysis.headline}</Text>
       ) : null}
       <Verdict analysis={analysis} compared={trial} />
+      {analysis.score_reason ? <Text variant="cap">{analysis.score_reason}</Text> : null}
       {trial ? (
         <ComparisonBody analysis={analysis} />
       ) : (

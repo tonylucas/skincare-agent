@@ -109,6 +109,9 @@ class Diagnosis(BaseModel):
 class Recommendation(BaseModel):
     score: float = 0  # the model sometimes answers 7.5; rounded and clamped below
     headline: str = Field("", description="Une seule phrase, 12 mots au plus.")
+    score_reason: str = Field(
+        "", description="Une seule phrase, 20 mots au plus : ce qui fixe la note."
+    )
     summary: str = Field("", description="3 phrases au plus, en tutoyant.")
     adjustments: list[Adjustment] = Field(default_factory=list)
 
@@ -141,6 +144,7 @@ class _State(TypedDict, total=False):
     off_topic: bool
     improvements: list[str]
     score: int
+    score_reason: str
     headline: str
     summary: str
     adjustments: list[Adjustment]
@@ -308,6 +312,7 @@ def _verdict(result: Recommendation) -> dict:
     return {
         # A model answering 12 or -1 must not break the gauge.
         "score": max(0, min(10, round(result.score))),
+        "score_reason": result.score_reason,
         "headline": result.headline,
         "summary": result.summary,
         "adjustments": result.adjustments[:MAX_ADJUSTMENTS],
@@ -428,6 +433,7 @@ def run_analysis(
         symptoms=baseline.symptoms if baseline else symptoms,
         profile=profile,
         score=state["score"],
+        score_reason=state["score_reason"],
         headline=state["headline"],
         summary=state["summary"],
         products=state["products"],
