@@ -9,10 +9,10 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@ag-ui/client": "1.0.2",
-    "@copilotkit/runtime": "1.79.1",
-    "@hono/node-server": "1.19.17",
-    "hono": "4.13.13",
+    "@ag-ui/client": "1.0.5",
+    "@copilotkit/runtime": "1.91.0",
+    "@hono/node-server": "1.19.19",
+    "hono": "4.13.23",
     "rxjs": "7.8.1"
   }
 }
