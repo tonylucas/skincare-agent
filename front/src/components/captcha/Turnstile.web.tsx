@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
-import { View } from "react-native";
+import { View, type ViewInstance } from "react-native";
 
 import { TURNSTILE_SCRIPT, type TurnstileHandle, type TurnstileProps } from "./types";
 
@@ -31,7 +31,7 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
   { siteKey, onToken, onError },
   ref,
 ) {
-  const box = useRef<View>(null);
+  const box = useRef<ViewInstance>(null);
   const id = useRef<string | null>(null);
   // The latest callbacks: the widget keeps the ones it was rendered with.
   const handlers = useRef({ onToken, onError });

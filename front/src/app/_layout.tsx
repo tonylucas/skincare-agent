@@ -8,7 +8,7 @@ import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-gro
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -72,6 +72,13 @@ function RootStack() {
   const { session, loading } = useSession();
   const { scheme } = useThemePreference();
   const minor = isMinor(useProfile().data?.birth_date);
+  const userId = session?.user.id;
+  // Another account: back to the root of the stack. A failed guard replaces the screen with
+  // its fallback even when that screen is already below, so signing in over the tabs would
+  // stack a second, hidden copy of them.
+  useEffect(() => {
+    if (!loading && router.canDismiss()) router.dismissAll();
+  }, [userId, loading]);
   if (loading) return null;
 
   // Keyed by account: an unsaved routine never carries over to another session.

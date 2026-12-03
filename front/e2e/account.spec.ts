@@ -84,6 +84,8 @@ test("a visitor whose e-mail has an account signs in and keeps what they entered
   await expect(page.getByText("Un compte existe déjà avec cette adresse.")).toBeVisible();
 
   await page.getByRole("button", { name: "J’ai déjà un compte" }).click();
+  // Navigation lands after the next render: until then, « Ton e-mail » above also matches.
+  await expect(page.getByRole("heading", { name: "Content de te revoir." })).toBeVisible();
   await page.getByRole("textbox", { name: "E-mail" }).fill(member.email);
   await page.getByRole("textbox", { name: "Mot de passe" }).fill(member.password);
   await page.getByRole("button", { name: "Me connecter" }).click();

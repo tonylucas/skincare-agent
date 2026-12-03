@@ -1,4 +1,4 @@
-import { Redirect, router, useNavigation } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +21,6 @@ export function AnalysisRun({ id }: { id: string }) {
   const { t } = useTranslation();
   const latest = useLatestJob();
   const { versions, queries } = useRoutineState();
-  const navigation = useNavigation();
   const { launch } = useLaunchAnalysis(router.replace);
   const job = latest.data?.id === id ? latest.data : null;
   const status = jobStatus(job);
@@ -29,8 +28,8 @@ export function AnalysisRun({ id }: { id: string }) {
   // A trial's run (its version is not adopted) is waited for on screen, never in the
   // background: its result would be reachable nowhere else. Only the result replaces it.
   const trial = !!job && !!queries.versions.data && !versions.some((v) => v.version === job.routine_version);
-  usePreventRemove(trial && status === "running", ({ data }) => {
-    if (data.action.type === "REPLACE") navigation.dispatch(data.action);
+  usePreventRemove(trial && status === "running", ({ data, repeat }) => {
+    if (data.action.type === "REPLACE") repeat();
   });
 
   useEffect(() => {

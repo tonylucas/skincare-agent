@@ -23,6 +23,6 @@ export async function exportAccount(): Promise<void> {
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
-  file.write(json);
+  await file.write(json);
   await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: i18n.t("account.data.export") });
 }
