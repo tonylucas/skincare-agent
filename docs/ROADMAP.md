@@ -621,6 +621,10 @@ Règles déjà tranchées :
   - [ ] Panneau « Arrêtée à 5 produits sur 8 » de l'échec, maintenant possible.
 - [x] Refus pour signe médical (17/11/2026) : voir « Garde-fous de l'analyse ».
 - [ ] *Plus tard* : suggestions de produits à la saisie.
+- [x] **Produit du brouillon proposé à nouveau** (03/12/2026) : un produit tapé dans la
+      routine pas encore enregistrée (lundi soir) est proposé dans « Tes produits » pour
+      un autre jour ou moment (mercredi soir), sans le retaper. `useProducts` lit aussi le
+      brouillon ; rien n'est écrit en base avant « Enregistrer ».
 - [x] **Colonne de largeur téléphone sur ordinateur** (01/12/2026) : l'app tient dans une
       colonne centrée de 480 px au plus, encadrée sur grand écran ; sur téléphone elle
       remplit l'écran comme avant. Les modales restent dans la colonne.

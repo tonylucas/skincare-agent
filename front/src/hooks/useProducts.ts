@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { unwrap } from "@/api/errors";
 import { groupProducts, type Source } from "@/lib/products";
 import { queryKeys } from "@/lib/queryKeys";
-import { toWeek } from "@/lib/routine";
+import { toWeek, type Week } from "@/lib/routine";
 import { supabase } from "@/lib/supabase";
 import { currentOf } from "@/lib/versions";
 
@@ -23,15 +23,18 @@ export function useOwnedProducts() {
   });
 }
 
-/** Mes produits, grouped: the stored list plus what the routine holds. */
-export function useProducts() {
+/**
+ * Mes produits, grouped: the stored list plus what the routine holds. `draft`, an unsaved
+ * week, adds its products too: one typed before the save is offered again.
+ */
+export function useProducts(draft?: Week) {
   const owned = useOwnedProducts();
   const versions = useRoutineVersions();
   const current = currentOf(versions.data ?? []);
   const sources: Source[] = current ? [{ version: current.version, week: toWeek(current.days) }] : [];
   const ready = !!owned.data && !!versions.data;
   return {
-    groups: ready ? groupProducts(owned.data!.map((row) => row.name), sources) : null,
+    groups: ready ? groupProducts(owned.data!.map((row) => row.name), draft ? [...sources, { version: 0, week: draft }] : sources) : null,
     /** A product's sheet key (products.normalized), when the server recognised it. */
     keyOf: (name: string) => owned.data?.find((row) => row.name === name)?.product_key ?? null,
     sources,
