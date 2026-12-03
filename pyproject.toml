@@ -19,7 +19,7 @@ dependencies = [
     "pydantic>=2.13.5",
     "python-dotenv>=1.2.3",
     "rapidfuzz>=3.14.6",
-    "sentry-sdk[fastapi]>=2.72.0",
+    "sentry-sdk>=3.0.2",
     "supabase>=2.31.0",
     "uvicorn>=0.53.0",
 ]

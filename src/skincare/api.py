@@ -35,6 +35,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from pydantic_core import PydanticCustomError
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 from skincare import account, chat, prompts, supa
 from skincare.account import MAX_PRODUCTS, Account, Refused, names_in
@@ -52,8 +53,13 @@ logger = logging.getLogger(__name__)
 # Errors and latency of the API; the model's calls are Langfuse's. No-op without
 # SENTRY_DSN (tests, local). Health data must never leave, and a dict collects every
 # category not listed: bodies, query strings (DELETE /products?name=), frame locals
-# (they hold the symptoms) and the LangChain prompts are all off.
+# (they hold the symptoms) and the LangChain prompts are all off. A logged error
+# (a job failed in the background, never raised) is an event; log lines are not
+# shipped as Sentry logs. A message carries no stack trace: the 422 one would only
+# show FastAPI's handler.
 sentry_sdk.init(
+    integrations=[LoggingIntegration(level=None, event_level=logging.ERROR)],
+    attach_stacktrace=False,
     data_collection={
         "user_info": False,
         "cookies": {"mode": "off"},
