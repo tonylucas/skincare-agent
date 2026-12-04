@@ -327,11 +327,13 @@ def test_llm_provider_switches_to_gemini(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "test")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "low")
 
     llm = get_llm()
 
     assert gemini_format(llm) and not openai_format(llm)
     assert model_name(llm) == "gemini-2.5-flash"
+    assert llm.thinking_config == {"thinking_level": "low"}
 
 
 def test_gemini_product_research_binds_google_search_with_json_schema(db, monkeypatch):

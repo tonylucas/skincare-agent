@@ -144,9 +144,11 @@ def _gemini(model: str | None = None) -> ChatGoogleGenerativeAI:
         raise RuntimeError(
             "Configuration manquante : renseigne GEMINI_API_KEY dans le fichier .env."
         )
+    thinking_level = os.getenv("GEMINI_THINKING_LEVEL") or None
     return ChatGoogleGenerativeAI(
         model=model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         api_key=api_key,
+        thinking_config={"thinking_level": thinking_level} if thinking_level else None,
         timeout=120,
     )
 
