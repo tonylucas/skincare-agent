@@ -21,8 +21,10 @@ class ProductInfo(BaseModel):
     category: Literal["soin", "ambigu", "introuvable"] = Field(
         "soin",
         description="« introuvable » si aucune source ne décrit ce produit précis ; "
-        "« ambigu » si le libellé peut désigner plusieurs produits (une marque ou une gamme "
-        "sans le produit précis) ; « soin » sinon.",
+        "« ambigu » si le libellé peut désigner plusieurs produits d'une marque ou d'une "
+        "gamme (marque seule, gamme sans référence précise, ou marque + type générique "
+        "comme « crème X » ou « nettoyant Y » : ne devine jamais le produit phare par "
+        "défaut) ; « soin » uniquement si un produit précis est identifié sans doute.",
     )
     key_ingredients: list[str] = Field(default_factory=list)
     notes: str = ""
