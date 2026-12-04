@@ -12,13 +12,14 @@ from copilotkit import CopilotKitMiddleware, LangGraphAGUIAgent
 from langchain.agents import create_agent
 from langchain.agents.middleware import ToolCallLimitMiddleware, wrap_model_call
 from langchain_core.messages import HumanMessage, RemoveMessage
+from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from skincare import prompts, tracing
 from skincare.chat import store
 from skincare.chat.context import build_context, owned_outside
 from skincare.chat.stream import run_config, visible
 from skincare.chat.tools import MAX_TOOL_CALLS, MAX_WEB_SEARCHES, agent_tools
-from skincare.llm import openai_format
+from skincare.llm import gemini_format, openai_format
 from skincare.models import Analysis, RoutineVersion
 
 if TYPE_CHECKING:
@@ -50,6 +51,20 @@ async def _responses_api(request, handler):
     )
 
 
+@wrap_model_call
+async def _gemini_request(request, handler):
+    """Keep only the last HISTORY_TURNS turns, enable built-in Google Search alongside
+    function tools (`include_server_side_tool_invocations`), and pre-convert BaseTools to
+    dicts before bind_tools so `ToolRuntime` is stripped cleanly."""
+    tools = [t if isinstance(t, dict) else convert_to_openai_tool(t) for t in request.tools]
+    settings = request.model_settings | {
+        "tool_config": {"include_server_side_tool_invocations": True}
+    }
+    return await handler(
+        request.override(messages=recent(request.messages), tools=tools, model_settings=settings)
+    )
+
+
 def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis, research_llm):
     owned = owned_outside(db, version)
     # ponytail: the system text comes from Langfuse but the prompt/trace link is skipped
@@ -68,7 +83,7 @@ def _graph(db: Account, llm, version: RoutineVersion, analysis: Analysis, resear
             # The openai route's search is a tool of ours, capped like Azure's.
             ToolCallLimitMiddleware(tool_name="web_search", run_limit=MAX_WEB_SEARCHES)
             if openai_format(llm)
-            else _responses_api,
+            else (_gemini_request if gemini_format(llm) else _responses_api),
         ],
         checkpointer=store.saver,
     )

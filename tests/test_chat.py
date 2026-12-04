@@ -641,3 +641,61 @@ def test_the_chats_web_search_looks_where_the_language_is_spoken(db):
 
     assert search["user_location"]["country"] == "BR"
     assert WEB_SEARCH["user_location"]["country"] == "FR"  # the shared sheets keep it
+
+
+def test_gemini_chat_uses_google_search_grounding_and_emits_search_events(db, monkeypatch):
+    from skincare.llm import GOOGLE_SEARCH
+
+    monkeypatch.setattr(chat_tools, "gemini_format", lambda _: True)
+
+    *_, search = chat_tools.agent_tools(db, ScriptedModel(), set(), ScriptedModel())
+    assert search == GOOGLE_SEARCH
+
+    seen: set[str] = set()
+    raw = {
+        "event": "on_chat_model_stream",
+        "metadata": {"langgraph_node": "model"},
+        "data": {
+            "chunk": {
+                "content": "",
+                "response_metadata": {
+                    "grounding_metadata": {"web_search_queries": ["cerave crème hydratante INCI"]}
+                },
+            }
+        },
+    }
+    first = chat_stream.web_searches(raw, seen)
+    second = chat_stream.web_searches(raw, seen)
+
+    assert len(first) == 4 and first[0].tool_call_name == "web_search"
+    assert "cerave crème hydratante INCI" in first[1].delta
+    assert second == []  # deduplicated
+
+
+def test_gemini_request_middleware_converts_tools_and_enables_server_side_search(db):
+    from types import SimpleNamespace
+
+    from skincare.llm import GOOGLE_SEARCH
+
+    llm = ScriptedModel()
+    tools = chat_tools.agent_tools(db, llm, set(), llm)
+    gemini_tools = [*tools[:-1], GOOGLE_SEARCH]
+    captured = {}
+
+    fake_request = SimpleNamespace(
+        messages=[HumanMessage("Salut")],
+        model_settings={},
+        tools=gemini_tools,
+        override=lambda **kwargs: captured.update(kwargs) or SimpleNamespace(**kwargs),
+    )
+
+    async def handler(req):
+        return req
+
+    asyncio.run(chat_run._gemini_request.awrap_model_call(fake_request, handler))
+
+    assert all(isinstance(t, dict) for t in captured["tools"])
+    assert GOOGLE_SEARCH in captured["tools"]
+    assert captured["model_settings"]["tool_config"] == {
+        "include_server_side_tool_invocations": True
+    }

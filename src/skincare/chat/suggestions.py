@@ -26,7 +26,7 @@ from skincare import prompts, tracing
 from skincare.account import Refused
 from skincare.chat.store import history
 from skincare.chat.stream import run_config, visible
-from skincare.llm import openai_format
+from skincare.llm import gemini_format, openai_format
 
 if TYPE_CHECKING:
     from skincare.account import Account
@@ -73,6 +73,8 @@ async def _force_suggest(request, handler):
     on the openai route."""
     if openai_format(request.model):
         settings = request.model_settings | {"max_tokens": SUGGEST_MAX_TOKENS}
+    elif gemini_format(request.model):
+        settings = request.model_settings | {"max_output_tokens": SUGGEST_MAX_TOKENS}
     else:
         settings = request.model_settings | {
             "include": ["reasoning.encrypted_content"],

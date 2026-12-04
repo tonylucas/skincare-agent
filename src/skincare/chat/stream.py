@@ -63,9 +63,9 @@ def _tool_call_events(call_id: str, name: str, args: dict) -> list[BaseEvent]:
 
 
 def web_searches(raw: dict, seen: set[str]) -> list[BaseEvent]:
-    """Azure's web search, a provider-side tool, is no tool call for LangGraph: it only
-    shows as a block of the model's output. Each new search of the chat's own model
-    becomes a `web_search` tool call for the front's steps card."""
+    """Provider-side web search (Azure's `web_search_call` blocks, or Gemini's
+    `grounding_metadata.web_search_queries`) is no tool call for LangGraph: each new
+    search of the chat's own model becomes a `web_search` tool call for the front."""
     if raw.get("event") != "on_chat_model_stream":
         return []
     # The research inside product_sheet runs in the "tools" node: its searches stay hidden.
@@ -80,6 +80,19 @@ def web_searches(raw: dict, seen: set[str]) -> list[BaseEvent]:
             continue
         seen.add(block["id"])
         events += _tool_call_events(block["id"], "web_search", {"query": query})
+    # Gemini Google Search grounding queries arrive on response_metadata.
+    meta = (
+        chunk.get("response_metadata")
+        if isinstance(chunk, dict)
+        else getattr(chunk, "response_metadata", None)
+    )
+    grounding = (meta or {}).get("grounding_metadata") or {}
+    for query in grounding.get("web_search_queries") or []:
+        call_id = f"gemini-search-{query}"
+        if not query or call_id in seen:
+            continue
+        seen.add(call_id)
+        events += _tool_call_events(call_id, "web_search", {"query": query})
     return events
 
 
