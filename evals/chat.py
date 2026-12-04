@@ -47,7 +47,7 @@ from skincare import chat, product_cache, prompts
 from skincare.chat import context as chat_context
 from skincare.chat import store as chat_store
 from skincare.chat import tools as chat_tools
-from skincare.llm import get_models
+from skincare.llm import get_models, model_name
 from skincare.models import DEFAULT_LANGUAGE, Analysis, ProductInfo, RoutineVersion
 from skincare.models.common import utc_now
 from tests.conftest import FakeDatabase
@@ -245,7 +245,7 @@ def pass_rate(*, item_results, **_) -> Evaluation:
 def main() -> None:
     client = langfuse()  # first: it sets the prompts' label
     models = get_models()
-    model = models.chat.model_name
+    model = model_name(models.chat)
     linked = (prompts.template("skincare/analysis-chat").metadata or {}).get("langfuse_prompt")
     result = client.get_dataset(DATASET).run_experiment(
         name="chat",
@@ -256,7 +256,7 @@ def main() -> None:
         max_concurrency=6,  # a proposal reads pages and sheets: stay under the TPM quota
         metadata={
             "chat_model": model,
-            "research_model": models.research.model_name,
+            "research_model": model_name(models.research),
             "skincare/analysis-chat": f"v{linked.version}" if linked else "local",
         },
     )
