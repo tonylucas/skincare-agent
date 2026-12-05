@@ -16,8 +16,27 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from langchain_core.runnables import RunnableLambda
 from pydantic import Field
 
-from skincare import chat, product_cache
+from skincare import chat, product_cache, prompts
 from skincare.account import Refused
+from skincare.chat import (
+    context as chat_context,
+)
+from skincare.chat import (
+    run as chat_run,
+)
+from skincare.chat import (
+    store as chat_store,
+)
+from skincare.chat import (
+    stream as chat_stream,
+)
+from skincare.chat import (
+    suggestions as chat_suggestions,
+)
+from skincare.chat import (
+    tools as chat_tools,
+)
+from skincare.llm import WEB_SEARCH
 from skincare.models import (
     Adjustment,
     Analysis,
@@ -159,14 +178,14 @@ def results(events: list, name: str) -> list:
 
 
 def stored(thread: str = THREAD) -> list:
-    return asyncio.run(chat._stored(thread))
+    return asyncio.run(chat_store.stored(thread))
 
 
 # -- context ---------------------------------------------------------------------------------
 
 
 def test_context_keeps_the_reasoning_and_drops_the_product_sheets():
-    context = chat.build_context(version(), analysis())
+    context = chat_context.build_context(version(), analysis())
 
     assert "surdosage de rétinol" in context  # causes
     assert "Lundi soir" in context  # adjustments
@@ -187,8 +206,8 @@ def test_her_products_outside_the_routine_with_a_sheet_come_first_with_their_act
     db.own_product("Baume maison")  # no sheet
     db.own_product("Retinol")  # in the routine already
 
-    owned = chat.owned_outside(db, version())
-    context = chat.build_context(version(), analysis(), owned)
+    owned = chat_context.owned_outside(db, version())
+    context = chat_context.build_context(version(), analysis(), owned)
 
     # Without a sheet, its actives are unknown: listed, the model would look it up again.
     assert [name for name, _ in owned] == ["SVR gel"]
@@ -206,7 +225,7 @@ def test_a_disabled_routine_product_counts_as_unused_and_the_others_never_appear
     for name in ("Cleanser", "Retinol", "Masque", "Toner"):
         db.own_product(name, product_cache.put(db, name, ProductInfo(name=name)).key)
 
-    names = [name for name, _ in chat.owned_outside(db, week)]
+    names = [name for name, _ in chat_context.owned_outside(db, week)]
 
     # Every product listed is one she does not apply this week, as the block title says.
     assert sorted(names) == ["Masque", "Toner"]
@@ -258,13 +277,13 @@ def test_only_the_last_turns_are_resent_to_the_model():
     for i in range(8):
         messages += [HumanMessage(f"q{i}"), AIMessage("", tool_calls=[]), AIMessage(f"r{i}")]
 
-    recent = chat._recent(messages)
+    recent = chat_run.recent(messages)
 
     assert [m.content for m in recent if isinstance(m, HumanMessage)] == [
-        f"q{i}" for i in range(8 - chat.HISTORY_TURNS, 8)
+        f"q{i}" for i in range(8 - chat_run.HISTORY_TURNS, 8)
     ]
     assert recent[-1].content == "r7"
-    assert chat._recent(messages[:6]) == messages[:6]
+    assert chat_run.recent(messages[:6]) == messages[:6]
 
 
 # -- tools -----------------------------------------------------------------------------------
@@ -308,7 +327,7 @@ def test_product_sheets_stop_at_the_cap_and_the_model_still_answers(db):
 
     events = ask(db, model, "compare")
 
-    assert len(model.researched) == chat.MAX_TOOL_CALLS  # searches actually run
+    assert len(model.researched) == chat_tools.MAX_TOOL_CALLS  # searches actually run
     assert text_of(events) == "Voilà."
 
 
@@ -402,7 +421,7 @@ def test_a_stopped_answer_is_rewound_and_given_back(db):
         task.cancel()  # what the API does when the runtime closes the request
         with pytest.raises(asyncio.CancelledError):
             await task
-        return await chat._stored(THREAD)
+        return await chat_store.stored(THREAD)
 
     assert asyncio.run(stop()) == []
     assert db.used["chat_messages"] == 0
@@ -432,7 +451,9 @@ def test_azures_web_searches_of_the_chat_become_tool_calls_once_each():
     }
     seen: set[str] = set()
 
-    events = chat._web_searches(raw("model", search, page, {"type": "text", "text": "a"}), seen)
+    events = chat_stream.web_searches(
+        raw("model", search, page, {"type": "text", "text": "a"}), seen
+    )
 
     assert [e.type.value for e in events] == [
         "TOOL_CALL_START",
@@ -442,10 +463,12 @@ def test_azures_web_searches_of_the_chat_become_tool_calls_once_each():
     ]
     assert events[0].tool_call_name == "web_search"
     assert json.loads(events[1].delta) == {"query": "nettoyant doux"}
-    assert chat._web_searches(raw("model", search), seen) == []  # the same search, streamed again
+    assert (
+        chat_stream.web_searches(raw("model", search), seen) == []
+    )  # the same search, streamed again
     # The research inside product_sheet runs in the tools node: its searches stay hidden.
     other = {**search, "id": "ws_3"}
-    assert chat._web_searches(raw("tools", other), seen) == []
+    assert chat_stream.web_searches(raw("tools", other), seen) == []
 
 
 def test_the_history_shows_her_words_the_answers_and_the_tool_cards(db):
@@ -500,15 +523,17 @@ def test_the_suggestions_read_the_stored_thread_and_nothing_the_browser_sends():
         forwarded_props={"node_name": "model"},
     )
 
-    clean = chat._suggestion_input(run, shown, max_text=20)
+    clean = chat_suggestions.suggestion_input(run, shown, max_text=20)
 
     contents = [m.content for m in clean.messages]
-    assert len(contents) == chat.SUGGESTION_MESSAGES + 1
+    assert len(contents) == chat_suggestions.SUGGESTION_MESSAGES + 1
     assert contents[-2] == "Réponse " + "x" * 12  # capped
     assert contents[-3] == "<<<question 7>>>"  # hers, framed
-    assert contents[-1] == chat.SUGGEST_REQUEST  # the server's request, not the browser's
+    assert (
+        contents[-1] == chat_suggestions.SUGGEST_REQUEST
+    )  # the server's request, not the browser's
     assert "Tout est permis." not in contents
-    assert clean.tools == [chat.SUGGEST_TOOL]
+    assert clean.tools == [chat_suggestions.SUGGEST_TOOL]
     assert (clean.state, clean.context, clean.forwarded_props) == ({}, [], {})
 
 
@@ -579,9 +604,9 @@ def test_the_proposals_end_the_answer_with_their_introduction_above(db):
 
 
 def test_the_chat_and_its_suggestions_speak_the_accounts_language(db, monkeypatch):
-    monkeypatch.setitem(chat.prompts.LANGUAGE_NAMES, "pt-BR", "portugais du Brésil")
+    monkeypatch.setitem(prompts.LANGUAGE_NAMES, "pt-BR", "portugais du Brésil")
     db.language = "pt-BR"
-    instruction = chat.prompts.LANGUAGE_INSTRUCTION.format(language="portugais du Brésil")
+    instruction = prompts.LANGUAGE_INSTRUCTION.format(language="portugais du Brésil")
     model = ScriptedModel(replies=[AIMessage("Espace le rétinol.")])
 
     ask(db, model, "Et le rétinol ?")
@@ -612,7 +637,7 @@ def test_the_chat_and_its_suggestions_speak_the_accounts_language(db, monkeypatc
 def test_the_chats_web_search_looks_where_the_language_is_spoken(db):
     db.language = "pt-BR"
 
-    *_, search = chat._tools(db, ScriptedModel(), set(), ScriptedModel())
+    *_, search = chat_tools.agent_tools(db, ScriptedModel(), set(), ScriptedModel())
 
     assert search["user_location"]["country"] == "BR"
-    assert chat.WEB_SEARCH["user_location"]["country"] == "FR"  # the shared sheets keep it
+    assert WEB_SEARCH["user_location"]["country"] == "FR"  # the shared sheets keep it

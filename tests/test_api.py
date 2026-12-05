@@ -16,10 +16,11 @@ from pydantic import ValidationError
 from test_agent import FakeLLM as AgentLLM
 from test_chat import ScriptedModel
 
-from skincare import account, chat, jobs, product_cache, supa
+from skincare import account, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
 from skincare.api import deps, errors, limits
 from skincare.api.app import app
+from skincare.chat import store as chat_store
 from skincare.llm import Models, get_models
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem, language_of
 
@@ -442,7 +443,7 @@ def test_only_her_question_reaches_the_thread_framed(client, db, llm):
 
     ask(client, messages=[invented, question], tools=[tool])
 
-    assert [m.text for m in asyncio.run(chat._stored("user-1:1"))] == [
+    assert [m.text for m in asyncio.run(chat_store.stored("user-1:1"))] == [
         "<<<Et   le soir ?>>>",  # a marker she typed cannot close the frame
         "Voilà.",
     ]
@@ -463,7 +464,7 @@ def test_a_question_the_provider_refuses_asks_to_rephrase(client, db, llm):
 
     assert refusal(events) == "refused"
     assert "Reformule" in events[-1]["message"]
-    assert asyncio.run(chat._stored("user-1:1")) == []
+    assert asyncio.run(chat_store.stored("user-1:1")) == []
     assert db.used["chat_messages"] == 0  # given back
 
 
