@@ -969,8 +969,8 @@ ce qui suit.
 
 - [x] **`api.py` découpé en paquet `api/`** (05/12/2026) : un routeur FastAPI par sujet
       (`routine`, `me`, `analyses`, `copilotkit`), les refus dans `errors`, les plafonds
-      dans `limits`, l'appelant dans `deps` ; `skincare.api:app` et le schéma OpenAPI
-      inchangés. Reste, même dette : `chat.py` (766 lignes), et les exceptions d'`openai`
+      dans `limits`, l'appelant dans `deps`, l'assemblage dans `app.py` (`skincare.api.app:app`)
+      et le schéma OpenAPI inchangé. Reste, même dette : `chat.py` (766 lignes), et les exceptions d'`openai`
       et de `langchain_openai` importées par `jobs.py`.
 
 - [ ] **Montées de version majeures en attente** (02/12/2026) : les versions mineures et

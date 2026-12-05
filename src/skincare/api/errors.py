@@ -1,5 +1,5 @@
 """How the API says no: a code of `error_texts` the front translates, its French text as a
-fallback. The handlers are registered on the app in `skincare.api`."""
+fallback. The handlers are registered on the app in `skincare.api.app`."""
 
 import sentry_sdk
 from fastapi import HTTPException, Request

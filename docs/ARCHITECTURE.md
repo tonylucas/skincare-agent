@@ -10,7 +10,7 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   borne la taille des textes, qui partent tous dans les prompts, et débite les quotas.
   `GET /export` rassemble tout le compte en un document (portabilité RGPD). Chaque route a un modèle de
   réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
-  `api/__init__.py` assemble l'application ; un routeur par sujet (`routine` : semaine,
+  `api/app.py` assemble l'application ; un routeur par sujet (`routine` : semaine,
   versions, Mes produits et `/context` ; `me` : export et compte ; `analyses` ;
   `copilotkit` : le chat, hors du schéma), les refus dans `errors`, les plafonds de taille
   et de débit dans `limits`, l'appelant (jeton, débit) dans `deps`.

@@ -6,7 +6,7 @@ install:
 	cd front && npm ci
 
 api:
-	uv run uvicorn skincare.api:app --reload
+	uv run uvicorn skincare.api.app:app --reload
 
 # The CopilotKit runtime between the front and the API (copilot/, Node 22): port 4000,
 # calls `make api` on 127.0.0.1:8000, accepts the Expo web origin (localhost:8081).
@@ -74,7 +74,7 @@ db:
 # The front's TypeScript types, generated rather than written: the API's from its OpenAPI
 # schema (exported without a running server), the tables' from the linked Supabase project.
 types:
-	uv run python -c 'import json; from skincare.api import app; print(json.dumps(app.openapi()))' > front/openapi.json
+	uv run python -c 'import json; from skincare.api.app import app; print(json.dumps(app.openapi()))' > front/openapi.json
 	cd front && npx openapi-typescript openapi.json -o src/api/schema.d.ts && rm openapi.json
 	supabase gen types typescript --linked --schema public > front/src/lib/database.types.ts
 

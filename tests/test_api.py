@@ -16,9 +16,10 @@ from pydantic import ValidationError
 from test_agent import FakeLLM as AgentLLM
 from test_chat import ScriptedModel
 
-from skincare import account, api, chat, jobs, product_cache, supa
+from skincare import account, chat, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
 from skincare.api import deps, errors, limits
+from skincare.api.app import app
 from skincare.llm import Models, get_models
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem, language_of
 
@@ -64,11 +65,11 @@ def llm():
 @pytest.fixture
 def client(db, llm, monkeypatch):
     monkeypatch.setenv("SKINCARE_PAUSED", "")  # empty, not absent: see tracing_off
-    api.app.dependency_overrides = {deps.get_db: lambda: db, get_models: lambda: Models.same(llm)}
+    app.dependency_overrides = {deps.get_db: lambda: db, get_models: lambda: Models.same(llm)}
     # The chat's routes check the token themselves, to answer a refusal in the stream.
     monkeypatch.setattr(supa, "from_access_token", lambda token: db, raising=False)
-    yield TestClient(api.app, headers={"Authorization": "Bearer jeton"})
-    api.app.dependency_overrides = {}
+    yield TestClient(app, headers={"Authorization": "Bearer jeton"})
+    app.dependency_overrides = {}
 
 
 def week(*names: str) -> dict[str, DayRoutine]:
@@ -117,7 +118,7 @@ def refusal(events: list) -> str | None:
 
 
 def test_a_request_needs_a_valid_token(db, monkeypatch):
-    client = TestClient(api.app)
+    client = TestClient(app)
     assert client.get("/export").status_code == 401
     assert client.get("/export", headers={"Authorization": "Basic x"}).status_code == 401
 
@@ -294,12 +295,12 @@ def test_startup_fails_the_jobs_a_restart_killed(monkeypatch):
     calls = []
     monkeypatch.setattr(supa, "interrupt_running_jobs", calls.append)
     monkeypatch.delenv("FLY_MACHINE_ID", raising=False)
-    with TestClient(api.app):  # a local API shares the production database: no sweep
+    with TestClient(app):  # a local API shares the production database: no sweep
         pass
     assert calls == []
 
     monkeypatch.setenv("FLY_MACHINE_ID", "machine")
-    with TestClient(api.app):
+    with TestClient(app):
         pass
     assert calls == [jobs.INTERRUPTED]
 
@@ -307,7 +308,7 @@ def test_startup_fails_the_jobs_a_restart_killed(monkeypatch):
         raise RuntimeError("Supabase injoignable")
 
     monkeypatch.setattr(supa, "interrupt_running_jobs", down)
-    with TestClient(api.app) as client:  # the API still starts
+    with TestClient(app) as client:  # the API still starts
         assert client.get("/health").status_code == 200
 
 
@@ -585,11 +586,11 @@ def test_a_failure_outside_the_model_ends_the_stream_with_an_error(client, db, m
 
 def test_the_chat_needs_a_token_and_says_so_in_the_stream(db, llm):
     # The model dependency only: no Azure configuration on the CI.
-    api.app.dependency_overrides = {get_models: lambda: Models.same(llm)}
+    app.dependency_overrides = {get_models: lambda: Models.same(llm)}
     try:
-        events = ask(TestClient(api.app))
+        events = ask(TestClient(app))
     finally:
-        api.app.dependency_overrides = {}
+        app.dependency_overrides = {}
     assert refusal(events) == "unauthenticated"
     assert events[-1]["message"] == "Connexion requise."
 
@@ -658,14 +659,14 @@ def test_a_tab_left_behind_cannot_save_over_a_newer_routine(client, db):
 
 def test_the_schema_carries_the_computed_labels():
     """The front's types are generated from it: without them it would re-derive labels."""
-    schemas = api.app.openapi()["components"]["schemas"]
+    schemas = app.openapi()["components"]["schemas"]
 
     assert "when" in schemas["Adjustment"]["properties"]
     assert "level" in schemas["Analysis"]["properties"]
     assert "status_label" in schemas["CauseReview"]["properties"]
     assert {"Store", "RoutineOut", "AnalysisJob"} <= schemas.keys()
     # The chat's routes are the runtime's, never the browser's.
-    assert not [path for path in api.app.openapi()["paths"] if "copilotkit" in path]
+    assert not [path for path in app.openapi()["paths"] if "copilotkit" in path]
 
 
 def test_mes_produits_keeps_what_left_the_routine_and_refuses_what_is_in_use(client, db):
@@ -741,7 +742,7 @@ def test_the_window_slides(monkeypatch):
 def test_an_ip_is_limited_before_its_token_is_checked(monkeypatch):
     checked = []
     monkeypatch.setattr(supa, "from_access_token", lambda token: checked.append(token))
-    client = TestClient(api.app)
+    client = TestClient(app)
     headers = {"Authorization": "Bearer x", "Fly-Client-IP": "1.2.3.4"}
     for _ in range(limits.PER_IP):
         limits.allow("ip:1.2.3.4", limits.PER_IP)
