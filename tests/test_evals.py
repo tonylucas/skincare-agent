@@ -195,3 +195,27 @@ def test_an_answer_in_another_language_than_the_account_fails():
     assert language_check(english, "pt-BR").value is False
     # Too short to tell (a refusal's sentence): never failed on it.
     assert language_check("OK.", "pt-BR").value is True
+
+
+def test_gemini_judge_model_routes_to_google_ai_studio(monkeypatch):
+    from langchain_core.runnables import RunnableLambda
+
+    import evals.run as eval_run
+
+    seen = []
+
+    class FakeJudge:
+        def with_structured_output(self, schema):
+            return RunnableLambda(lambda _: schema(score=4, reason="Correct."))
+
+    def fake_get_llm(model=None, *, provider=None):
+        seen.append((model, provider))
+        return FakeJudge()
+
+    monkeypatch.setenv("EVAL_JUDGE_MODEL", "gemini-4-carbon")
+    monkeypatch.setattr(eval_run, "get_llm", fake_get_llm)
+
+    res = eval_run.verdict("prompt")
+
+    assert seen == [("gemini-4-carbon", "gemini")]
+    assert res == eval_run.Judgement(score=4, reason="Correct.")

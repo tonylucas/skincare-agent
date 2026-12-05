@@ -21,7 +21,7 @@ from langfuse import Evaluation
 from evals.run import fold, gate, langfuse, rate, scored
 from skincare import tracing
 from skincare.agent import research_product
-from skincare.llm import get_models
+from skincare.llm import get_models, model_name
 from skincare.models import PendingProduct
 from skincare.models.common import utc_now
 from tests.conftest import FakeDatabase
@@ -74,7 +74,7 @@ def pass_rate(*, item_results, **_) -> Evaluation:
 
 
 def main() -> None:
-    model = get_models().research.model_name
+    model = model_name(get_models().research)
     result = (
         langfuse()
         .get_dataset(DATASET)

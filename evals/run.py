@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
 from skincare.agent import MedicalSign, OffTopic, ProductsUnclear, run_analysis
-from skincare.llm import get_llm, get_models
+from skincare.llm import get_llm, get_models, model_name
 from skincare.models import (
     DEFAULT_LANGUAGE,
     DayRoutine,
@@ -299,11 +299,14 @@ Analyse :
 def verdict(prompt: str) -> Judgement | None:
     """The judge's answer, None when it gives none (a refusal, an answer cut short).
 
-    Its own deployment when EVAL_JUDGE_MODEL is set: judged by the model under test, a
-    model change also moves the ruler. Same Foundry resource and key either way, but
-    Claude answers there on the Anthropic API, not on the OpenAI one `get_llm` speaks.
+    Its own model when EVAL_JUDGE_MODEL is set: judged by the model under test, a model
+    change also moves the ruler. `gemini-*` calls Google AI Studio; `claude-*` calls the
+    Anthropic API on the Foundry resource; anything else (or unset) uses Azure Foundry.
     """
     model = os.getenv("EVAL_JUDGE_MODEL") or None
+    if model and model.startswith("gemini-"):
+        judge = get_llm(model, provider="gemini")
+        return judge.with_structured_output(Judgement).invoke(prompt)
     if model is None or not model.startswith("claude-"):
         judge = get_llm(model, provider="azure")
         return judge.with_structured_output(Judgement).invoke(prompt)
@@ -380,7 +383,7 @@ def main() -> None:
     # From the models the agent will build, not from one variable: names the run whichever
     # provider and variables chose them.
     models = get_models()
-    model = models.analysis.model_name
+    model = model_name(models.analysis)
     result = (
         langfuse()
         .get_dataset(DATASET)
@@ -391,7 +394,7 @@ def main() -> None:
             evaluators=[expectations, posture, language, judge],
             run_evaluators=[pass_rate],
             max_concurrency=8,  # each item is a few model calls: stay under the TPM quota
-            metadata={"model": model, "research_model": models.research.model_name}
+            metadata={"model": model, "research_model": model_name(models.research)}
             | prompt_versions(),
         )
     )

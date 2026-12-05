@@ -6,13 +6,21 @@ from collections.abc import Callable
 from concurrent.futures import as_completed
 from typing import TYPE_CHECKING, TypedDict
 
+from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.runnables.config import ContextThreadPoolExecutor
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field
 
 from skincare import product_cache, prompts, tracing
-from skincare.llm import WEB_SEARCH, get_models, openai_format, web_search
+from skincare.llm import (
+    GOOGLE_SEARCH,
+    WEB_SEARCH,
+    gemini_format,
+    get_models,
+    openai_format,
+    web_search,
+)
 from skincare.models import (
     Adjustment,
     Analysis,
@@ -280,6 +288,9 @@ def research_product(llm, db: Account, name: str, config=None) -> ProductInfo | 
             pages, prompts.UNTRUSTED_MARKERS
         )
         chain = template | _structured(llm, ProductInfo)
+    elif gemini_format(llm):
+        # Google Search grounding runs on Gemini's side alongside the JSON schema.
+        chain = template | _structured(llm, ProductInfo, tools=[GOOGLE_SEARCH])
     else:
         # The search runs on Azure's side, within the same call as the structured answer.
         chain = template | _structured(llm, ProductInfo, tools=[WEB_SEARCH])
@@ -297,7 +308,18 @@ def _structured(llm, schema: type[BaseModel], **kwargs):
     if openai_format(llm):
         # A tool call rather than a JSON schema: DeepSeek has no `json_schema` format.
         kwargs["method"] = "function_calling"
-    return llm.with_structured_output(schema, **kwargs).with_retry(
+    if gemini_format(llm) and "tools" in kwargs:
+        # ChatGoogleGenerativeAI.with_structured_output rejects extra kwargs (`tools`):
+        # bind the grounding tool alongside the native JSON schema directly.
+        runnable = llm.bind_tools(
+            kwargs.pop("tools"),
+            response_mime_type="application/json",
+            response_json_schema=schema.model_json_schema(),
+            **kwargs,
+        ) | PydanticOutputParser(pydantic_object=schema)
+    else:
+        runnable = llm.with_structured_output(schema, **kwargs)
+    return runnable.with_retry(
         retry_if_exception_type=(ValueError,),
         stop_after_attempt=2,
         wait_exponential_jitter=False,

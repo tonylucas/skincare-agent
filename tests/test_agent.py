@@ -321,6 +321,50 @@ def test_llm_provider_switches_to_an_openai_format_api(monkeypatch):
     assert openai_format(get_llm())
 
 
+def test_llm_provider_switches_to_gemini(monkeypatch):
+    from skincare.llm import gemini_format, get_llm, model_name, openai_format
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "low")
+
+    llm = get_llm()
+
+    assert gemini_format(llm) and not openai_format(llm)
+    assert model_name(llm) == "gemini-2.5-flash"
+    assert llm.thinking_config == {"thinking_level": "low"}
+
+
+def test_gemini_product_research_binds_google_search_with_json_schema(db, monkeypatch):
+    from langchain_core.messages import AIMessage
+    from langchain_core.runnables import RunnableLambda
+
+    from skincare import agent
+    from skincare.llm import GOOGLE_SEARCH
+
+    bound = []
+
+    class FakeGeminiLLM:
+        def bind_tools(self, tools, **kwargs):
+            bound.append((tools, kwargs))
+            return RunnableLambda(
+                lambda _: AIMessage(
+                    content='{"name": "Sérum V", "category": "soin", '
+                    '"key_ingredients": ["niacinamide"], "sources": ["https://example.com"]}'
+                )
+            )
+
+    monkeypatch.setattr(agent, "gemini_format", lambda _: True)
+
+    info = agent.research_product(FakeGeminiLLM(), db, "Sérum V")
+
+    assert info.name == "Sérum V" and info.key_ingredients == ["niacinamide"]
+    assert bound[0][0] == [GOOGLE_SEARCH]
+    assert bound[0][1]["response_mime_type"] == "application/json"
+    assert "properties" in bound[0][1]["response_json_schema"]
+
+
 class MeetingLLM(FakeLLM):
     """Answers a product sheet only once every product's research has started: one after
     the other, the first call waits alone and the barrier breaks."""

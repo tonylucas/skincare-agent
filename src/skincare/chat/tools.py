@@ -13,7 +13,14 @@ from pydantic import BaseModel, Field
 
 from skincare import prompts
 from skincare.agent import products_text, research_product
-from skincare.llm import WEB_SEARCH, openai_format, search_country, web_search
+from skincare.llm import (
+    GOOGLE_SEARCH,
+    WEB_SEARCH,
+    gemini_format,
+    openai_format,
+    search_country,
+    web_search,
+)
 from skincare.models import PendingProduct
 
 if TYPE_CHECKING:
@@ -96,6 +103,10 @@ def agent_tools(db: Account, llm, owned: set[str], research_llm) -> list:
         proposals = [Proposal.model_validate(p) for p in products]
         shown = verified(proposals, runtime.state["messages"], owned)
         return json.dumps({"products": shown}, ensure_ascii=False)
+
+    if gemini_format(llm):
+        # Gemini's native Google Search grounding finds products; product_sheet checks each.
+        return [product_sheet, propose_products, GOOGLE_SEARCH]
 
     if not openai_format(llm):
         # Azure's own web search finds the products to propose; product_sheet checks each.
