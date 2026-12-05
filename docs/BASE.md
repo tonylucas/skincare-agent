@@ -65,6 +65,14 @@ Authentication → Emails → Templates, avec leur sujet (copié de `config.toml
   compte de l'app (vérifié sur la base locale, Mailpit).
 - `confirmation.html` → Confirm signup.
 
+Leur lien n'est pas `{{ .ConfirmationURL }}`, qui rendrait des jetons de session dans
+l'adresse, mais `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=…` : la
+page `/auth/confirm` du front fait valider ce jeton à usage unique par `verifyOtp`, sur
+un bouton. Le front n'accepte plus aucune session passée dans l'adresse
+(`detectSessionInUrl: false`). D'où deux réglages du projet distant : la *Site URL* doit
+être l'adresse du front web, et le SMTP doit être personnalisé (le SMTP par défaut du
+plan gratuit ne permet plus de modifier les modèles).
+
 Chaque modèle parle la langue du compte (`{{ .Data.language }}`, écrite par l'app dans
 `user_metadata`) : une branche par langue, le français dans le `else`, qui sert aussi aux
 comptes sans langue. Une langue ajoutée à l'app ajoute sa branche aux deux modèles et aux

@@ -19,7 +19,11 @@ const API_URL = `http://localhost:${API_PORT}`;
 // Where supabase-js keeps the session (AsyncStorage is localStorage on the web).
 const SESSION_KEY = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
 
-export type Member = { email: string; password: string; session: { access_token: string } };
+export type Member = {
+  email: string;
+  password: string;
+  session: { access_token: string; refresh_token: string; user: { id: string } };
+};
 
 async function call(url: string, init: RequestInit & { key?: string; token?: string }) {
   const response = await fetch(url, {
@@ -76,7 +80,8 @@ export async function sessionUser(page: Page): Promise<{ id: string; is_anonymou
   return stored ? JSON.parse(stored).user : undefined;
 }
 
-/** The link of the last e-mail sent to `email`, as the local stack's Mailpit caught it. */
+/** The link of the last e-mail sent to `email`, as the local stack's Mailpit caught it: its
+ * path and query only, the page's own origin standing in for the stack's `site_url`. */
 export async function linkMailedTo(email: string): Promise<string> {
   let html = "";
   await expect
@@ -87,7 +92,8 @@ export async function linkMailedTo(email: string): Promise<string> {
       return html;
     }, { message: `no e-mail to ${email} in Mailpit` })
     .not.toBe("");
-  return html.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&");
+  const link = new URL(html.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&"));
+  return `${link.pathname}${link.search}`;
 }
 
 /** A first symptoms analysis for `member`, run to its end: a trial is only compared after one. */

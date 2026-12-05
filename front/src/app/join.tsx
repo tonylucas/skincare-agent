@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { authErrorMessage, linkRedirectTo } from "@/components/auth/authText";
+import { authErrorMessage } from "@/components/auth/authText";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
@@ -47,7 +47,7 @@ export default function Join() {
   const link = useMutation({
     mutationFn: async () => {
       if (askBirthDate && iso) await birthDate.mutateAsync(iso);
-      const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: linkRedirectTo() });
+      const { error } = await supabase.auth.updateUser({ email: email.trim() });
       if (error) throw error;
     },
     onSuccess: () => router.replace("/link-account"),
