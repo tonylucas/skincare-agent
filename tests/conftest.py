@@ -324,6 +324,6 @@ def fresh_chat_history(monkeypatch):
     """The chat's checkpointer in memory, empty for each test, as the API without a database."""
     from langgraph.checkpoint.memory import InMemorySaver
 
-    from skincare import chat
+    from skincare.chat import store
 
-    monkeypatch.setattr(chat, "saver", InMemorySaver())
+    monkeypatch.setattr(store, "saver", InMemorySaver())

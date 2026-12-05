@@ -1,5 +1,5 @@
 """The chat's conversations, as the account's export shows them. They are stored by the
-chat's checkpointer (see `chat.py`), not as models."""
+chat's checkpointer (see `chat/store.py`), not as models."""
 
 from __future__ import annotations
 

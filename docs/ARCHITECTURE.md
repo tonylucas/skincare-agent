@@ -85,7 +85,7 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   (`llm.py`, configuration lue dans l'environnement). `LLM_PROVIDER=openai` bascule sur
   une API au format OpenAI (DeepSeek aujourd'hui) : Chat Completions, sortie structurée
   par appel d'outil, recherche web par la search API de DeepSeek.
-- **Chat sur une analyse** (`chat.py`) : un agent LangChain (`create_agent`) diffusé au
+- **Chat sur une analyse** (`chat/`) : un agent LangChain (`create_agent`) diffusé au
   front en AG-UI (`LangGraphAGUIAgent` de CopilotKit), une conversation par version de
   routine (fil `<user_id>:<version>`, vérifié par l'API contre le jeton). Outils :
   `product_sheet` (la recherche produit de l'analyse, cache d'abord), la recherche web
@@ -104,6 +104,10 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   contexte du chat en envoie 2 880 (routine, symptômes, profil, verdict, causes, ajustements,
   noms et actifs des produits). Seuls les 5 derniers échanges sont renvoyés, donc le coût
   d'un tour ne croît pas avec la longueur de la conversation.
+  Le paquet se découpe par responsabilité : `context` (contexte taillé), `tools`
+  (`product_sheet`, recherche web, `propose_products`), `stream` (flux AG-UI visible et
+  config de trace), `store` (checkpointer, propriété du fil, relecture et export), `run`
+  (exécution d'un tour et rollback) et `suggestions` (agent de relance).
 - **Langue dans les traces** : chaque trace d'analyse et de chat porte la langue du
   compte dans ses métadonnées (`language` : `fr-FR`, `en-US`, `pt-BR`), à filtrer dans
   Langfuse (filtre Metadata, clé `language`). Une métadonnée plutôt qu'un tag : un

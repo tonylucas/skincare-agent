@@ -967,11 +967,14 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [x] **`chat.py` découpé en paquet `chat/`** (05/12/2026) : `context`, `tools`, `stream`,
+      `store`, `run`, `suggestions`, façade publique dans `chat/__init__.py`. Reste : les
+      exceptions d'`openai` et de `langchain_openai` importées par `jobs.py`.
+
 - [x] **`api.py` découpé en paquet `api/`** (05/12/2026) : un routeur FastAPI par sujet
       (`routine`, `me`, `analyses`, `copilotkit`), les refus dans `errors`, les plafonds
       dans `limits`, l'appelant dans `deps`, l'assemblage dans `app.py` (`skincare.api.app:app`)
-      et le schéma OpenAPI inchangé. Reste, même dette : `chat.py` (766 lignes), et les exceptions d'`openai`
-      et de `langchain_openai` importées par `jobs.py`.
+      et le schéma OpenAPI inchangé.
 
 - [ ] **Montées de version majeures en attente** (02/12/2026) : les versions mineures et
       correctives sont à jour, restent à part, chacune dans sa PR : Expo SDK 58

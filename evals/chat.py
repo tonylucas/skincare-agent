@@ -44,6 +44,9 @@ from evals.run import (
     word_misses,
 )
 from skincare import chat, product_cache, prompts
+from skincare.chat import context as chat_context
+from skincare.chat import store as chat_store
+from skincare.chat import tools as chat_tools
 from skincare.llm import get_models
 from skincare.models import DEFAULT_LANGUAGE, Analysis, ProductInfo, RoutineVersion
 from skincare.models.common import utc_now
@@ -125,7 +128,7 @@ async def task(*, item, **_) -> dict:
     ]
     if errors:
         return {"error": errors[0]}
-    return turn(await chat._stored(run.thread_id))
+    return turn(await chat_store.stored(run.thread_id))
 
 
 def shown_text(output: dict) -> str:
@@ -155,11 +158,11 @@ def checks(*, output, expected_output, **_) -> Evaluation:
         misses.append(f"{output['searches']} recherches web sans produit à proposer")
     shown = {p["name"] for p in output["proposed"]}
     requested = list(dict.fromkeys(output["requested"]))
-    if len(requested) > chat.MAX_PROPOSED:
-        misses.append(f"{len(requested)} produits demandés, {chat.MAX_PROPOSED} au plus")
+    if len(requested) > chat_tools.MAX_PROPOSED:
+        misses.append(f"{len(requested)} produits demandés, {chat_tools.MAX_PROPOSED} au plus")
     # verified() also cuts at MAX_PROPOSED: under it, a name missing from the cards was
     # neither hers nor read with product_sheet.
-    if len(shown) < min(len(requested), chat.MAX_PROPOSED):
+    if len(shown) < min(len(requested), chat_tools.MAX_PROPOSED):
         misses.append(f"produits écartés : {[n for n in requested if n not in shown]}")
     if expected.get("proposes") is True and not shown:
         misses.append("aucun produit proposé")
@@ -217,7 +220,9 @@ def judgement(input, output, expected) -> Evaluation | list:
     cards = [f"{p['name']} ({p['reason']})" for p in output["proposed"]]
     result: Judgement | None = verdict(
         JUDGE_PROMPT.format(
-            context=chat.build_context(version, analysis, chat.owned_outside(db, version)),
+            context=chat_context.build_context(
+                version, analysis, chat_context.owned_outside(db, version)
+            ),
             question=prompts.quote(input["question"]),
             answer=prompts.quote(output["answer"] or "(aucun texte)", prompts.UNTRUSTED_MARKERS),
             cards=prompts.quote("; ".join(cards) or "aucun", prompts.UNTRUSTED_MARKERS),

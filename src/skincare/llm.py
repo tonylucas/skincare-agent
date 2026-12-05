@@ -14,8 +14,8 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.runnables import RunnableLambda
 from langchain_openai import ChatOpenAI
 
-# Bound by the research node and by the chat agent (chat._tools, capped by
-# chat.MAX_WEB_SEARCHES). Pages come back in the model's context: ~11k input
+# Bound by the research node and by the chat agent (chat.tools.agent_tools, capped by
+# chat.tools.MAX_WEB_SEARCHES). Pages come back in the model's context: ~11k input
 # tokens per product, hence the deployment's quota raised to 200k tokens/min.
 WEB_SEARCH = {
     "type": "web_search",

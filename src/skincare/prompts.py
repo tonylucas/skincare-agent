@@ -264,7 +264,7 @@ Règles :
   yeux."""
 
 # The follow-up questions shown under the last answer (CopilotKit's dynamic suggestions).
-# The server sends the thread's last exchanges, then its own request (chat.SUGGEST_REQUEST).
+# The server sends the thread's last exchanges, then its own request (chat.suggestions.SUGGEST_REQUEST).
 CHAT_SUGGESTIONS = """Tu proposes les questions qu'une personne pourrait envoyer ensuite \
 à l'assistant qui lui répond sur sa routine de soin cosmétique.
 {{stance}}
