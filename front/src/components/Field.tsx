@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
+import { Platform, TextInput, View, type TextInputProps } from "react-native";
 import { cssInterop } from "nativewind";
 
 import { Icon, type IconName } from "./Icon";
@@ -32,6 +32,10 @@ export function Field({ icon, trailing, onFocus, onBlur, ...input }: FieldProps)
       <TextInput
         className="min-w-0 flex-1 py-3 font-sans text-[16px] text-ink"
         placeholderClassName="text-ink2"
+        // Web ignores placeholderClassName, and react-native-web's own ::placeholder rule
+        // (var(--placeholderTextColor), unset) beats global.css: the placeholder took the
+        // text's colour and read as typed text. The token, as a CSS variable, follows the theme.
+        placeholderTextColor={Platform.OS === "web" ? "var(--ink3)" : undefined}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);

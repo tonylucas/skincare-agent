@@ -40,7 +40,8 @@ export default function AddProduct() {
       ? { week: trial, edit: setTrial }
       : routine;
   const [name, setName] = useState(params.name ?? "");
-  const { groups } = useProducts();
+  // The draft's products too: one added on Monday, unsaved, is offered for Wednesday.
+  const { groups } = useProducts(target.week);
   const [moments, setMoments] = useState<Moment[]>([params.moment === "evening" ? "evening" : "morning"]);
   const [scope, setScope] = useState<Scope>(fromDay?.day ?? "all");
 

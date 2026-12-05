@@ -30,6 +30,18 @@ test("a product added to the routine is still there after a reload", async ({ pa
   await expect(page.getByText("Gel nettoyant doux")).toBeVisible();
 });
 
+test("a product typed into the unsaved routine is offered again for another moment", async ({ page }) => {
+  await openAs(page, await createMember(), "/routine");
+  await page.getByRole("button", { name: "Ajouter mes produits du matin" }).click();
+  await page.getByLabel("Nom du produit").fill("Gel nettoyant doux");
+  await page.getByRole("dialog").getByRole("button", { name: "Ajouter au matin" }).click();
+
+  // Not saved yet: the draft alone holds it.
+  await page.getByRole("button", { name: "Ajouter un produit au soir" }).click();
+  await page.getByLabel("Nom du produit").fill("gel");
+  await expect(page.getByRole("button", { name: /^Choisir Gel nettoyant doux/ })).toBeVisible();
+});
+
 test("a routine saved once something is observed offers the analysis right away", async ({ page }) => {
   const member = await createMember();
   await callApi(member, "PUT", "/context", { symptoms: "Peau qui tiraille le soir." });
@@ -73,4 +85,13 @@ test("one person never sees another's routine", async ({ page }) => {
   await openAs(page, await createMember(), "/routine");
   await expect(page.getByRole("button", { name: "Ajouter mes produits du matin" })).toBeVisible();
   await expect(page.getByText("Sérum de quelqu’un d’autre")).toHaveCount(0);
+});
+
+test("a field's placeholder never looks like typed text", async ({ page }) => {
+  await openAs(page, await createMember(), "/routine");
+  await page.getByRole("button", { name: "Ajouter mes produits du matin" }).click();
+  const field = page.getByLabel("Nom du produit");
+  await expect(field).toBeVisible();
+  const colors = await field.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el, "::placeholder").color]);
+  expect(colors[1]).not.toBe(colors[0]);
 });
