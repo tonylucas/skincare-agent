@@ -81,7 +81,7 @@ ramené de 6 594 à 2 880 tokens ; 271 tests Python, 59 assertions pgTAP, 79 tes
 - **Front Expo + NativeWind** (`front/`) : mobile first, servi en web pour l'instant, code compatible natif. Il lit
   Supabase directement, sous RLS, et n'écrit que par l'API. Textes dans i18next, un
   fichier par langue.
-- **API FastAPI** (`api.py`) : valide les requêtes, borne les textes qui partent dans
+- **API FastAPI** (`api/`, un routeur par sujet) : valide les requêtes, borne les textes qui partent dans
   les prompts, débite les quotas et lance l'analyse en tâche de fond (202, `jobs.py`).
 - **Agent LangGraph** (`agent.py`) : `research` → `diagnose` → `recommend`, ou `review`
   pour comparer un essai. Un nom de produit ambigu met l'analyse en pause jusqu'à ce que

@@ -2,7 +2,7 @@
 
 Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../README.md).
 
-- **API FastAPI** (`src/skincare/api.py`) : le front (Expo + NativeWind, dans `front/`,
+- **API FastAPI** (`src/skincare/api/`) : le front (Expo + NativeWind, dans `front/`,
   voir [FRONT.md](FRONT.md) et [DEVELOPPEMENT.md](DEVELOPPEMENT.md)) lit directement dans Supabase, mais **toute
   écriture passe par l'API** (`PUT /routine`, `PUT /context`, `POST /analyses`, et le
   chat par ses routes AG-UI `/copilotkit/*`, que relaie le runtime CopilotKit), avec le
@@ -10,6 +10,10 @@ Le détail de chaque brique et de ses choix. Vue d'ensemble : le [README](../REA
   borne la taille des textes, qui partent tous dans les prompts, et débite les quotas.
   `GET /export` rassemble tout le compte en un document (portabilité RGPD). Chaque route a un modèle de
   réponse : le schéma OpenAPI décrit tout ce que le front lit, libellés calculés compris.
+  `api/app.py` assemble l'application ; un routeur par sujet (`routine` : semaine,
+  versions, Mes produits et `/context` ; `me` : export et compte ; `analyses` ;
+  `copilotkit` : le chat, hors du schéma), les refus dans `errors`, les plafonds de taille
+  et de débit dans `limits`, l'appelant (jeton, débit) dans `deps`.
 - **Une analyse est une tâche** (`jobs.py`) : `POST /analyses` vérifie la demande,
   inscrit une ligne `analysis_jobs`, débite le quota, puis répond **202** avec cette
   ligne ; l'analyse tourne en tâche de fond (`BackgroundTasks`) et passe la ligne à

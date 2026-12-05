@@ -14,7 +14,7 @@ import { EMPTY, concat, defer, filter, tap } from "rxjs";
 const api = process.env.SKINCARE_API_URL ?? "http://127.0.0.1:8000";
 const origins = (process.env.SKINCARE_CORS_ORIGINS ?? "http://localhost:8081").split(",");
 const port = Number(process.env.PORT ?? 4000);
-// The API's body caps (api.MAX_BODY, api.MAX_SUGGESTIONS_BODY), enforced here too: the
+// The API's body caps (api.limits.MAX_BODY, api.limits.MAX_SUGGESTIONS_BODY), enforced here too: the
 // runtime reads a body (for its threadId) before the API sees it, on a 256 MB machine.
 const MAX_BODY = 256 * 1024;
 const MAX_SUGGEST_BODY = 4 * 1024 ** 2;

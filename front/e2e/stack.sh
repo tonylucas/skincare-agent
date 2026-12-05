@@ -21,7 +21,7 @@ api)
   exec env PYTHON_DOTENV_DISABLED=1 LLM_PROVIDER=fake SKINCARE_PAUSED=0 \
     SUPABASE_URL="$API_URL" SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" \
     SUPABASE_SECRET_KEY="$SECRET_KEY" SKINCARE_CORS_ORIGINS="http://localhost:$WEB_PORT" \
-    uv run uvicorn skincare.api:app --port "$API_PORT"
+    uv run uvicorn skincare.api.app:app --port "$API_PORT"
   ;;
 web)
   cd front
