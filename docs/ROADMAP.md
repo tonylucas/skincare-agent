@@ -967,9 +967,12 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [x] **Exceptions fournisseur sorties de `jobs.py`** (05/12/2026) : `llm.failure_kind`
+      classe les erreurs `openai` / `langchain_openai` (`filtered`, `saturated`,
+      `unavailable`) ; `jobs.py` n'importe plus aucun SDK de fournisseur.
+
 - [x] **`chat.py` découpé en paquet `chat/`** (05/12/2026) : `context`, `tools`, `stream`,
-      `store`, `run`, `suggestions`, façade publique dans `chat/__init__.py`. Reste : les
-      exceptions d'`openai` et de `langchain_openai` importées par `jobs.py`.
+      `store`, `run`, `suggestions`, façade publique dans `chat/__init__.py`.
 
 - [x] **`api.py` découpé en paquet `api/`** (05/12/2026) : un routeur FastAPI par sujet
       (`routine`, `me`, `analyses`, `copilotkit`), les refus dans `errors`, les plafonds

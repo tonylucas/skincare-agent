@@ -6,13 +6,16 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
+from typing import Literal
 
 import httpx
+import openai
 from dotenv import load_dotenv
 from langchain_azure_ai.chat_models import AzureAIOpenAIApiChatModel
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.runnables import RunnableLambda
 from langchain_openai import ChatOpenAI
+from langchain_openai.chat_models.base import OpenAIRefusalError
 
 # Bound by the research node and by the chat agent (chat.tools.agent_tools, capped by
 # chat.tools.MAX_WEB_SEARCHES). Pages come back in the model's context: ~11k input
@@ -35,6 +38,24 @@ def search_country(language: str) -> str:
 # Error codes of a question the model's provider refuses: Azure's content filter, and
 # the model's own cybersecurity classifier, which prompt injections trip.
 REFUSAL_CODES = {"content_filter", "cyber_policy"}
+
+FailureKind = Literal["filtered", "saturated", "unavailable"]
+
+
+def failure_kind(error: Exception) -> FailureKind | None:
+    """Classify a provider exception so callers (`jobs`) never import a provider SDK.
+    Returns None for unexpected errors on our side."""
+    if getattr(error, "code", None) in REFUSAL_CODES:
+        return "filtered"
+    if isinstance(error, openai.RateLimitError):
+        return "saturated"
+    # A timeout is an APIConnectionError. A refusal of the model itself counts as an
+    # outage until off-topic questions have their own refusal (TAC-176).
+    if isinstance(
+        error, (openai.APIConnectionError, openai.InternalServerError, OpenAIRefusalError)
+    ):
+        return "unavailable"
+    return None
 
 
 def paused() -> bool:

@@ -11,12 +11,9 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-import openai
-from langchain_openai.chat_models.base import OpenAIRefusalError
-
 from skincare.account import Account, Refused
 from skincare.agent import MAX_PRODUCTS, MedicalSign, OffTopic, ProductsUnclear, run_analysis
-from skincare.llm import REFUSAL_CODES, Models, paused
+from skincare.llm import Models, failure_kind, paused
 from skincare.models import Analysis, AnalysisJob, RoutineVersion, describe_symptoms
 
 logger = logging.getLogger(__name__)
@@ -204,20 +201,17 @@ def _refund(db: Account, job_id: str) -> None:
         logger.exception("Crédit de l'analyse non rendu.")
 
 
+_FAILURES: dict[str, tuple[str, bool]] = {
+    "filtered": (FILTERED, False),
+    "saturated": (SATURATED, True),
+    "unavailable": (UNAVAILABLE, True),
+}
+
+
 def _failure(error: Exception) -> tuple[str, bool]:
     """What a failed run tells the person, and whether its credit goes back: only a
     question the provider refuses is the person's doing (docs/GUARDRAILS.md, part 4)."""
-    if getattr(error, "code", None) in REFUSAL_CODES:
-        return FILTERED, False
-    if isinstance(error, openai.RateLimitError):
-        return SATURATED, True
-    # A timeout is an APIConnectionError. A refusal of the model itself counts as an
-    # outage until off-topic questions have their own refusal (TAC-176).
-    if isinstance(
-        error, (openai.APIConnectionError, openai.InternalServerError, OpenAIRefusalError)
-    ):
-        return UNAVAILABLE, True
-    return FAILED, True
+    return _FAILURES.get(failure_kind(error) or "", (FAILED, True))
 
 
 def _progress(db: Account, job_id: str, progress: dict) -> None:
