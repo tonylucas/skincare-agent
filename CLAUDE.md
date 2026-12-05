@@ -2,7 +2,7 @@
 
 Suivi de routine de soin versionnée, analysée par un agent IA. Python 3.12 : LangGraph +
 Azure AI Foundry (agent), Supabase (comptes, données, quotas), Langfuse (traces et
-prompts), FastAPI (`api.py`, toutes les écritures du front). Front Expo + NativeWind +
+prompts), FastAPI (`api/`, toutes les écritures du front). Front Expo + NativeWind +
 TypeScript dans `front/` (expo-router, supabase-js, react-query, openapi-fetch), web
 d'abord : voir `docs/FRONT.md` et la section « Front V2 » de la ROADMAP.
 
@@ -119,7 +119,7 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
   `FakeDatabase` recopie a son test dans `tests/test_account_contract.py`, joué sur les
   deux adaptateurs (`make test-db` pour le côté Supabase). Vérifier un changement de
   prompt ou de schéma par un appel réel au modèle avant de le dire fini.
-- **Une règle métier s'écrit une fois** : les routes d'`api.py` ne font que valider la
+- **Une règle métier s'écrit une fois** : les routes d'`api/` ne font que valider la
   requête et traduire ; la règle va dans le module qui la possède (`jobs.py` pour la vie
   d'une analyse, les règles d'`account.Account` pour les données du compte), et un refus
   y est un `account.Refused`. Si le front a besoin d'une règle, l'API l'envoie calculée

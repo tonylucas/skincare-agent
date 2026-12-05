@@ -967,6 +967,12 @@ ce qui suit.
 
 ## Dette technique connue
 
+- [x] **`api.py` découpé en paquet `api/`** (05/12/2026) : un routeur FastAPI par sujet
+      (`routine`, `me`, `analyses`, `copilotkit`), les refus dans `errors`, les plafonds
+      dans `limits`, l'appelant dans `deps` ; `skincare.api:app` et le schéma OpenAPI
+      inchangés. Reste, même dette : `chat.py` (766 lignes), et les exceptions d'`openai`
+      et de `langchain_openai` importées par `jobs.py`.
+
 - [ ] **Montées de version majeures en attente** (02/12/2026) : les versions mineures et
       correctives sont à jour, restent à part, chacune dans sa PR : Expo SDK 58
       (react-native 0.88, react 19.3, gesture-handler 3, avec `npx expo install --fix`),

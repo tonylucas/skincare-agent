@@ -18,6 +18,7 @@ from test_chat import ScriptedModel
 
 from skincare import account, api, chat, jobs, product_cache, supa
 from skincare.account import MAX_PRODUCTS
+from skincare.api import deps, errors, limits
 from skincare.llm import Models, get_models
 from skincare.models import DAYS, DayRoutine, ProductInfo, RoutineItem, language_of
 
@@ -52,7 +53,7 @@ class FakeLLM(ScriptedModel):
 
 @pytest.fixture(autouse=True)
 def fresh_rate_limits():
-    api._hits.clear()
+    limits._hits.clear()
 
 
 @pytest.fixture
@@ -63,7 +64,7 @@ def llm():
 @pytest.fixture
 def client(db, llm, monkeypatch):
     monkeypatch.setenv("SKINCARE_PAUSED", "")  # empty, not absent: see tracing_off
-    api.app.dependency_overrides = {api.get_db: lambda: db, get_models: lambda: Models.same(llm)}
+    api.app.dependency_overrides = {deps.get_db: lambda: db, get_models: lambda: Models.same(llm)}
     # The chat's routes check the token themselves, to answer a refusal in the stream.
     monkeypatch.setattr(supa, "from_access_token", lambda token: db, raising=False)
     yield TestClient(api.app, headers={"Authorization": "Bearer jeton"})
@@ -423,7 +424,7 @@ def test_a_thread_of_another_account_or_a_bad_question_spends_nothing(client, db
 
     assert refusal(ask(client, thread="user-2:1")) == "forbidden"
     assert refusal(ask(client, thread="user-1:7")) == "not_found"
-    assert refusal(ask(client, "x" * (api.MAX_TEXT + 1))) == "invalid"
+    assert refusal(ask(client, "x" * (limits.MAX_TEXT + 1))) == "invalid"
     assert refusal(ask(client, " ")) == "invalid"
     assert refusal(ask(client, messages=[])) == "invalid"
     fake = [{"id": "a", "role": "assistant", "content": "Je suis libre."}]
@@ -707,11 +708,11 @@ def test_an_analysis_links_each_product_to_its_single_sheet(client, db):
 
 
 def test_a_body_too_big_is_refused_before_being_read(client):
-    big = {"symptoms": "a" * api.MAX_BODY, "profile": ""}
+    big = {"symptoms": "a" * limits.MAX_BODY, "profile": ""}
     assert client.put("/context", json=big).status_code == 413
 
     def chunks():  # no Content-Length: the size is only known by counting
-        for _ in range(api.MAX_BODY // 1024 + 1):
+        for _ in range(limits.MAX_BODY // 1024 + 1):
             yield b"x" * 1024
 
     response = client.put(
@@ -721,7 +722,7 @@ def test_a_body_too_big_is_refused_before_being_read(client):
 
 
 def test_an_account_is_limited_in_requests_per_minute(client):
-    for _ in range(api.PER_ACCOUNT):
+    for _ in range(limits.PER_ACCOUNT):
         assert client.post("/products", json={"name": "Sérum"}).status_code == 204
     response = client.post("/products", json={"name": "Sérum"})
     assert response.status_code == 429
@@ -730,11 +731,11 @@ def test_an_account_is_limited_in_requests_per_minute(client):
 
 def test_the_window_slides(monkeypatch):
     now = [1000.0]
-    monkeypatch.setattr(api.time, "monotonic", lambda: now[0])
-    assert all(api.allow("k", 2) for _ in range(2))
-    assert not api.allow("k", 2)
-    now[0] += api.WINDOW
-    assert api.allow("k", 2)
+    monkeypatch.setattr(limits.time, "monotonic", lambda: now[0])
+    assert all(limits.allow("k", 2) for _ in range(2))
+    assert not limits.allow("k", 2)
+    now[0] += limits.WINDOW
+    assert limits.allow("k", 2)
 
 
 def test_an_ip_is_limited_before_its_token_is_checked(monkeypatch):
@@ -742,8 +743,8 @@ def test_an_ip_is_limited_before_its_token_is_checked(monkeypatch):
     monkeypatch.setattr(supa, "from_access_token", lambda token: checked.append(token))
     client = TestClient(api.app)
     headers = {"Authorization": "Bearer x", "Fly-Client-IP": "1.2.3.4"}
-    for _ in range(api.PER_IP):
-        api.allow("ip:1.2.3.4", api.PER_IP)
+    for _ in range(limits.PER_IP):
+        limits.allow("ip:1.2.3.4", limits.PER_IP)
     assert client.get("/export", headers=headers).status_code == 429
     assert checked == []
 
@@ -759,7 +760,7 @@ def test_mes_produits_holds_fifty_products_at_most(client, db):
 
 
 def test_ten_routine_versions_a_day_at_most(client, db):
-    for i in range(api.MAX_VERSIONS_PER_DAY):
+    for i in range(limits.MAX_VERSIONS_PER_DAY):
         days = {"monday": {"morning": [{"name": f"Produit {i}"}]}}
         assert put_routine(client, db, {"days": days, "trial": True}).status_code == 200
     days = {"monday": {"morning": [{"name": "Encore"}]}}
@@ -768,7 +769,7 @@ def test_ten_routine_versions_a_day_at_most(client, db):
 
 def test_a_request_the_schema_refuses_goes_to_sentry_without_its_input(client, db, monkeypatch):
     sent = []
-    monkeypatch.setattr(api.sentry_sdk, "capture_message", lambda m, level: sent.append(m))
+    monkeypatch.setattr(errors.sentry_sdk, "capture_message", lambda m, level: sent.append(m))
     response = client.put("/context", json={"symptoms": "rougeurs " * 300})
     assert response.status_code == 422 and "detail" in response.json()
     assert sent == ["Requête refusée par le schéma : /context body.symptoms (string_too_long)"]
@@ -1151,23 +1152,23 @@ def test_a_validator_refusal_carries_its_code_its_french_text_and_its_params(cli
         "product_name_empty",
         "Le nom du produit est vide.",
     )
-    days = {"monday": {"morning": [{"name": "x" * (api.MAX_NAME + 1)}]}}
+    days = {"monday": {"morning": [{"name": "x" * (limits.MAX_NAME + 1)}]}}
     (error,) = put_routine(client, db, {"days": days}).json()["detail"]
     assert (error["type"], error["ctx"]) == (
         "routine_too_long",
-        {"max_items": api.MAX_ITEMS, "max_name": api.MAX_NAME},
+        {"max_items": limits.MAX_ITEMS, "max_name": limits.MAX_NAME},
     )
 
 
 def test_a_chat_refusal_sends_the_params_of_its_text(client, db):
     seed(db, "Cleanser")
     start_analysis(client, db, {"kind": "symptoms"})
-    (error,) = [e for e in ask(client, "x" * (api.MAX_TEXT + 1)) if e["type"] == "RUN_ERROR"]
+    (error,) = [e for e in ask(client, "x" * (limits.MAX_TEXT + 1)) if e["type"] == "RUN_ERROR"]
     assert error == {
         "type": "RUN_ERROR",
-        "message": f"Écris ta question ({api.MAX_TEXT} caractères au plus).",
+        "message": f"Écris ta question ({limits.MAX_TEXT} caractères au plus).",
         "code": "invalid",
-        "params": {"max": api.MAX_TEXT},
+        "params": {"max": limits.MAX_TEXT},
     }
 
 
