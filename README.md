@@ -39,23 +39,7 @@ les symptômes de peau déclarés aux produits utilisés, pour faire progresser 
   </tr>
 </table>
 
-```mermaid
-flowchart LR
-  front["Front Expo<br/>(web, mobile first)"] -- "lecture seule, RLS" --> db[("Supabase<br/>Postgres + Auth")]
-  front -- "écritures, JWT" --> api["API FastAPI"]
-  front -- chat --> copilot["Runtime CopilotKit<br/>(sans secret)"] -- AG-UI --> chat
-  api -- "202 + tâche de fond" --> research
-  subgraph agent["Agent LangGraph"]
-    research["recherche produit<br/>(cache partagé, web)"] --> diagnose["diagnostic<br/>(causes, conflits)"] --> recommend["ajustements"]
-    research -. "nom ambigu" .-> hitl{{"la personne précise<br/>(human-in-the-loop)"}}
-    hitl -. reprise .-> research
-    research --> review["comparaison<br/>d'un essai"]
-    diagnose -. "signe médical, sans note" .-> stop(("fin"))
-  end
-  chat["agent du chat, dans l'API<br/>(analyse en contexte,<br/>recherche de produits)"]
-  api -- "clé serveur, quotas SQL" --> db
-  agent -- "traces masquées" --> langfuse["Langfuse<br/>prompts, traces, datasets"]
-```
+<img width="3711" height="1474" alt="mermaid-diagram-1797116014713" src="https://github.com/user-attachments/assets/468fc89f-8048-4676-beb6-220b177d5faf" />
 
 | Ce que le projet a demandé | Où le lire |
 | --- | --- |
