@@ -137,9 +137,10 @@ Première mise en production (à faire une fois, à la main) :
   couperait celles de la première. En ajouter une demandera d'abord une vraie file de
   tâches.
 - **512 Mo** suffisent à l'API.
-- Côté Supabase, la *Site URL* doit être l'adresse du front web une fois hébergé, sinon
-  le lien de confirmation renvoie vers le poste local. `http://localhost:8081` (Expo web)
-  va dans les *Redirect URLs* pour le développement.
+- Côté Supabase, la *Site URL* doit être l'adresse du front web une fois hébergé : les
+  e-mails de confirmation mènent à `{{ .SiteURL }}/auth/confirm` (voir
+  [BASE.md](BASE.md)). Un modèle d'e-mail changé se colle dans le dashboard juste
+  après la release qui le sert.
 - Côté Azure, une alerte de budget (Cost Management → Budgets) : c'est elle qui prévient
   qu'il faut tirer le frein d'urgence.
 

@@ -26,7 +26,7 @@
     "confirmEmail": {
       "openMail": "Abrir meu e-mail",
       "confirmedSignIn": "Já confirmei, entrar",
-      "sent": "Enviamos um link para <strong>{{email}}</strong>. Abra neste aparelho: você volta direto para cá."
+      "sent": "Enviamos um link para <strong>{{email}}</strong>. Abra neste celular ou em outro aparelho."
     },
     "signIn": {
       "submit": "Entrar",
@@ -70,7 +70,7 @@
     "linkAccount": {
       "title": "Crie sua conta.",
       "intro": "Seus produtos, sua rotina e seu perfil continuam como estão. Comece pelo seu e-mail: enviamos um link para confirmá-lo, depois você escolhe sua senha.",
-      "sent": "Enviamos um link para <strong>{{email}}</strong>. Abra neste aparelho: você volta para cá para escolher sua senha.",
+      "sent": "Enviamos um link para <strong>{{email}}</strong>. Abra aqui ou em outro aparelho: depois você escolhe sua senha.",
       "editAddress": "Alterar o e-mail"
     },
     "setPassword": {
@@ -86,6 +86,17 @@
     "consent": {
       "statement": "Aceito que meus sintomas, que são dados de saúde, sejam tratados para gerar minhas análises.",
       "note": "Obrigatório. Você pode retirar seu consentimento e apagar tudo pela sua conta."
+    },
+    "confirmLink": {
+      "title": "Confirme seu e-mail.",
+      "intro": "Toque no botão para confirmar seu e-mail. Você vai entrar na sua conta neste navegador.",
+      "submit": "Confirmar meu endereço",
+      "switchTitle": "Trocar de conta?",
+      "switchIntro": "Você vai entrar como <strong>{{email}}</strong>. A conta aberta neste navegador será deixada, e o que você digitou nela não é adicionado a esta.",
+      "switch": "Continuar com esta conta",
+      "stay": "Ficar na conta atual",
+      "incomplete": "Este link está incompleto. Abra o link inteiro do e-mail ou peça um novo link.",
+      "requestNew": "Pedir um novo link"
     }
   },
   "account": {
@@ -256,7 +267,8 @@
       "over_email_send_rate_limit": "Muitos e-mails enviados. Tente de novo em alguns minutos.",
       "over_request_rate_limit": "Muitas tentativas. Tente de novo em alguns minutos.",
       "signup_disabled": "Os cadastros estão fechados no momento.",
-      "captcha_failed": "A verificação anti-robô falhou. Tente de novo."
+      "captcha_failed": "A verificação anti-robô falhou. Tente de novo.",
+      "otp_expired": "Este link expirou ou já foi usado. Se seu e-mail já está confirmado, entre; senão, peça um novo link."
     },
     "server": {
       "service_busy": "O serviço gratuito atingiu o limite do dia. Volte amanhã.",

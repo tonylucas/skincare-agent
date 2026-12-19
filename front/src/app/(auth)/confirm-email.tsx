@@ -4,7 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";
 
 import { Halo } from "@/components/Halo";
-import { authErrorMessage, emailRedirectTo } from "@/components/auth/authText";
+import { authErrorMessage } from "@/components/auth/authText";
 import { Button } from "@/components/Button";
 import { ErrorText } from "@/components/ErrorText";
 import { Header } from "@/components/Header";
@@ -33,7 +33,7 @@ export default function ConfirmEmail() {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: emailRedirectTo(), captchaToken: await captcha() },
+        options: { captchaToken: await captcha() },
       });
       if (error) throw error;
     },

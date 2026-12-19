@@ -11,7 +11,10 @@ export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseKey,
     storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: Platform.OS === "web",
+    // Never a session from the page's address: a link posted anywhere could carry someone
+    // else's tokens and sign the visitor in to that account. E-mail links go through
+    // /auth/confirm (verifyOtp) instead.
+    detectSessionInUrl: false,
   },
 });
 

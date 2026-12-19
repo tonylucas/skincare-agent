@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { Halo } from "@/components/Halo";
-import { MIN_PASSWORD, authErrorMessage, linkRedirectTo } from "@/components/auth/authText";
+import { MIN_PASSWORD, authErrorMessage } from "@/components/auth/authText";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
@@ -57,7 +57,7 @@ function LinkEmail({ initial, onSent }: { initial: string; onSent: () => void })
   const link = useMutation({
     mutationFn: async () => {
       if (askBirthDate && iso) await birthDate.mutateAsync(iso);
-      const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: linkRedirectTo() });
+      const { error } = await supabase.auth.updateUser({ email: email.trim() });
       if (error) throw error;
     },
     onSuccess: onSent,
@@ -117,7 +117,7 @@ function CheckInbox({ email, onEdit }: { email: string; onEdit: () => void }) {
       const { error } = await supabase.auth.resend({
         type: "email_change",
         email,
-        options: { emailRedirectTo: linkRedirectTo(), captchaToken: await captcha() },
+        options: { captchaToken: await captcha() },
       });
       if (error) throw error;
     },

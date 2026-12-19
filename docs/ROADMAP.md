@@ -1,7 +1,7 @@
 # Roadmap
 
 Ce qu'il reste à faire pour passer d'une app locale à un produit public, et dans quel
-ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 02/12/2026).
+ordre. Écrit le 19/09/2026, tenu à jour au fil des lots (dernière mise à jour : 03/12/2026).
 
 > Les noms de ressources Azure sont remplacés par des repères (`<budget>`,
 > `<resource-group>`) ; régions, montants et modèles sont les vrais.
@@ -154,7 +154,7 @@ plutôt que sur une intuition.
       production (même image, même `nginx.conf`), pas par un serveur maison. Pour le passage au
       compte, la base locale active aussi Mailpit, les confirmations d'e-mail (comme le
       projet distant : sans elles, l'adresse s'appliquait sans e-mail), l'URL de retour
-      `http://localhost:8180/**` et 100 e-mails par heure au lieu de 2. Les comptes de
+      `http://localhost:8180/**` (retirée le 03/12/2026 : les e-mails mènent à `/auth/confirm`) et 100 e-mails par heure au lieu de 2. Les comptes de
       l'E2E restent dans la base locale : `rls.test.sql` compte le quota du jour avant et
       après l'appel sans compte au lieu d'un total figé.
       - [ ] Le chat (CopilotKit et son runtime `copilot/`) en E2E.
@@ -281,6 +281,26 @@ plutôt que sur une intuition.
       100 Mo montaient le processus à 800 Mo. Mêmes plafonds que `BodyLimit` côté API
       (256 Ko, 4 Mo sur `agent/…/suggest`) par le middleware `bodyLimit` de Hono (le
       runtime passe par l'adaptateur Hono de CopilotKit), 413 au-delà.
+- [ ] **Plus de connexion par lien piégé** (audit point 3, TAC-199, 03/12/2026). Le
+      front prenait une session dans l'adresse de n'importe quelle page
+      (`detectSessionInUrl`) : un lien posté sur un forum connectait la personne qui
+      clique au compte de l'auteur, et ce qu'elle saisissait partait chez lui. Désormais
+      `detectSessionInUrl: false`, et les e-mails pointent vers
+      `{{ .SiteURL }}/auth/confirm?token_hash=…&type=…` : un bouton « Confirmer mon
+      adresse » appelle `verifyOtp` (jeton à usage unique, rien n'est dépensé à
+      l'ouverture du lien), dans n'importe quel navigateur. Si le navigateur tient la
+      session d'un autre compte (invité compris), la page dit lequel avant de basculer, et
+      les saisies de l'invité ne sont pas reprises. Pas de PKCE : le lien ne marcherait que
+      dans le navigateur de départ (navigateur intégré de Reddit → Safari). E2E : lien
+      ouvert dans le même navigateur, dans un autre, lien déjà servi, lien
+      `#access_token=…` d'un autre compte.
+      - [ ] Coller les deux modèles dans le dashboard (Authentication → Emails), vérifier
+            le SMTP personnalisé et la *Site URL* (l'adresse du front web), juste après la
+            release : entre les deux, les liens des e-mails ne connectent plus.
+      - [ ] Essai réel en production sur téléphone : création de compte depuis un
+            navigateur intégré, lien ouvert dans Safari ou Chrome.
+      - Dette : `signOut({ scope: 'others' })` après confirmation (TAC-207). Une appli
+        native aura besoin d'un lien universel vers la même page.
 - [x] **Rapprochement des noms de produits symétrique** (17/11/2026) : Hypothesis
       (`tests/test_product_cache_properties.py`) a trouvé que `same_product` dépendait de
       l'ordre des arguments à nombre de mots égal, ce qui pouvait fusionner deux produits

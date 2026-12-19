@@ -26,7 +26,7 @@
     "confirmEmail": {
       "openMail": "Ouvrir ma messagerie",
       "confirmedSignIn": "J’ai confirmé, me connecter",
-      "sent": "On t’a envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur cet appareil : tu reviendras directement ici."
+      "sent": "On t’a envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur ce téléphone ou un autre appareil."
     },
     "signIn": {
       "submit": "Me connecter",
@@ -70,7 +70,7 @@
     "linkAccount": {
       "title": "Crée ton compte.",
       "intro": "Tes produits, ta routine et ton profil restent tels quels. Commence par ton e-mail : on t’envoie un lien pour le confirmer, puis tu choisis ton mot de passe.",
-      "sent": "On t’a envoyé un lien à <strong>{{email}}</strong>. Ouvre-le sur cet appareil : tu reviendras ici choisir ton mot de passe.",
+      "sent": "On t’a envoyé un lien à <strong>{{email}}</strong>. Ouvre-le, ici ou sur un autre appareil : tu choisiras ensuite ton mot de passe.",
       "editAddress": "Modifier l’adresse"
     },
     "setPassword": {
@@ -86,6 +86,17 @@
     "consent": {
       "statement": "J’accepte que mes symptômes, qui sont des données de santé, soient traités pour produire mes analyses.",
       "note": "Obligatoire. Tu peux retirer ton accord et tout supprimer depuis ton compte."
+    },
+    "confirmLink": {
+      "title": "Confirme ton adresse.",
+      "intro": "Appuie sur le bouton pour confirmer ton adresse e-mail. Tu seras connecté à ton compte sur ce navigateur.",
+      "submit": "Confirmer mon adresse",
+      "switchTitle": "Changer de compte ?",
+      "switchIntro": "Tu vas te connecter en tant que <strong>{{email}}</strong>. Le compte ouvert sur ce navigateur sera quitté, et ce que tu y as saisi n’est pas ajouté à celui-ci.",
+      "switch": "Continuer avec ce compte",
+      "stay": "Rester sur le compte actuel",
+      "incomplete": "Ce lien est incomplet. Ouvre le lien de l’e-mail en entier, ou demande un nouveau lien.",
+      "requestNew": "Demander un nouveau lien"
     }
   },
   "account": {
@@ -254,7 +265,8 @@
       "over_email_send_rate_limit": "Trop d’e-mails envoyés. Réessaie dans quelques minutes.",
       "over_request_rate_limit": "Trop de tentatives. Réessaie dans quelques minutes.",
       "signup_disabled": "Les inscriptions sont fermées pour le moment.",
-      "captcha_failed": "La vérification anti-robot a échoué. Réessaie."
+      "captcha_failed": "La vérification anti-robot a échoué. Réessaie.",
+      "otp_expired": "Ce lien a expiré ou a déjà servi. Si ton adresse est déjà confirmée, connecte-toi ; sinon, demande un nouveau lien."
     },
     "server": {
       "service_busy": "Le service gratuit a atteint sa limite du jour. Reviens demain.",
