@@ -138,6 +138,7 @@ RESULT_FIELDS = {
     *("products", "causes", "cause_reviews", "new_causes", "adjustments"),
     # A trial's comparison: `verdict` is computed, stored for the front like `level`.
     *("improvements", "before_score", "verdict"),
+    "score_reason",
 }
 
 

@@ -1,12 +1,13 @@
 """Agent runs end to end on a fake chat model: no network, no Azure credentials."""
 
 import threading
+from datetime import date
 from typing import ClassVar
 
 import pytest
 from langchain_core.runnables import RunnableLambda
 
-from skincare import prompts
+from skincare import agent, prompts
 from skincare.agent import (
     MAX_MEDICAL_SIGN,
     Diagnosis,
@@ -50,6 +51,7 @@ class FakeLLM:
             )
         verdict = {
             "score": self.score,
+            "score_reason": "Le rétinol tous les soirs irrite la peau.",
             "headline": "Trop de rétinol cette semaine.",
             "summary": "Espace le rétinol.",
             "adjustments": [
@@ -86,6 +88,7 @@ def test_run_analysis_returns_an_analysis_bound_to_the_version(db):
     assert analysis.routine_version == 4
     assert analysis.symptoms == "rougeurs"
     assert analysis.score == 6
+    assert analysis.score_reason == "Le rétinol tous les soirs irrite la peau."
     assert analysis.headline == "Trop de rétinol cette semaine."
     assert analysis.summary == "Espace le rétinol."
     assert analysis.causes == [Cause(label="surdosage d'actifs", likelihood="probable")]
@@ -168,6 +171,16 @@ def test_the_profile_reaches_the_reasoning_prompts(db):
     assert analysis.profile == profile
     reasoning = llm.prompts[-2:]  # diagnose and recommend, after the product research
     assert all(profile in prompt for prompt in reasoning)
+
+
+def test_the_recommendation_knows_the_month_for_the_sun_exposure(db, monkeypatch):
+    """Without the date, the model guesses the season and the place's sunshine."""
+    monkeypatch.setattr(agent, "today", lambda: date(2026, 12, 3))
+    llm = FakeLLM()
+
+    run_analysis(db, routine(), "peau grasse", "Paris", llm=llm)
+
+    assert "décembre" in llm.prompts[-1]
 
 
 def test_an_empty_profile_is_stated_rather_than_left_blank(db):

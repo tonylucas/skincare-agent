@@ -9,7 +9,7 @@ import { readError } from "./readError";
 // Everything but the product sheets, the heavy part only the result screen shows. The
 // `analysis_results` view has the result's parts as columns, in the API's shape.
 const SUMMARY =
-  "id, kind, routine_version, baseline_version, created_at, symptoms, profile, score, level, headline, summary, " +
+  "id, kind, routine_version, baseline_version, created_at, symptoms, profile, score, score_reason, level, headline, summary, " +
   "causes, new_causes, adjustments, improvements, before_score, verdict";
 const WHOLE = `${SUMMARY}, routine_text, products`;
 

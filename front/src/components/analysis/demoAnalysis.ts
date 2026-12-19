@@ -29,6 +29,7 @@ export function demoAnalysis(): StoredAnalysis {
     level: "À revoir",
     verdict: null,
     headline: text.headline,
+    score_reason: text.scoreReason,
     summary: text.summary,
     adjustments: text.adjustments.map((adjustment, i) => ({ ...ADJUSTMENT_CODES[i], ...adjustment })),
     causes: text.causes.map((cause, i) => ({ ...cause, likelihood: CAUSE_LIKELIHOODS[i] })),

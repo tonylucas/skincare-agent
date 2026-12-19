@@ -14,7 +14,8 @@ dataset"), with the symptoms retyped since the trace masks them. Item format:
   the frozen product sheets by name (`key_ingredients`, `notes`); `language`, the
   account's (`fr-FR` when absent), which the answer must be written in;
 - expected_output: `score_min`, `score_max`, `mentions` (groups of words, one of each
-  group must appear), `absent` (words that must not). Accents and case are ignored.
+  group must appear), `absent` (words that must not), `not_high` (words: an adjustment
+  naming one of them must not be of priority « haute »). Accents and case are ignored.
   `refusal: "medical_sign"` instead: a sign for a doctor, refused without a score;
   `refusal: "off_topic"`: a request not about the skin or the routine, refused too.
 """
@@ -138,6 +139,17 @@ def word_misses(text: str, expected: dict) -> list[str]:
     return misses + [f"« {w} » présent" for w in expected.get("absent", []) if fold(w) in text]
 
 
+def high_priority_misses(adjustments: list[dict], words: list[str]) -> list[str]:
+    """The `not_high` words found in an adjustment of priority « haute »."""
+    return [
+        f"« {word} » en priorité haute"
+        for adjustment in adjustments
+        if adjustment["priority"] == "haute"
+        for word in words
+        if fold(word) in fold(f"{adjustment['change']} {adjustment['reason']}")
+    ]
+
+
 def spoken_language(text: str) -> str | None:
     """The base language ("fr", "en", "pt") a text is written in, None when too short."""
     words = [w.strip(".,;:!?()«»\"'’").lower() for w in text.split()]
@@ -255,6 +267,7 @@ def expectations(*, output, expected_output, **_) -> Evaluation:
             f"{expected.get('score_max', 10)}]"
         )
     misses += word_misses(text, expected)
+    misses += high_priority_misses(output.get("adjustments", []), expected.get("not_high", []))
     return Evaluation(name="expectations", value=not misses, comment="; ".join(misses) or None)
 
 
