@@ -84,18 +84,24 @@ sans majuscule initiale ni point final. Le corps explique le pourquoi quand il n
 - Rupture de compatibilité (API, schéma des tables ou du résultat) : `!` après le scope et un pied
   `BREAKING CHANGE:`.
 
-## Après un merge : nettoyer sans attendre qu'on le demande
+## Worktrees (`worktrunk`)
 
-Dès qu'une PR est mergée, la sienne ou une PR d'une pile, dans la même foulée :
+On gère les worktrees avec `wt` (worktrunk) plutôt que `git worktree` directement :
 
-- son worktree local : `git worktree remove <chemin>`, après avoir vérifié qu'il ne
-  garde rien de non commité (sinon, le signaler et ne pas forcer) ;
-- sa branche locale : `git branch -D` (une branche squash-mergée n'est pas vue comme
-  mergée par `git branch -d`), et la distante si GitHub ne l'a pas supprimée ;
-- puis `git fetch --prune` et `main` remis à jour.
-
-Seulement les branches dont la PR est mergée : jamais celle d'une PR ouverte ou d'un autre
-travail en cours.
+- **Créer / ouvrir** : `wt switch --create <branche>`, `wt switch <branche>`,
+  `wt switch pr:<numéro>` (pour ouvrir directement le worktree d'une PR), `wt list`
+  pour l'état. Le hook `[pre-start]` de `.config/wt.toml` copie automatiquement les
+  fichiers ignorés listés dans `.worktreeinclude` (`.env`).
+- **Après un merge, nettoyer sans attendre qu'on le demande** — dès qu'une PR est mergée,
+  la sienne ou une PR d'une pile, dans la même foulée :
+  - `git fetch --prune` et remettre `main` à jour (pour que `wt` voie le merge) ;
+  - `wt remove <branche>` (avec `--foreground` si besoin d'attendre la fin) : supprime le
+    worktree et la branche locale, y compris après un squash-merge (`-D` uniquement si `wt`
+    ne détecte plus l'intégration). `wt remove` refuse un worktree avec des modifications
+    non commitées : ne pas passer `-f`/`--force`, les signaler ;
+  - supprimer la branche distante si GitHub ne l'a pas fait.
+  - Seulement les branches dont la PR est mergée : jamais celle d'une PR ouverte ou d'un
+    autre travail en cours.
 
 ## Règles du projet
 
